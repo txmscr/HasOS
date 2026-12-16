@@ -1,8 +1,9 @@
 /*
- * paket-karte.js  –  v1.1.0
+ * paket-karte.js  –  v1.2.0
  * Home Assistant Custom Card: custom:paket-karte
  *
- * Datenquelle: Integration „Paket Tracker“ (HACS, parcel_tracker)
+ * Datenquelle: Integration „HasOS Pakete“ (HACS, txmscr/HasOS_Mail, hasos_pakete)
+ *              – läuft weiter auch mit „Paket Tracker“ (parcel_tracker)
  *              – liest alle sensor.paket_<nummer> automatisch ein.
  *
  * Kachel:  nur zwei Zahlen: Pakete „Versendet“ und „In Zustellung“.
@@ -15,7 +16,7 @@
  *          Aktualisieren, „Erhalten“ (mit Rückfrage).
  */
 (() => {
-  const VERSION = '1.1.0';
+  const VERSION = '1.2.0';
 
   /* ---------- Hilfsfunktionen ---------- */
   const esc = (s) =>
@@ -869,10 +870,16 @@
       if (isBg('backdrop')) this._closePopup();
     }
 
+    /* Eigene Integration (hasos_pakete), sonst die alte „Paket Tracker“ (parcel_tracker) */
+    _domain() {
+      const sv = (this._hass && this._hass.services) || {};
+      return sv.hasos_pakete || !sv.parcel_tracker ? 'hasos_pakete' : 'parcel_tracker';
+    }
+
     _service(service, data, okMsg) {
       if (!this._hass) return Promise.resolve();
       return this._hass
-        .callService('parcel_tracker', service, data)
+        .callService(this._domain(), service, data)
         .then(() => { if (okMsg) fire(this, 'hass-notification', { message: okMsg }); })
         .catch((err) => fire(this, 'hass-notification', { message: `Fehler: ${err && err.message ? err.message : err}` }));
     }
@@ -992,7 +999,7 @@
       });
       if (!html) {
         const msg = !this._ids || !this._ids.length
-          ? 'Keine Pakete gefunden.<br>Ist die Integration „Paket Tracker“ eingerichtet?'
+          ? 'Keine Pakete gefunden.<br>Ist die Integration „HasOS Pakete“ eingerichtet?'
           : this._filter === 'all' ? 'Gerade ist nichts unterwegs.' : 'In dieser Gruppe ist gerade nichts.';
         html = `<div class="none"><ha-icon icon="mdi:package-variant"></ha-icon>${msg}</div>`;
       }
@@ -1131,7 +1138,7 @@
         const amt = Number(p.customsAmount).toLocaleString('de-DE', { style: 'currency', currency: p.customsCurrency || 'EUR' });
         add('Zoll bei Zustellung', 'mdi:cash', `${esc(amt)}${p.customsCash ? ' · bar' : ''}`, 'warn');
       }
-      if (p.hasCode) add('Zustell-Code', 'mdi:key-outline', 'Vorhanden (in der Paket-Tracker-Karte aufdecken)');
+      if (p.hasCode) add('Zustell-Code', 'mdi:key-outline', 'Vorhanden (in der HasOS-Pakete-Karte aufdecken)');
       if (p.owner && this._hass.states[p.owner]) add('Gehört', 'mdi:account-outline', esc(this._hass.states[p.owner].attributes.friendly_name || p.owner));
       add('Letzte Abfrage', p.stale ? 'mdi:cloud-alert' : 'mdi:update', esc(ago(p.lastUpdate)) + (p.stale ? ' · fehlgeschlagen' : ''), p.stale ? 'warn' : '');
 
@@ -1417,7 +1424,7 @@
     window.customCards.push({
       type: 'paket-karte',
       name: 'Paket-Karte',
-      description: 'Pakete „Versendet“ und „In Zustellung“ auf der Kachel, alle Sendungen mit Liefertag und Verlauf im Pop-up (Paket Tracker)',
+      description: 'Pakete „Versendet“ und „In Zustellung“ auf der Kachel, alle Sendungen mit Liefertag und Verlauf im Pop-up (HasOS Pakete)',
       preview: true,
     });
   }

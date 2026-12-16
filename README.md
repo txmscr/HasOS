@@ -30,7 +30,7 @@ HACS trägt die Ressource (`/hacsfiles/HasOS/hasos.js`) selbst ein. Danach kanns
 | raum-karte | Raum-Kachel mit Status und Alle-Lichter-Knopf, Pop-up mit Heizung (Thermostat + Verlauf), Rollos, Licht (inkl. Lampen-Pop-up) und Schaltern | 1.9.1 | [raum-karte/](raum-karte/) |
 | energie-fluss-karte | Energie-Kachel (Netz, PV, Stockwerke) mit Pop-up-Übersicht aller Stockwerke, Räume und Geräte, Fluss-Diagramm und Verlaufs-Pop-ups für jeden Wert | 2.7.0 | [energie-fluss-karte/](energie-fluss-karte/) |
 | kamera-karte | Kamera-Kachel mit Live-Hintergrund und Pop-up aller Kameras (frei anpassbare Anordnung), dazu ein unsichtbares Bewegungs-Pop-up | 1.3.0 | [kamera-karte/](kamera-karte/) |
-| paket-karte | Paket-Kachel mit „Versendet“ und „In Zustellung“, Pop-up mit allen Sendungen, Liefertag, Fortschritt und Verlauf (benötigt die HACS-Integration [Paket Tracker](https://github.com/SoerenKaiser99/parcel_tracker)) | 1.1.0 | [paket-karte/](paket-karte/) |
+| paket-karte | Paket-Kachel mit „Versendet“ und „In Zustellung“, Pop-up mit allen Sendungen, Liefertag, Fortschritt und Verlauf (benötigt die Integration [HasOS Pakete](https://github.com/txmscr/HasOS_Mail)) | 1.2.0 | [paket-karte/](paket-karte/) |
 
 ## Einbinden im Dashboard (Basis-Code)
 
