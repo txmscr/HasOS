@@ -1,0 +1,147 @@
+# Server-Karte (`custom:server-karte`)
+
+Eine eigene Home-Assistant-Karte für einen Serverraum. Die Kachel zeigt den Zustand und den aktuellen Verbrauch aller Server. Ein Klick darauf öffnet ein Pop-up, in dem du die Server schaltest und den Verbrauchsverlauf siehst.
+
+**Aktuelle Version:** 1.3.0
+
+## Funktionen
+
+- **Kachel**
+  - Alle Server nebeneinander, mit aktuellem Verbrauch (W/kW) und Name
+  - Laufende Server haben einen grünen Rahmen, nicht erreichbare einen roten
+  - Server lassen sich auf der Kachel **nicht** schalten (Schutz vor versehentlichem Ausschalten)
+  - Gesamtverbrauch oben rechts, „x von y an“ unten
+  - Optionaler **Licht-Knopf** unten rechts, der als einziges Element auf der Kachel schaltet
+  - Hintergrund wählbar: Standard, eigene Farbe oder Bild (mit Abdunkeln)
+- **Pop-up**
+  - Server nebeneinander (auf dem Handy untereinander), jeder mit Schalter und aktuellem Verbrauch
+  - **Einschalten** sofort, **Ausschalten** nur nach Bestätigung im Dialog
+  - Unter jedem Server ein Verbrauchsgraph (Standard: letzte 24 Stunden) mit Minimum und Maximum
+  - Licht-Knopf und Gesamtverbrauch im Kopf des Pop-ups
+- **Verlaufs-Pop-up** (Klick auf einen Graphen)
+  - Großer Graph mit ↓ Minimum / ↑ Maximum
+  - Verbrauch im Zeitraum als kWh bzw. Wh
+  - Zeitraum umschaltbar: 6 Std. / 24 Std. / 7 Tage
+  - Link zum normalen Verlaufsfenster von Home Assistant
+- **Visueller Editor** mit Entitätsauswahl, Server hinzufügen, entfernen und sortieren
+- Sensoren in kW werden automatisch in W umgerechnet
+
+## Installation
+
+1. Lade [`server-karte.js`](server-karte.js) herunter.
+2. Kopiere die Datei nach **`/config/www/`** (z. B. mit dem File-Editor- oder Samba-Add-on). Im Dashboard ist sie dann unter `/local/server-karte.js` erreichbar.
+3. Binde die Ressource ein:
+   **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**
+   - URL: `/local/server-karte.js?v=1.3.0`
+   - Ressourcentyp: **JavaScript-Modul**
+4. Leere den Browser-Cache:
+   - am PC: **Strg + F5** (Mac: Cmd + Shift + R)
+   - in der Companion-App: Einstellungen → Companion App → Fehlerbehebung → **Frontend-Cache zurücksetzen**, dann App neu starten
+5. Füge die Karte im Dashboard hinzu: **Karte hinzufügen → „Server-Karte“** oder per YAML (siehe unten).
+
+> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` in der Ressource erhöhen (z. B. `?v=1.3.1`) und den Cache leeren. Sonst lädt der Browser die alte Version.
+
+Kontrolle: In der Browser-Konsole (F12) erscheint beim Laden `SERVER-KARTE v1.3.0`.
+
+## YAML-Beispiel (alle Optionen)
+
+```yaml
+type: custom:server-karte
+name: Serverraum
+icon: mdi:server-network
+light: light.serverraum
+light_icon: mdi:lightbulb
+hours: 24
+bg_type: image            # standard | color | image
+bg_color: [40, 60, 90]    # nur bei bg_type: color
+bg_image: /local/serverraum.jpg   # nur bei bg_type: image
+bg_dim: 40                # nur bei bg_type: image
+bg_popup: false
+server:
+  - name: Server 01
+    switch: switch.server_01
+    power: sensor.server_01_leistung
+    icon: mdi:server
+  - name: Server 02
+    switch: switch.server_02
+    power: sensor.server_02_leistung
+    icon: mdi:server
+  - name: Server 03
+    switch: switch.server_03
+    power: sensor.server_03_leistung
+    icon: mdi:server
+```
+
+Minimal reicht:
+
+```yaml
+type: custom:server-karte
+server:
+  - name: Server 01
+    switch: switch.server_01
+    power: sensor.server_01_leistung
+```
+
+## Optionen
+
+### Karte
+
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `name` | Text | `Serverraum` | Name auf der Kachel und im Pop-up |
+| `icon` | Symbol | `mdi:server-network` | Symbol oben links (gelb, sobald ein Server läuft) |
+| `light` | Entität (`light`, `switch`) | – | Licht im Raum, auf der Kachel und im Pop-up schaltbar. Ohne Angabe gibt es keinen Licht-Knopf |
+| `light_icon` | Symbol | `mdi:lightbulb` | Symbol des Licht-Knopfs |
+| `hours` | Zahl (1–168) | `24` | Zeitraum der Graphen im Pop-up in Stunden; ist auch der Startzeitraum im Verlaufs-Pop-up |
+| `bg_type` | `standard` / `color` / `image` | `standard` | Art des Hintergrunds |
+| `bg_color` | RGB-Liste `[r, g, b]` oder CSS-Farbe | – | Hintergrundfarbe bei `bg_type: color`. Die Schrift ist weiß, daher dunkle Farben wählen |
+| `bg_image` | Text (URL) | – | Bild bei `bg_type: image`, z. B. `/local/serverraum.jpg` |
+| `bg_dim` | Zahl (0–90, %) | `40` | Abdunkeln des Bildes, damit die Schrift lesbar bleibt |
+| `bg_popup` | Ja/Nein | `false` | Hintergrund auch im Pop-up verwenden |
+| `server` | Liste | – | Die Server (siehe unten), **Pflicht** |
+
+### Einträge unter `server`
+
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `name` | Text | Entitäts-ID | Anzeigename (lange Namen werden auf der Kachel mit „…“ gekürzt) |
+| `switch` | Entität (`switch`, `input_boolean`) | – | Schalter des Servers |
+| `power` | Entität (`sensor`) | – | Leistungssensor in W oder kW, für Wattanzeige und Graphen |
+| `icon` | Symbol | `mdi:server` | Symbol im Pop-up |
+
+## Vorschau
+
+**Kachel**
+
+![Kachel](images/kachel.png)
+
+*Screenshot aus Version 1.1. Seit Version 1.2 steht kein „An/Aus“ mehr in den Server-Kästchen, laufende Server erkennt man am grünen Rahmen.*
+
+**Pop-up**
+
+![Pop-up](images/popup.png)
+
+*Screenshot aus Version 1.2. Seit Version 1.3 zeigt die Achse bei 0 W sauber 0–4 W.*
+
+**Verlaufs-Pop-up**
+
+*Bild folgt.*
+
+## Changelog
+
+### 1.3.0
+- Neues Verlaufs-Pop-up beim Klick auf einen Graphen: großer Graph, Min/Max, Verbrauch in kWh/Wh, Zeitraum 6 Std. / 24 Std. / 7 Tage, Link zum Verlauf in Home Assistant
+- Y-Achse bei sehr kleinen Werten (z. B. 0 W) korrigiert
+- Werte im Verlaufs-Pop-up aktualisieren sich live
+
+### 1.2.0
+- „An/Aus“-Text und Statuspunkt auf der Kachel entfernt; laufende Server haben einen grünen Rahmen, nicht erreichbare einen roten
+- Kachel kompakter (weniger Innenabstand, Mindesthöhe 165 px), damit alles sichtbar bleibt
+- Voller Servername als Tooltip
+
+### 1.1.0
+- Hintergrund wählbar: Standard, Farbe (Farbwähler) oder Bild mit Abdunkeln
+- Option, den Hintergrund auch im Pop-up zu verwenden
+
+### 1.0.0
+- Erste Version: Kachel mit Serverstatus und Verbrauch, schaltbares Licht, Pop-up mit Schaltern, Ausschalt-Bestätigung und 24-h-Verbrauchsgraphen, visueller Editor
