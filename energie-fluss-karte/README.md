@@ -1,6 +1,6 @@
 # Energie-Fluss-Karte (`custom:energie-fluss-karte`)
 
-**Version 2.6.0**
+**Version 2.7.0**
 
 Eine eigene Home-Assistant-Karte für den Stromfluss im Haus. Auf dem Dashboard zeigt eine Kachel nur das Wichtigste, zum Beispiel was aus dem Netz kommt, was die PV liefert und was ein Stockwerk verbraucht. Ein Klick öffnet ein großes Pop-up mit einer Übersicht aller Stockwerke, Räume und Geräte. Jeder Wert lässt sich anklicken und öffnet einen Verlaufsgraphen.
 
@@ -50,6 +50,7 @@ gruppen:
   - Balken „Woher kommt der Strom?“ mit den Anteilen aus eigener Erzeugung und aus dem Netz
   - eine Karte pro Stockwerk mit Anteil am Hausverbrauch, eigenen Sensoren als Chips und den Räumen als aufklappbare Liste
   - Zeile „Sonstiges (nicht zugeordnet)“: was das Stockwerk mehr verbraucht als alle Räume zusammen
+  - **Farben für alle Blöcke auf einmal:** eine Block-Farbe (mit Deckkraft) und eine Akzentfarbe für die Umschalter, bei hellen Farben wird die Schrift automatisch dunkel
 - **Pop-up „Fluss“**
   - animiertes Fluss-Diagramm mit Netz, Zuhause, Stockwerken (rund) und Räumen (eckig)
   - die Punkte laufen schneller, je höher die Leistung ist
@@ -76,12 +77,12 @@ gruppen:
 
 1. **Datei kopieren:** Lade `energie-fluss-karte.js` herunter und kopiere sie nach `/config/www/energie-fluss-karte.js`, z. B. mit dem File Editor oder Samba.
 2. **Ressource einbinden:** Öffne **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
-   - URL: `/local/energie-fluss-karte.js?v=2.6.0`
+   - URL: `/local/energie-fluss-karte.js?v=2.7.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. **Browser-Cache leeren:** Am PC drückst du **Strg+F5**. In der Companion-App gehst du auf **Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen**.
 4. **Karte hinzufügen:** Öffne das Dashboard → Bearbeiten → Karte hinzufügen und wähle **„Energie-Fluss-Karte“**. Oben rechts im Karten-Editor muss die aktuelle Version stehen.
 
-> **Update:** Neue Datei unter gleichem Namen hochladen und die Zahl hinter `?v=` in der Ressource erhöhen (z. B. `?v=2.6.1`). Sonst lädt der Browser die alte Version aus dem Cache.
+> **Update:** Neue Datei unter gleichem Namen hochladen und die Zahl hinter `?v=` in der Ressource erhöhen (z. B. `?v=2.7.1`). Sonst lädt der Browser die alte Version aus dem Cache.
 
 > **Fehler „Custom element doesn't exist“:** Ruf `http://DEINE-HA-ADRESSE:8123/local/energie-fluss-karte.js` im Browser auf. Kommt dort „404“, liegt die Datei nicht direkt in `/config/www/` oder heißt anders, z. B. `energie-fluss-karte (1).js`. Ein Neustart von Home Assistant hilft, wenn die Datei gerade erst hochgeladen wurde.
 
@@ -116,6 +117,13 @@ popup_ansicht: uebersicht   # uebersicht | fluss
 popup_breite: 940px
 graph_breite: 560px
 direkt_anzeigen: false      # true = Fluss-Diagramm direkt im Dashboard statt Kachel
+
+# Farben für alle Blöcke im Pop-up (Übersicht, Fluss, Verlauf)
+block_hintergrund: farbe    # standard | farbe
+block_farbe: '#1e3a5f'      # nur bei block_hintergrund: farbe
+block_deckkraft: 90         # 0–100 %, nur bei block_hintergrund: farbe
+akzent: farbe               # standard | farbe
+akzent_farbe: '#4caf50'     # aktive Umschalter (Übersicht/Fluss, 6 Std./24 Std./7 Tage)
 
 netz:
   name: Netz
@@ -223,6 +231,11 @@ gruppen:
 | `popup_breite` | string | `940px` | Breite des Pop-ups |
 | `graph_breite` | string | `560px` | Breite der Verlaufs-Pop-ups |
 | `direkt_anzeigen` | boolean | `false` | Fluss-Diagramm direkt im Dashboard statt Kachel + Pop-up |
+| `block_hintergrund` | string | `standard` | `standard` oder `farbe`: Hintergrund aller Blöcke im Pop-up auf einmal (Übersicht, Fluss-Diagramm, Verlaufs-Pop-ups) |
+| `block_farbe` | Farbe | `#2a2a2d` | Block-Farbe bei `block_hintergrund: farbe` (`#hex`, `rgba(…)` …), bei hellen Farben wird die Schrift dunkel |
+| `block_deckkraft` | Zahl (0–100) | `100` | Deckkraft der Block-Farbe in Prozent |
+| `akzent` | string | `standard` | `standard` (Creme) oder `farbe` |
+| `akzent_farbe` | Farbe | `#f1ede4` | Akzentfarbe der aktiven Umschalter (Übersicht/Fluss, 6 Std./24 Std./7 Tage), die Schrift darauf passt sich an |
 
 ### `netz`
 
@@ -291,6 +304,7 @@ gruppen:
 
 | Version | Änderungen |
 |---|---|
+| 2.7.0 | Neuer Editor-Abschnitt „Farben für alle Blöcke“: eine Block-Farbe mit Deckkraft für alle Blöcke im Pop-up (Übersicht, Fluss, Verlauf) und eine Akzentfarbe für die Umschalter, bei hellen Block-Farben wird die Schrift automatisch dunkel |
 | 2.6.0 | Eigenes Verlaufs-Pop-up für einzelne Entitäten und Unterpunkte statt der Standard-Ansicht, Zahnrad öffnet bei Bedarf die Home-Assistant-Einstellungen |
 | 2.5.1 | Farb-Hintergrund mit demselben leichten Verlauf wie die anderen Karten |
 | 2.5.0 | Kachel-Hintergrund wählbar: Standard, eigene Farbe oder Bild (mit Abdunkeln) |

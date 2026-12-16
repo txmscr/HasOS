@@ -9,7 +9,7 @@
  *   3. Browser neu laden (Strg+F5), Karte "Energie-Fluss-Karte" hinzufügen
  */
 
-const EFK_VERSION = "2.6.0";
+const EFK_VERSION = "2.7.0";
 
 const EFK_DEFAULTS = {
   netzBezug: "#ff5722",
@@ -915,7 +915,7 @@ ha-card.direkt{cursor:default;justify-content:flex-start;padding:14px 14px 12px}
 `;
 
 const EFK_POPUP_CSS = `
-:host{position:fixed;inset:0;z-index:6;color:#f2f2f2;font-family:var(--ha-font-family-body,var(--paper-font-body1_-_font-family,Roboto,sans-serif));-webkit-tap-highlight-color:transparent}
+:host{--efk-blockbg:#2a2a2d;--efk-blocksolid:#2a2a2d;--efk-inner:#232325;--efk-akzent:#f1ede4;--efk-akzent-text:#222;position:fixed;inset:0;z-index:6;color:#f2f2f2;font-family:var(--ha-font-family-body,var(--paper-font-body1_-_font-family,Roboto,sans-serif));-webkit-tap-highlight-color:transparent}
 *{box-sizing:border-box}
 button{font-family:inherit;color:inherit;cursor:pointer}
 .backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:fade .2s ease-out}
@@ -928,9 +928,28 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .title{font-size:20px;font-weight:700}
 .subtitle{font-size:12.5px;color:#9a9a9a;margin-top:2px}
 .x{width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px}
-.body{padding:14px 10px 10px;border-radius:24px;background:#2a2a2d;border:1px solid rgba(255,255,255,.08);
-  --ha-card-background:#2a2a2d;--card-background-color:#2a2a2d;--primary-text-color:#f2f2f2;--secondary-text-color:#a5a5a5;--divider-color:rgba(255,255,255,.12)}
+.body{padding:14px 10px 10px;border-radius:24px;background:var(--efk-blockbg);border:1px solid rgba(255,255,255,.08);
+  --ha-card-background:var(--efk-blocksolid);--card-background-color:var(--efk-blocksolid);--primary-text-color:#f2f2f2;--secondary-text-color:#a5a5a5;--divider-color:rgba(255,255,255,.12)}
 @media (max-width:480px){.dlg{padding:16px 12px 14px}.body{padding:10px 4px 8px}}
+/* Helle Block-Farbe: dunkle Schrift in den Blöcken */
+:host(.bl-hell) .sc,:host(.bl-hell) .card,:host(.bl-hell) .body{color:#1c1c1e;border-color:rgba(0,0,0,.08);
+  --primary-text-color:#1c1c1e;--secondary-text-color:rgba(0,0,0,.6);--divider-color:rgba(0,0,0,.15);--efk-grid:rgba(0,0,0,.08)}
+:host(.bl-hell) .sc .t,:host(.bl-hell) .ct,:host(.bl-hell) .chr{color:#2c2c2e}
+:host(.bl-hell) .sc .s,:host(.bl-hell) .gh .p,:host(.bl-hell) .ct span,:host(.bl-hell) .mixleg,:host(.bl-hell) .chip,:host(.bl-hell) .en,
+:host(.bl-hell) .en.sub,:host(.bl-hell) .empty,:host(.bl-hell) .ch,:host(.bl-hell) .yl,:host(.bl-hell) .xlb,:host(.bl-hell) .leg,:host(.bl-hell) .nodata{color:rgba(0,0,0,.6)}
+:host(.bl-hell) .mixleg b,:host(.bl-hell) .chip b,:host(.bl-hell) .en b,:host(.bl-hell) .en.sub b,:host(.bl-hell) .leg .more{color:#1c1c1e}
+:host(.bl-hell) .sc .s.ok{color:#2e8a6f}
+:host(.bl-hell) .bar,:host(.bl-hell) .mb{background:rgba(0,0,0,.09)}
+:host(.bl-hell) .mixbar{background:rgba(0,0,0,.1)}
+:host(.bl-hell) .gb{background:rgba(0,0,0,.07);color:#444}
+:host(.bl-hell) .gb:hover{background:rgba(0,0,0,.13);color:#000}
+:host(.bl-hell) .gh .gi,:host(.bl-hell) .chev,:host(.bl-hell) .en.sub .arr{color:#666}
+:host(.bl-hell) .en{border-top-color:rgba(0,0,0,.07)}
+:host(.bl-hell) .chip.sub,:host(.bl-hell) .rm.rest{border-color:rgba(0,0,0,.15)}
+:host(.bl-hell) .rm.rest .ri{background:rgba(0,0,0,.06);color:#666}
+:host(.bl-hell) .seg button{color:#1c1c1e}
+:host(.bl-hell) .seg button.on{color:var(--efk-akzent-text)}
+:host(.bl-hell) .cur .vl{background:rgba(0,0,0,.35)}
 `;
 
 /* Hintergrund der Kachel: Standard, Farbe oder Bild */
@@ -949,6 +968,43 @@ function efkBgStyle(c) {
     return `background:linear-gradient(rgba(0,0,0,${a}),rgba(0,0,0,${a})),url('${url}') center/cover no-repeat;`;
   }
   return "";
+}
+
+/* Farben für alle Blöcke im Pop-up + Akzentfarbe (als CSS-Variablen am Pop-up) */
+const EFK_FARB_KEYS = ["--efk-blockbg", "--efk-blocksolid", "--efk-inner", "--efk-akzent", "--efk-akzent-text"];
+const efkFarbOk = (f) => /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([^;{}<>"']*\)|var\(--[\w-]+\)|[a-z]+)$/i.test(String(f || "").trim());
+function efkHell(farbe) {
+  let m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(farbe || "").trim());
+  if (!m) return false;
+  let h = m[1];
+  if (h.length === 3) h = h.split("").map((x) => x + x).join("");
+  const n = parseInt(h, 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
+}
+const efkDeckkraft = (c) => {
+  const d = parseFloat(c.block_deckkraft ?? 100);
+  return isNaN(d) ? 100 : Math.max(0, Math.min(100, d));
+};
+const efkBlockHell = (c) => c.block_hintergrund === "farbe" && efkFarbOk(c.block_farbe) && efkHell(c.block_farbe) && efkDeckkraft(c) >= 50;
+function efkFarbVars(c) {
+  const v = {};
+  if (c.block_hintergrund === "farbe" && efkFarbOk(c.block_farbe)) {
+    const f = String(c.block_farbe).trim(), d = efkDeckkraft(c);
+    v["--efk-blockbg"] = d >= 100 ? f : `color-mix(in srgb, ${f} ${d}%, transparent)`;
+    v["--efk-blocksolid"] = d >= 100 ? f : `color-mix(in srgb, ${f} ${d}%, #1d1d1f)`;
+    v["--efk-inner"] = efkBlockHell(c) ? "rgba(0,0,0,.06)" : "rgba(0,0,0,.18)";
+  }
+  if (c.akzent === "farbe" && efkFarbOk(c.akzent_farbe)) {
+    const f = String(c.akzent_farbe).trim();
+    v["--efk-akzent"] = f;
+    v["--efk-akzent-text"] = efkHell(f) ? "#222" : "#fff";
+  }
+  return v;
+}
+function efkFarbenAnwenden(el, c) {
+  const v = efkFarbVars(c || {});
+  EFK_FARB_KEYS.forEach((k) => (v[k] ? el.style.setProperty(k, v[k]) : el.style.removeProperty(k)));
+  el.classList.toggle("bl-hell", efkBlockHell(c || {}));
 }
 
 class EnergieFlussKarte extends HTMLElement {
@@ -1225,10 +1281,10 @@ const EFK_OV_CSS = `
 .hr{display:flex;align-items:center;gap:10px}
 .vseg{display:flex;gap:4px;padding:4px;border-radius:14px;background:#2a2a2d}
 .vseg button{border:none;background:transparent;padding:7px 14px;border-radius:10px;font-size:13px;font-weight:700;transition:.2s}
-.vseg button.on{background:#f1ede4;color:#222}
+.vseg button.on{background:var(--efk-akzent);color:var(--efk-akzent-text)}
 .ov{display:flex;flex-direction:column;gap:12px}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.sc{position:relative;overflow:hidden;padding:14px 16px 16px;border-radius:22px;background:#2a2a2d;border:1px solid rgba(255,255,255,.06)}
+.sc{position:relative;overflow:hidden;padding:14px 16px 16px;border-radius:22px;background:var(--efk-blockbg);border:1px solid rgba(255,255,255,.06)}
 .sc[data-graph]{cursor:pointer}
 .sc::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 34px 34px,color-mix(in srgb,var(--c) 30%,transparent),transparent 150px)}
 .sc .t{position:relative;display:flex;align-items:center;gap:10px;font-size:13px;color:#cfcfcf;font-weight:600}
@@ -1236,7 +1292,7 @@ const EFK_OV_CSS = `
 .sc .v{position:relative;font-size:27px;font-weight:700;letter-spacing:-.5px;margin-top:14px;white-space:nowrap}
 .sc .s{position:relative;font-size:12px;color:#9a9a9a;margin-top:2px}
 .sc .s.ok{color:#4fae92}
-.card{padding:14px 16px;border-radius:22px;background:#2a2a2d;border:1px solid rgba(255,255,255,.06)}
+.card{padding:14px 16px;border-radius:22px;background:var(--efk-blockbg);border:1px solid rgba(255,255,255,.06)}
 .ct{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;color:#e2e2e2;margin-bottom:12px}
 .ct span{font-weight:600;color:#8f8f8f;font-size:12px}
 .mixbar{display:flex;gap:3px;height:16px;border-radius:8px;overflow:hidden;background:#3a3a3e}
@@ -1256,11 +1312,11 @@ const EFK_OV_CSS = `
 .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:12px}
 .bar i{display:block;height:100%;border-radius:3px;background:var(--c);transition:width .6s}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.chip{display:flex;gap:6px;align-items:center;padding:5px 10px;border-radius:12px;background:#232325;font-size:12px;color:#a5a5a5;cursor:pointer}
+.chip{display:flex;gap:6px;align-items:center;padding:5px 10px;border-radius:12px;background:var(--efk-inner);font-size:12px;color:#a5a5a5;cursor:pointer}
 .chip b{color:#e6e6e6;font-weight:600}
 .chip.off{opacity:.5}
 .rooms{display:flex;flex-direction:column;gap:6px;margin-top:12px}
-.rm{border-radius:16px;background:#232325;overflow:hidden}
+.rm{border-radius:16px;background:var(--efk-inner);overflow:hidden}
 .rr{display:flex;align-items:center;gap:10px;padding:9px 8px 9px 10px;cursor:pointer}
 .ri{width:32px;height:32px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;--mdc-icon-size:18px;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c)}
 .rn{flex:1;min-width:0}
@@ -1409,6 +1465,7 @@ class EnergieFlussPopup extends HTMLElement {
     if (s) s.textContent = "Aktueller Energiefluss";
     if (this._config.popup_breite) this.style.setProperty("--efk-w", this._config.popup_breite);
     else this.style.removeProperty("--efk-w");
+    efkFarbenAnwenden(this, this._config);
   }
 
   /* ---------- Übersicht ---------- */
@@ -1660,7 +1717,7 @@ const EFK_GRAPH_CSS = `
 .hb{display:flex;gap:8px;flex:none}
 .hi{width:42px;height:42px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:22px;
   background:color-mix(in srgb,var(--c) 26%,transparent);color:var(--c)}
-.card{padding:12px 16px;border-radius:22px;background:#2a2a2d;border:1px solid rgba(255,255,255,.06)}
+.card{padding:12px 16px;border-radius:22px;background:var(--efk-blockbg);border:1px solid rgba(255,255,255,.06)}
 .chart{padding-bottom:12px}
 .ch{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#a5a5a5;margin-bottom:10px;min-height:22px}
 .chr{display:flex;align-items:center;gap:8px;color:#cfcfcf;font-weight:600}
@@ -1686,9 +1743,9 @@ const EFK_GRAPH_CSS = `
 .leg i.l2{border-top:2px dashed var(--c2)}
 .leg .more{margin-left:auto;color:#cfcfcf;font-weight:600}
 .nodata{display:flex;align-items:center;justify-content:center;font-size:12px;color:#777}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-top:12px;border-radius:16px;background:#232325}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-top:12px;border-radius:16px;background:var(--efk-inner)}
 .seg button{border:none;background:transparent;padding:9px 0;border-radius:12px;font-size:13px;font-weight:700;transition:.2s}
-.seg button.on{background:#f1ede4;color:#222}
+.seg button.on{background:var(--efk-akzent);color:var(--efk-akzent-text)}
 `;
 
 class EnergieGraphPopup extends HTMLElement {
@@ -1722,6 +1779,7 @@ class EnergieGraphPopup extends HTMLElement {
     this._chartEl = r.querySelector(".chart");
     const c = this.card && this.card._config;
     if (c && c.graph_breite) this.style.setProperty("--efk-gw", c.graph_breite);
+    efkFarbenAnwenden(this, c);
 
     r.addEventListener("click", (e) => {
       const el = e.target.closest && e.target.closest("[data-act]");
@@ -1987,7 +2045,7 @@ class EnergieGraphPopup extends HTMLElement {
     let grid = "";
     let ylab = "";
     for (let v = lo; v <= hi + 1e-9; v += stepY) {
-      grid += `<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.07)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+      grid += `<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--efk-grid,rgba(255,255,255,.07))" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
       ylab += `<div class="yl" style="top:${yf(v) * 100}%">${this._axisLabel(v, kw)}</div>`;
     }
 
@@ -2340,6 +2398,59 @@ class EnergieFlussKarteEditor extends HTMLElement {
       );
     });
     root.appendChild(allg);
+
+    /* --- Farben für alle Blöcke --- */
+    const fb = this._section("Farben für alle Blöcke");
+    fb.appendChild(this._hint("Gilt für alle Blöcke im Pop-up auf einmal (Übersicht, Fluss-Diagramm und Verlaufs-Pop-ups). Bei hellen Farben wird die Schrift automatisch dunkel."));
+    const bm = c.block_hintergrund === "farbe" ? "farbe" : "standard";
+    const am = c.akzent === "farbe" ? "farbe" : "standard";
+    fb.appendChild(
+      this._grid([
+        this._select("Block-Hintergrund", bm, [["standard", "Standard (Dunkelgrau)"], ["farbe", "Eigene Farbe"]], (v) => {
+          if (v === "farbe") {
+            c.block_hintergrund = "farbe";
+            if (!c.block_farbe) c.block_farbe = "#2a2a2d";
+          } else ["block_hintergrund", "block_farbe", "block_deckkraft"].forEach((k) => delete c[k]);
+          this._fire();
+          this._render();
+        }),
+        bm === "farbe" ? this._farbe("Block-Farbe", c.block_farbe || "#2a2a2d", (v) => {
+          this._set(c, "block_farbe", v);
+          this._fire();
+        }, "#2a2a2d oder rgba(…)") : document.createElement("div"),
+      ])
+    );
+    if (bm === "farbe") {
+      fb.appendChild(
+        this._grid([
+          this._text("Deckkraft (0–100 %)", String(c.block_deckkraft ?? 100), (v) => {
+            const z = parseInt(v, 10);
+            if (isNaN(z) || z >= 100) delete c.block_deckkraft;
+            else c.block_deckkraft = Math.max(0, z);
+            this._fire();
+          }, "100"),
+          document.createElement("div"),
+        ])
+      );
+    }
+    fb.appendChild(
+      this._grid([
+        this._select("Akzentfarbe", am, [["standard", "Standard (Creme)"], ["farbe", "Eigene Farbe"]], (v) => {
+          if (v === "farbe") {
+            c.akzent = "farbe";
+            if (!c.akzent_farbe) c.akzent_farbe = "#f1ede4";
+          } else ["akzent", "akzent_farbe"].forEach((k) => delete c[k]);
+          this._fire();
+          this._render();
+        }),
+        am === "farbe" ? this._farbe("Akzent-Farbe", c.akzent_farbe || "#f1ede4", (v) => {
+          this._set(c, "akzent_farbe", v);
+          this._fire();
+        }, "#f1ede4") : document.createElement("div"),
+      ])
+    );
+    if (am === "farbe") fb.appendChild(this._hint("Die Akzentfarbe färbt die aktiven Umschalter im Pop-up (Übersicht/Fluss) und in den Verlaufs-Pop-ups (6 Std./24 Std./7 Tage). Die Schrift darauf passt sich automatisch an."));
+    root.appendChild(fb);
 
     /* --- Netz --- */
     const n = c.netz;
@@ -2889,6 +3000,29 @@ class EnergieFlussKarteEditor extends HTMLElement {
     return this._field(label, i);
   }
 
+  _farbe(label, value, onChange, placeholder) {
+    const w = document.createElement("div");
+    w.className = "farbwahl";
+    const p = document.createElement("input");
+    p.type = "color";
+    p.value = /^#[0-9a-f]{6}$/i.test(value || "") ? value : "#888888";
+    const t = document.createElement("input");
+    t.type = "text";
+    t.value = value || "";
+    if (placeholder) t.placeholder = placeholder;
+    p.addEventListener("change", () => {
+      t.value = p.value;
+      onChange(p.value);
+    });
+    t.addEventListener("change", () => {
+      const v = t.value.trim();
+      if (/^#[0-9a-f]{6}$/i.test(v)) p.value = v;
+      onChange(v);
+    });
+    w.append(p, t);
+    return this._field(label, w);
+  }
+
   _check(label, value, onChange) {
     const l = document.createElement("label");
     l.className = "check";
@@ -2987,6 +3121,7 @@ class EnergieFlussKarteEditor extends HTMLElement {
         border: 1px solid var(--divider-color); border-radius: 8px; padding: 9px 10px; box-sizing: border-box; width: 100%;
       }
       .field input[type=color] { width: 100%; height: 40px; border: 1px solid var(--divider-color); border-radius: 8px; background: none; padding: 2px; box-sizing: border-box; cursor: pointer; }
+      .farbwahl { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; align-items: center; }
       .check { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--primary-text-color); margin-bottom: 10px; cursor: pointer; }
       .pickwrap { margin-bottom: 10px; }
       .grid .pickwrap { margin-bottom: 0; }
