@@ -12,7 +12,7 @@
  *                Ressource: /local/drucker-karte.js?v=1   (Typ: JavaScript-Modul)
  */
 
-const DK_VERSION = "1.5.0";
+const DK_VERSION = "1.6.0";
 
 const DK_TYPEN = {
   fortschritt: "Fortschritt",
@@ -76,6 +76,11 @@ const DK_STANDARD = {
   popup_farbe: "#1c1c1e",
   popup_bild: "",
   popup_abdunkeln: 55,
+  block_hintergrund: "standard",
+  block_farbe: "#2c2c2e",
+  block_deckkraft: 100,
+  akzent: "standard",
+  akzent_farbe: "#ff8a3d",
   bloecke: [
     { typ: "fortschritt", titel: "Aktueller Druck", breite: 2, hoehe: 1 },
     { typ: "kamera", titel: "Live-Kamera", breite: 2, hoehe: 2, entity: "camera.h2d_kamera" },
@@ -246,6 +251,23 @@ function dkHell(farbe) {
   const n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
 }
+/* Gemeinsame Farben (Blöcke + Akzent) als CSS-Variablen */
+const dkFarbOk = (f) => /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([^;{}<>"']*\)|var\(--[\w-]+\)|[a-z]+)$/i.test(String(f || "").trim());
+function dkFarbVars(c) {
+  const v = {};
+  if (c.block_hintergrund === "farbe" && dkFarbOk(c.block_farbe)) {
+    const d = Math.max(0, Math.min(100, parseFloat(c.block_deckkraft ?? 100)));
+    const f = String(c.block_farbe).trim();
+    v["--dk-blockbg"] = d >= 100 ? f : `color-mix(in srgb, ${f} ${isNaN(d) ? 100 : d}%, transparent)`;
+  }
+  if (c.akzent === "farbe" && dkFarbOk(c.akzent_farbe)) {
+    const f = String(c.akzent_farbe).trim();
+    v["--dk-akzent"] = f;
+    v["--dk-akzent2"] = `color-mix(in srgb, ${f} 78%, #000)`;
+  }
+  return v;
+}
+const dkBlockHell = (c) => c.block_hintergrund === "farbe" && dkHell(c.block_farbe) && parseFloat(c.block_deckkraft ?? 100) >= 50;
 const dkUrl = (u) => String(u || "").replace(/['"()\\]/g, (c) => encodeURIComponent(c));
 
 const dkAn = (s) => !!s && ["on", "open", "playing", "home"].includes(s.state);
@@ -357,6 +379,7 @@ const DK_CSS = `
 :host {
   --dk-bg: var(--ha-card-background, var(--card-background-color, #1c1c1e));
   --dk-block: rgba(255,255,255,.045);
+  --dk-blockbg: var(--dk-block);
   --dk-block2: rgba(255,255,255,.08);
   --dk-rand: rgba(255,255,255,.07);
   --dk-text: var(--primary-text-color, #fff);
@@ -387,7 +410,7 @@ ha-card.kachel:active { transform: scale(.985); }
 .fuellen .bg-bild { background-size: cover; background-position: center; }
 .fuellen .bg-blur { display: none; }
 .schatten { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,.05) 40%, rgba(0,0,0,.8) 100%); pointer-events: none; }
-.kein-bild .schatten { background: radial-gradient(120% 120% at 100% 0%, rgba(255,138,61,.18), transparent 60%); }
+.kein-bild .schatten { background: radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--dk-akzent) 18%, transparent), transparent 60%); }
 .kein-bild { color: var(--dk-text); }
 .inhalt { position: relative; height: 100%; min-height: 170px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; text-shadow: 0 1px 3px rgba(0,0,0,.45); }
 .kein-bild .inhalt { text-shadow: none; }
@@ -425,7 +448,7 @@ ha-card.kachel:active { transform: scale(.985); }
 .zu { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--dk-block2); display: grid; place-items: center; --mdc-icon-size: 20px; }
 .p-body { overflow: auto; padding: 4px 18px 18px; }
 .raster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(150px, auto); grid-auto-flow: row dense; gap: 14px; }
-.block { position: relative; min-width: 0; background: var(--dk-block); border: 1px solid var(--dk-rand); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.block { position: relative; min-width: 0; background: var(--dk-blockbg); color: var(--dk-text); border: 1px solid var(--dk-rand); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
 .w1 { grid-column: span 1; } .w2 { grid-column: span 2; } .w3 { grid-column: span 3; } .w4 { grid-column: span 4; }
 .h2 { grid-row: span 2; } .h3 { grid-row: span 3; }
 .b-titel { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dk-text2); }
@@ -461,12 +484,13 @@ ha-card.kachel:active { transform: scale(.985); }
 /* AMS */
 .spulen { flex: 1; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; align-items: center; }
 .spule { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 4px; border-radius: 16px; border: 1px solid transparent; transition: background .2s; }
-.spule.aktiv { background: rgba(255,138,61,.1); border-color: rgba(255,138,61,.55); }
+.spule.aktiv { background: color-mix(in srgb, var(--dk-akzent) 10%, transparent); border-color: color-mix(in srgb, var(--dk-akzent) 55%, transparent); }
 .ring { width: 58px; height: 58px; border-radius: 50%; padding: 4px; background: conic-gradient(var(--c) calc(var(--r) * 1%), rgba(255,255,255,.08) 0); }
 .scheibe { width: 100%; height: 100%; border-radius: 50%; background: var(--c); display: grid; place-items: center; box-shadow: inset 0 0 0 3px rgba(0,0,0,.25); }
 .kern { width: 34%; height: 34%; border-radius: 50%; background: var(--dk-bg); box-shadow: inset 0 1px 3px rgba(0,0,0,.6); }
 .spule.leer .ring { background: none; }
 .spule.leer .scheibe { background: transparent; border: 2px dashed rgba(255,255,255,.22); box-shadow: none; }
+.raster.bl-hell .spule.leer .scheibe { border-color: rgba(0,0,0,.25); }
 .typ { font-size: 13px; font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rest, .fname { font-size: 11.5px; color: var(--dk-text2); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -505,7 +529,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bord
 /* Geschwindigkeit */
 .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: 1; align-content: center; }
 .chip { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; border-radius: 14px; background: var(--dk-block); font-size: 13px; font-weight: 500; --mdc-icon-size: 18px; transition: all .2s; }
-.chip.an { background: var(--dk-akzent); color: #fff; box-shadow: 0 4px 16px rgba(255,138,61,.35); }
+.chip.an { background: var(--dk-akzent); color: #fff; box-shadow: 0 4px 16px color-mix(in srgb, var(--dk-akzent) 35%, transparent); }
 .g-name { font-size: 12px; color: var(--dk-text2); }
 
 /* Tasten */
@@ -597,7 +621,8 @@ ha-card.kachel.hell .status, ha-card.kachel.hell .fuss { opacity: .75; }
 .d-unter:empty { display: none; }
 .d-unter.links { text-align: left; }
 
-.d-graph { background: var(--dk-block); border: 1px solid var(--dk-rand); border-radius: 20px; padding: 12px 14px; }
+.d-graph { background: var(--dk-blockbg); color: var(--dk-text); border: 1px solid var(--dk-rand); border-radius: 20px; padding: 12px 14px; }
+.raster.bl-hell .block, .d-box.bl-hell .d-graph { --dk-text: #1c1c1e; --dk-text2: rgba(0,0,0,.58); --dk-block: rgba(0,0,0,.05); --dk-block2: rgba(0,0,0,.09); --dk-rand: rgba(0,0,0,.08); }
 .d-graph-kopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dk-text2); }
 .bereich { display: flex; gap: 4px; text-transform: none; letter-spacing: 0; }
 .bereich button { padding: 4px 9px; border-radius: 999px; font-size: 12px; background: var(--dk-block2); }
@@ -632,13 +657,13 @@ ha-card.kachel.hell .status, ha-card.kachel.hell .fuss { opacity: .75; }
 .d-spule-info { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }
 .d-spule-info .d-wert { text-align: left; }
 .d-typ { font-size: 18px; font-weight: 600; }
-.pill.akz { background: rgba(255,138,61,.15); color: var(--dk-akzent); }
+.pill.akz { background: color-mix(in srgb, var(--dk-akzent) 15%, transparent); color: var(--dk-akzent); }
 .d-slots { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
 
 .d-tempo { display: flex; flex-direction: column; gap: 8px; }
 .d-tempo button { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; background: var(--dk-block); text-align: left; --mdc-icon-size: 26px; transition: all .15s; }
 .d-tempo button .z-name { font-size: 15px; font-weight: 600; }
-.d-tempo button.an { background: var(--dk-akzent); color: #fff; box-shadow: 0 6px 20px rgba(255,138,61,.3); }
+.d-tempo button.an { background: var(--dk-akzent); color: #fff; box-shadow: 0 6px 20px color-mix(in srgb, var(--dk-akzent) 30%, transparent); }
 .d-tempo button.an small { color: rgba(255,255,255,.85); }
 
 .d-cam { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: #000; display: flex; align-items: center; justify-content: center; }
@@ -786,6 +811,8 @@ class DruckerKarte extends HTMLElement {
       bildUrl = d.bild;
     }
     card.className = `kachel ${bildUrl ? "" : "kein-bild"} ${hell ? "hell" : ""} ${modus === "farbe" ? "mit-farbe" : ""} ${d.st.druckt ? "druckt" : ""} ${fuellen ? "fuellen" : ""}`;
+    const fv = dkFarbVars(c);
+    ["--dk-akzent", "--dk-akzent2"].forEach((k) => (fv[k] ? card.style.setProperty(k, fv[k]) : card.style.removeProperty(k)));
     card.style.setProperty("--sf", d.st.farbe);
     card.style.setProperty("--sf2", fertig ? "#1f9e43" : d.st.key.startsWith("pause") ? "#d4a000" : "var(--dk-akzent2)");
     const bild = bildUrl ? `url('${dkUrl(bildUrl)}')` : "none";
@@ -820,9 +847,9 @@ class DruckerKarte extends HTMLElement {
     const sr = host.attachShadow({ mode: "open" });
     const breite = parseInt(this._config.popup_breite) || 1300;
     const c = this._config, pm = c.popup_hintergrund || "standard";
-    let ovStil = "", fStil = `--pb:${breite}px;`, fKlasse = "";
+    let ovStil = Object.entries(dkFarbVars(c)).map(([k, v]) => `${k}:${v};`).join(""), fStil = `--pb:${breite}px;`, fKlasse = "";
     if (pm === "farbe" && c.popup_farbe) {
-      ovStil = `--dk-bg:${c.popup_farbe};`;
+      ovStil += `--dk-bg:${c.popup_farbe};`;
     } else if (pm === "bild" && c.popup_bild) {
       const a = Math.max(0, Math.min(95, parseFloat(c.popup_abdunkeln ?? 55))) / 100;
       fStil += `background-image:linear-gradient(rgba(0,0,0,${a}),rgba(0,0,0,${a})),url('${dkUrl(c.popup_bild)}');`;
@@ -833,7 +860,7 @@ class DruckerKarte extends HTMLElement {
       <div class="overlay" style="${ovStil}">
         <div class="fenster ${fKlasse}" style="${fStil}">
           <div class="p-kopf"></div>
-          <div class="p-body"><div class="raster"></div></div>
+          <div class="p-body"><div class="raster ${dkBlockHell(c) ? "bl-hell" : ""}"></div></div>
         </div>
         <div class="detail-host"></div>
         <div class="frage-host"></div>
@@ -1329,7 +1356,7 @@ class DruckerKarte extends HTMLElement {
     const scroll = host.querySelector(".d-inhalt")?.scrollTop || 0;
     host.innerHTML = `
       <div class="detail ${neu ? "" : "sichtbar"}">
-        <div class="d-box ${r.breit || ""} ${r.klasse || ""}" style="--sf:${r.farbe || "var(--dk-akzent)"}">
+        <div class="d-box ${r.breit || ""} ${r.klasse || ""} ${dkBlockHell(this._config) ? "bl-hell" : ""}" style="--sf:${r.farbe || "var(--dk-akzent)"}">
           <div class="d-kopf">
             <div class="ikon"><ha-icon icon="${dkEsc(r.icon)}"></ha-icon></div>
             <div class="kopf-text"><div class="name">${dkEsc(r.titel)}</div><div class="status">${r.unter || ""}</div></div>
@@ -1945,6 +1972,11 @@ class DruckerKarteEditor extends HTMLElement {
         ${this._hintergrundFelder("popup", "Pop-up", [["standard", "Standard (Theme)"], ["farbe", "Farbe"], ["bild", "Eigenes Bild"]], "standard")}
       </div>
       <div class="abschnitt">
+        <h3>Farben für alle Blöcke</h3>
+        <p class="hinweis">Gilt für alle Blöcke im Pop-up auf einmal (und die Verläufe in den Detail-Pop-ups).</p>
+        ${this._farbFelder()}
+      </div>
+      <div class="abschnitt">
         <h3>Pop-up-Blöcke</h3>
         <p class="hinweis">Reihenfolge mit den Pfeilen ändern. Das Pop-up hat 4 Spalten; die Blöcke füllen Lücken automatisch auf.</p>
         ${bloecke}
@@ -2028,6 +2060,27 @@ class DruckerKarteEditor extends HTMLElement {
       html += `<div class="reihe klein"><label class="f"><span>Abdunkeln (%)</span><input type="number" min="0" max="95" step="5" data-p="popup_abdunkeln" data-typ="zahl" value="${dkEsc(this._get("popup_abdunkeln") ?? 55)}"></label></div>`;
     }
     if (modus === "bild") html += `<p class="hinweis">Bild nach <code>/config/www/</code> legen und als <code>/local/…</code> eintragen – oder eine komplette https-Adresse verwenden.</p>`;
+    return html;
+  }
+
+  _farbFelder() {
+    const farbwahl = (p, std, ph) => {
+      const f = this._get(p) || std;
+      return `<div class="farbwahl">
+          <input type="color" data-p="${p}" data-typ="text" value="${dkEsc(/^#[0-9a-f]{6}$/i.test(f) ? f : std)}">
+          <input type="text" data-p="${p}" data-typ="text" value="${dkEsc(f)}" placeholder="${ph}">
+        </div>`;
+    };
+    const bm = this._get("block_hintergrund") || "standard", am = this._get("akzent") || "standard";
+    const wahl = (p, m, opt) => `<select data-p="${p}" data-typ="text">${opt.map(([k, v]) => `<option value="${k}" ${k === m ? "selected" : ""}>${v}</option>`).join("")}</select>`;
+    let html = `<div class="reihe"><label class="f"><span>Block-Hintergrund</span>${wahl("block_hintergrund", bm, [["standard", "Standard (leicht transparent)"], ["farbe", "Eigene Farbe"]])}</label>`;
+    if (bm === "farbe") html += `<label class="f"><span>Block-Farbe</span>${farbwahl("block_farbe", "#2c2c2e", "#2c2c2e oder rgba(…)")}</label>`;
+    html += `</div>`;
+    if (bm === "farbe") html += `<div class="reihe klein"><label class="f"><span>Deckkraft (%)</span><input type="number" min="0" max="100" step="5" data-p="block_deckkraft" data-typ="zahl" value="${dkEsc(this._get("block_deckkraft") ?? 100)}"></label></div>`;
+    html += `<div class="reihe"><label class="f"><span>Akzentfarbe</span>${wahl("akzent", am, [["standard", "Standard (Orange)"], ["farbe", "Eigene Farbe"]])}</label>`;
+    if (am === "farbe") html += `<label class="f"><span>Akzent-Farbe</span>${farbwahl("akzent_farbe", "#ff8a3d", "#ff8a3d")}</label>`;
+    html += `</div>`;
+    if (am === "farbe") html += `<p class="hinweis">Die Akzentfarbe färbt Fortschrittsbalken, „Druckt“-Status, aktive Geschwindigkeit, aktiven AMS-Slot und heizende Temperaturen – auf der Kachel und im Pop-up.</p>`;
     return html;
   }
 
