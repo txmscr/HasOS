@@ -1,0 +1,85 @@
+name: Paket bauen und veröffentlichen
+
+# Läuft automatisch, sobald eine Karte (z. B. raum-karte/raum-karte.js) auf main
+# geändert wird: baut dist/hasos.js neu, erhöht die Version und erstellt ein
+# GitHub-Release. HACS zeigt das dann allen Nutzern als Update an.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "*/*.js"
+      - "scripts/**"
+      - "!dist/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Nächste Version bestimmen
+        id: ver
+        run: |
+          LAST=$(git tag --list 'v*' --sort=-v:refname | head -n1)
+          if [ -z "$LAST" ]; then
+            NEXT="v1.0.0"
+            RANGE=""
+          else
+            IFS='.' read -r MA MI PA <<< "${LAST#v}"
+            NEXT="v${MA}.${MI}.$((PA + 1))"
+            RANGE="${LAST}..HEAD"
+          fi
+          echo "last=$LAST" >> "$GITHUB_OUTPUT"
+          echo "next=$NEXT" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Änderungen"
+            echo
+            git log $RANGE --no-merges --pretty='- %s' -- . ':!dist' | grep -v '^- Paket ' || echo "- Erste Veröffentlichung"
+            echo
+            echo "## Enthaltene Karten"
+            echo
+            for f in */*.js; do
+              d=$(dirname "$f")
+              [ "$d" = "dist" ] || [ "$d" = "scripts" ] && continue
+              [ "$(basename "$f" .js)" = "$d" ] || continue
+              v=$(grep -oE "\bVERSION\s*=\s*['\"][^'\"]+" "$f" | head -n1 | sed -E "s/.*['\"]//")
+              echo "- **$d** v${v:-?}"
+            done
+          } > notes.md
+          cat notes.md
+
+      - name: Paket bauen
+        run: node scripts/build.mjs "${{ steps.ver.outputs.next }}"
+
+      - name: Paket committen und taggen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/hasos.js
+          git diff --cached --quiet || git commit -m "Paket ${{ steps.ver.outputs.next }} [skip ci]"
+          git tag "${{ steps.ver.outputs.next }}"
+          git push origin HEAD:main
+          git push origin "${{ steps.ver.outputs.next }}"
+
+      - name: Release erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.ver.outputs.next }}" dist/hasos.js \
+            --title "HasOS ${{ steps.ver.outputs.next }}" \
+            --notes-file notes.md
