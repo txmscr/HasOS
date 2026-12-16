@@ -1,0 +1,186 @@
+# kamera-karte
+
+Eigene Home-Assistant-Karten für Kameras im Stil der anderen HasOS-Karten (dunkle Glas-Kacheln, runde Ecken, gelbes Symbol).
+
+Die Datei `kamera-karte.js` enthält **zwei Karten**:
+
+| Karte | Zweck |
+|---|---|
+| `custom:kamera-karte` | Kachel mit Live-Kamera als Hintergrund. Ein Klick öffnet ein Pop-up mit allen Kameras. |
+| `custom:kamera-bewegung-karte` | Im Dashboard unsichtbar. Bei Bewegung öffnet sich ein Pop-up mit einer Kamera, das nach einer einstellbaren Zeit (Standard 20 s) von selbst schließt. |
+
+**Aktuelle Version:** 1.3.0
+
+## Funktionen
+
+### kamera-karte
+- Live-Stream (oder Standbild alle 10 s) einer Kamera als Hintergrund der Kachel
+- „LIVE“-Anzeige und Status „x von y online“
+- Kachel in normaler oder doppelter Breite
+- Pop-up mit allen Kameras als Live-Stream, mit Standbild als Vorschau bis der Stream läuft
+- Frei anpassbare Anordnung:
+  - Anzahl der Spalten, getrennt für PC und Handy
+  - Breite pro Kamera in Spalten, z. B. 2 für breite Doppel-Kameras (32:9)
+  - Seitenverhältnis pro Kamera, auch eigene Werte wie `5:2`
+  - feste Position über Spalte und Zeile
+  - Lücken automatisch füllen
+  - Reihenfolge per Pfeil-Knöpfe im Editor
+- Vorschau der Anordnung direkt im Karten-Editor
+- Klick auf eine Kamera im Pop-up öffnet sie groß
+- Schließen mit X, Esc oder Klick daneben
+- Der Hintergrund-Stream pausiert, solange das Pop-up offen ist (schont die Browser-Verbindungen)
+
+### kamera-bewegung-karte
+- Im Dashboard unsichtbar, im Bearbeitungsmodus als Platzhalter mit **Testen**-Knopf
+- Löst aus, wenn einer der gewählten Bewegungsmelder von „aus“ auf „an“ springt
+- Pop-up mit einem einzigen Kamerastream, Countdown und ablaufendem Balken
+- Schließt sich nach der eingestellten Zeit automatisch
+- Neue Bewegung startet die Zeit wieder neu (abschaltbar)
+- Funktioniert auch, wenn Home Assistant die unsichtbare Karte ausblendet (eigenes Abo auf Zustandsänderungen)
+
+## Installation
+
+1. Lade `kamera-karte.js` herunter.
+2. Kopiere die Datei nach `/config/www/kamera-karte.js` (z. B. mit dem File-Editor- oder Samba-Add-on).
+3. Öffne in Home Assistant **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen**.
+4. Klicke auf **Ressource hinzufügen** und trage ein:
+   - URL: `/local/kamera-karte.js?v=1.3.0`
+   - Ressourcentyp: **JavaScript-Modul**
+5. Leere den Browser-Cache bzw. lade die Seite mit **Strg + F5** neu (in der Companion-App: Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen).
+6. Füge die Karte im Dashboard über **Karte hinzufügen** hinzu („Kamera-Karte“ bzw. „Kamera Bewegungs-Pop-up“) oder per YAML.
+
+> Bei einem Update die Versionsnummer in der Ressourcen-URL erhöhen (z. B. `?v=1.3.1`), damit der Browser die neue Datei lädt.
+
+## YAML-Beispiel: kamera-karte
+
+```yaml
+type: custom:kamera-karte
+titel: Kameras
+symbol: mdi:cctv
+hintergrund_kamera: camera.eingang
+kachel_breite: normal
+kachel_hoehe: 190
+kachel_ansicht: live
+spalten: 2
+spalten_mobil: 1
+abstand: 10
+popup_breite: 1600
+popup_anpassung: cover
+popup_ansicht: live
+luecken_fuellen: true
+namen_anzeigen: true
+kameras:
+  - entity: camera.garten
+    name: Garten
+    breite: 1
+    format: "16:9"
+    spalte: 0
+    zeile: 0
+  - entity: camera.einfahrt
+    name: Einfahrt
+  - entity: camera.hausseite
+    name: Hausseite
+  - entity: camera.eingang
+    name: Eingang
+  - entity: camera.carport
+    name: Carport
+    breite: 2
+    format: "32:9"
+```
+
+### Optionen: kamera-karte
+
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `titel` | Text | `Kameras` | Titel auf der Kachel und im Pop-up |
+| `symbol` | Icon | `mdi:cctv` | Symbol oben links |
+| `hintergrund_kamera` | Entität (`camera`) | erste Kamera der Liste | Kamera, die als Hintergrund der Kachel läuft |
+| `kachel_breite` | `normal` / `doppelt` | `normal` | Breite der Kachel im Abschnitte-Layout |
+| `kachel_hoehe` | Zahl (px) | `190` | Mindesthöhe der Kachel |
+| `kachel_ansicht` | `live` / `auto` | `live` | Hintergrund als Live-Stream oder als Standbild (alle 10 s) |
+| `spalten` | Zahl | `2` | Spalten im Pop-up |
+| `spalten_mobil` | Zahl | `1` | Spalten im Pop-up auf schmalen Bildschirmen (≤ 700 px) |
+| `abstand` | Zahl (px) | `10` | Abstand zwischen den Kameras |
+| `popup_breite` | Zahl (px) | `1400` | Maximale Breite des Pop-ups |
+| `popup_anpassung` | `cover` / `contain` | `cover` | Bild füllen (zuschneiden) oder ganzes Bild zeigen |
+| `popup_ansicht` | `live` / `auto` | `live` | Kameras im Pop-up live oder als Standbild |
+| `luecken_fuellen` | Boolean | `true` | Lücken im Raster automatisch auffüllen |
+| `namen_anzeigen` | Boolean | `true` | Kameranamen im Pop-up anzeigen |
+| `kameras` | Liste | – | Kameras im Pop-up (siehe unten) |
+
+#### Optionen pro Kamera (`kameras`)
+
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `entity` | Entität (`camera`) | – | Kamera-Entität (Pflicht) |
+| `name` | Text | Anzeigename der Entität | Eigener Name im Pop-up |
+| `breite` | Zahl | `1` | Wie viele Spalten die Kamera belegt |
+| `format` | Text | `auto` | Seitenverhältnis: `16:9`, `4:3`, `3:2`, `21:9`, `32:9`, `1:1`, `9:16` oder eigener Wert wie `5:2`. `auto` = 16:9 bei Breite 1, 32:9 ab Breite 2 |
+| `spalte` | Zahl | `0` | Feste Startspalte, `0` = automatisch |
+| `zeile` | Zahl | `0` | Feste Zeile, `0` = automatisch |
+
+## YAML-Beispiel: kamera-bewegung-karte
+
+```yaml
+type: custom:kamera-bewegung-karte
+kamera: camera.eingang
+bewegung:
+  - binary_sensor.eingang_bewegung
+  - binary_sensor.eingang_person
+dauer: 20
+verlaengern: true
+titel: Bewegung am Eingang
+format: "16:9"
+anpassung: cover
+ansicht: live
+```
+
+### Optionen: kamera-bewegung-karte
+
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `kamera` | Entität (`camera`) | – | Kamera, die im Pop-up gezeigt wird (Pflicht) |
+| `bewegung` | Entität oder Liste (`binary_sensor`) | – | Bewegungsmelder, die das Pop-up auslösen (Pflicht) |
+| `dauer` | Zahl (s) | `20` | Wie lange das Pop-up offen bleibt (min. 3 s) |
+| `verlaengern` | Boolean | `true` | Neue Bewegung während das Pop-up offen ist, startet die Zeit neu |
+| `titel` | Text | `Bewegung · <Kameraname>` | Text oben links im Pop-up |
+| `format` | Text | `auto` | Seitenverhältnis der Kamera, wie bei `kamera-karte` |
+| `anpassung` | `cover` / `contain` | `cover` | Bild füllen oder ganzes Bild zeigen |
+| `ansicht` | `live` / `auto` | `live` | Live-Stream oder Standbild |
+
+**Hinweise**
+- Das Pop-up öffnet sich nur, wenn die Dashboard-Ansicht mit dieser Karte gerade offen ist (z. B. auf einem Wandtablet). Für mehrere Ansichten die Karte in jede Ansicht legen.
+- Ausgelöst wird, wenn der Zustand auf `on` wechselt. Bewegungsmelder anderer Entitätstypen (z. B. `event.…`) werden nicht erkannt.
+- Für eine zweite Kamera einfach eine zweite Karte anlegen.
+
+## Vorschau
+
+**Kachel im Dashboard**
+
+_Bild folgt (Platzhalter). Bilder kommen in den Ordner `images/`._
+
+**Pop-up mit allen Kameras**
+
+_Bild folgt (Platzhalter)._
+
+**Bewegungs-Pop-up**
+
+_Bild folgt (Platzhalter)._
+
+## Changelog
+
+### 1.3.0 (2026-12-15)
+- `kamera-bewegung-karte`: Erkennung über ein eigenes Abo auf Zustandsänderungen, damit das Pop-up auch aufgeht, wenn Home Assistant die unsichtbare Karte ausblendet
+- `kamera-bewegung-karte`: Pop-up hängt direkt in der Home-Assistant-Oberfläche und holt sich laufend aktuelle Kameradaten
+
+### 1.2.0 (2026-12-15)
+- Neue Karte `kamera-bewegung-karte`: Pop-up mit einer Kamera bei Bewegung, schließt nach einstellbarer Zeit automatisch, mit Countdown und Testen-Knopf
+
+### 1.1.0 (2026-12-15)
+- Pop-up als `<dialog>` innerhalb der Karte, damit die Live-Streams laden
+- Standbild als Vorschau, bis der Live-Stream läuft
+- Hintergrund-Stream pausiert, solange das Pop-up offen ist
+- Kamera-Anzahl-Anzeige auf der Kachel entfernt
+
+### 1.0.0 (2026-12-15)
+- Erste Version von `kamera-karte`: Live-Hintergrund, Pop-up mit allen Kameras, anpassbare Anordnung, Editor mit Vorschau
