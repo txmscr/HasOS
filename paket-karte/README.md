@@ -2,14 +2,16 @@
 
 Eine eigene Home-Assistant-Karte für Paketsendungen im Stil der anderen HasOS-Karten. Die Kachel zeigt nur zwei Zahlen: wie viele Pakete **versendet** und wie viele **in Zustellung** sind. Ein Klick öffnet ein Pop-up mit allen Paketen, und jedes Paket hat ein eigenes Detail-Pop-up mit Liefertag, Fortschritt und Sendungsverlauf.
 
-**Aktuelle Version:** 1.1.0
+**Aktuelle Version:** 1.2.0
 
-> **Wichtig: Diese Karte braucht eine zweite Integration.**
-> Die Pakete kommen aus der HACS-Integration **[Paket Tracker](https://github.com/SoerenKaiser99/parcel_tracker)** (`parcel_tracker`). Sie liest Versand- und Zustellmails (Amazon, DHL, DPD, GLS, Hermes, UPS, eBay …) aus deinem Postfach und legt für jedes Paket einen Sensor `sensor.paket_…` an. Ohne diese Integration zeigt die Karte „Keine Pakete gefunden“. Die Einrichtung steht unten unter [Voraussetzung: Paket Tracker](#voraussetzung-paket-tracker).
+> **Wichtig: Diese Karte braucht die Integration [HasOS Pakete](https://github.com/txmscr/HasOS_Mail).**
+> Sie liest Versand- und Zustellmails (Amazon, DHL, DPD, GLS, Hermes, UPS, eBay …) aus deinem Postfach und legt für jedes Paket einen Sensor `sensor.paket_…` an. Ohne sie zeigt die Karte „Keine Pakete gefunden“. Die Integration ist ein eigenes HACS-Repo (Typ Integration), weil eine Karte im Browser keine Mails abrufen kann. Die Einrichtung steht unten unter [Voraussetzung: HasOS Pakete](#voraussetzung-hasos-pakete).
+>
+> Die alte Integration [Paket Tracker](https://github.com/SoerenKaiser99/parcel_tracker), auf der HasOS Pakete beruht, funktioniert weiterhin mit der Karte.
 
 ## Schnellstart
 
-Paket Tracker eingerichtet und HasOS über HACS installiert? Dann Dashboard → **Stift** → **+ Karte hinzufügen** → „Paket-Karte“ suchen **oder** **Manuell** wählen und diesen Code einfügen:
+HasOS Pakete eingerichtet und HasOS über HACS installiert? Dann Dashboard → **Stift** → **+ Karte hinzufügen** → „Paket-Karte“ suchen **oder** **Manuell** wählen und diesen Code einfügen:
 
 ```yaml
 type: custom:paket-karte
@@ -40,46 +42,22 @@ Entitäten musst du nicht eintragen. Die Karte findet alle `sensor.paket_…` vo
 - **Farben für alle Blöcke auf einmal:** eine Block-Farbe (mit Deckkraft) und eine Akzentfarbe, wie bei Drucker- und Energie-Fluss-Karte. Bei hellen Farben wird die Schrift automatisch dunkel.
 - Visueller Editor für alle Optionen
 
-## Voraussetzung: Paket Tracker
-
-### 1. Integration über HACS installieren
-
-Paket Tracker ist nicht im Standard-Katalog von HACS, du trägst ihn als benutzerdefiniertes Repository ein:
+## Voraussetzung: HasOS Pakete
 
 1. **HACS** öffnen → oben rechts **⋮** → **Benutzerdefinierte Repositories**
-2. Repository: `https://github.com/SoerenKaiser99/parcel_tracker` · Typ: **Integration** → **Hinzufügen**
-3. In HACS nach **Paket Tracker** suchen → **Herunterladen**
-4. **Home Assistant neu starten** (Einstellungen → System → Neustart)
-5. **Einstellungen → Geräte & Dienste → Integration hinzufügen** → „Paket Tracker“
+2. Repository: `https://github.com/txmscr/HasOS_Mail` · Typ: **Integration** → **Hinzufügen**
+3. In HACS nach **HasOS Pakete** suchen → **Herunterladen**
+4. **Home Assistant neu starten**
+5. **Einstellungen → Geräte & Dienste → Integration hinzufügen** → „HasOS Pakete“
+6. **HasOS Pakete → Konfigurieren → E-Mail-Import:** `imap.gmail.com`, Port `993`, Verschlüsselt (TLS, Standard), deine Gmail-Adresse und ein **App-Passwort** ([myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), 16 Buchstaben ohne Leerzeichen). Vorher in Gmail unter **Einstellungen → Weiterleitung und POP/IMAP** IMAP aktivieren.
 
-Paket Tracker braucht mindestens Home Assistant 2025.10.
-
-### 2. Gmail vorbereiten
-
-- **IMAP einschalten:** Gmail im Browser → Zahnrad → **Alle Einstellungen aufrufen** → **Weiterleitung und POP/IMAP** → **IMAP aktivieren** → **Änderungen speichern**
-- **App-Passwort erstellen:** [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) (dafür muss die Bestätigung in zwei Schritten an sein) → Name z. B. „Home Assistant“ → **Erstellen**. Das Passwort hat 16 Buchstaben. Dein normales Gmail-Passwort funktioniert **nicht**.
-
-### 3. E-Mail-Import eintragen
-
-**Einstellungen → Geräte & Dienste → Paket Tracker → Konfigurieren → E-Mail-Import:**
-
-| Feld | Wert |
-|---|---|
-| E-Mail-Import aktiv | an |
-| IMAP-Server | `imap.gmail.com` |
-| Port | `993` |
-| Verbindung | Verschlüsselt (TLS, Standard) |
-| Benutzername | deine Gmail-Adresse |
-| Passwort | das App-Passwort, **ohne Leerzeichen** |
-| Ordner | `INBOX` (oder ein eigenes Gmail-Label, z. B. `Pakete`) |
-| Verarbeitete Mails in Ordner verschieben | aus, wenn die Mails im Posteingang bleiben sollen |
-| Postfach abfragen alle | `5` Minuten |
+Die ausführliche Anleitung (Gmail, Fehlersuche, Umstieg von Paket Tracker) steht in der [README von HasOS Pakete](https://github.com/txmscr/HasOS_Mail#readme).
 
 Gut zu wissen:
 
-- Gelesen werden nur **ungelesene** Mails. Eine Versandmail, die du schon geöffnet hast, bevor Home Assistant sie abgeholt hat, wird übersprungen. In dem Fall die Mail wieder als ungelesen markieren.
-- Mails, die die Integration gelesen hat, sind danach in Gmail als gelesen markiert.
-- Meldung **„Der Mailserver ist nicht erreichbar“** obwohl Server und Port stimmen: Fast immer ist IMAP in Gmail aus oder es wurde das normale Passwort statt des App-Passworts eingetragen.
+- Gelesen werden nur **ungelesene** Mails. Eine schon geöffnete Versandmail wieder als ungelesen markieren, dann wird sie übernommen.
+- **„Der Mailserver ist nicht erreichbar“**, obwohl Server und Port stimmen: fast immer ist IMAP in Gmail aus oder es steht das normale Passwort statt des App-Passworts drin.
+- Nicht HasOS Pakete und Paket Tracker gleichzeitig betreiben, beide legen dieselben Sensoren an.
 
 ## Installation
 
@@ -91,7 +69,7 @@ Die Paket-Karte ist Teil des HasOS-Pakets. Wenn du HasOS schon über HACS instal
 
 1. `paket-karte.js` nach `/config/www/paket-karte.js` kopieren
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/paket-karte.js?v=1.1.0`
+   - URL: `/local/paket-karte.js?v=1.2.0`
    - Typ: **JavaScript-Modul**
 3. Browser mit Strg + F5 neu laden
 
@@ -185,6 +163,11 @@ Farben gehen als `'#hex'`, `rgba(…)` oder `[r, g, b]` (so speichert sie der vi
 Die Vorschaubilder sind mit Testpaketen erzeugt.
 
 ## Changelog
+
+### 1.2.0
+
+- Läuft mit der eigenen Integration **HasOS Pakete** (`hasos_pakete`), Paket Tracker ist nicht mehr nötig
+- Erkennt automatisch, welche der beiden Integrationen installiert ist (Aktualisieren und Erhalten gehen an die richtige)
 
 ### 1.1.0
 
