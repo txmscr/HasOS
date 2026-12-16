@@ -1,0 +1,3072 @@
+/*
+ * Energie-Fluss-Karte (custom:energie-fluss-karte)
+ * Version 2.6.0
+ *
+ * Installation:
+ *   1. Datei nach /config/www/energie-fluss-karte.js kopieren
+ *   2. Einstellungen > Dashboards > ⋮ > Ressourcen > Ressource hinzufügen
+ *      URL: /local/energie-fluss-karte.js?v=2.6.0   Typ: JavaScript-Modul
+ *   3. Browser neu laden (Strg+F5), Karte "Energie-Fluss-Karte" hinzufügen
+ */
+
+const EFK_VERSION = "2.6.0";
+
+const EFK_DEFAULTS = {
+  netzBezug: "#ff5722",
+  netzEinspeisung: "#a78bfa",
+  erzeugung: "#7ee04a",
+  verbrauch: "#3b5bff",
+};
+
+function efkFormat(w) {
+  if (w === null || w === undefined || isNaN(w)) return "–";
+  const a = Math.abs(w);
+  if (a >= 1000) {
+    return (
+      (w / 1000).toLocaleString("de-DE", {
+        minimumFractionDigits: a >= 10000 ? 1 : 2,
+        maximumFractionDigits: a >= 10000 ? 1 : 2,
+      }) + " kW"
+    );
+  }
+  return Math.round(w).toLocaleString("de-DE") + " W";
+}
+
+function efkEntityId(e) {
+  return typeof e === "string" ? e : e && e.entity;
+}
+
+/* Für jede Gruppe: Index des Stockwerks, mit dem ein Raum verbunden ist (sonst -1). */
+function efkParents(gruppen) {
+  const idx = {};
+  gruppen.forEach((g, i) => {
+    if (g && g.id) idx[g.id] = i;
+  });
+  return gruppen.map((g, i) => {
+    if (!g || g.art !== "raum" || !g.verbunden_mit) return -1;
+    const p = idx[g.verbunden_mit];
+    if (p === undefined || p === i || gruppen[p].art === "raum") return -1;
+    return p;
+  });
+}
+
+/* Liefert alle Netz-Entitäten für "bezug" oder "einspeisung" als Liste {entity, invertieren}.
+ * Unterstützt die neue Liste (bezug_entities) und das alte Einzelfeld (bezug_entity). */
+function efkNetzListe(n, art) {
+  const out = [];
+  const liste = n[art + "_entities"];
+  if (Array.isArray(liste)) {
+    liste.forEach((e) => {
+      const id = efkEntityId(e);
+      if (id) out.push({ entity: id, invertieren: !!(e && e.invertieren) });
+    });
+  }
+  if (n[art + "_entity"]) out.push({ entity: n[art + "_entity"], invertieren: false });
+  return out;
+}
+
+/* Schlüssel einer Gruppe für die Kachel-Auswahl */
+function efkKey(g, i) {
+  return (g && g.id) || "#" + i;
+}
+
+/* Welche Kacheln oben im Pop-up stehen (Standard: wie auf der Dashboard-Kachel) */
+function efkLeisteKeys(c) {
+  if (Array.isArray(c.popup_leiste)) return c.popup_leiste.slice();
+  return efkKachelKeys(c);
+}
+
+/* Welche Werte auf der Kachel stehen (Standard: Netz, erste Erzeugung, erster Verbrauch) */
+function efkKachelKeys(c) {
+  if (Array.isArray(c.kachel)) return c.kachel.slice();
+  const gr = c.gruppen || [];
+  const top = gr.map((g, i) => ({ g, i })).filter(({ g }) => g.art !== "raum");
+  const keys = ["netz"];
+  const erz = top.find(({ g }) => g.typ === "erzeugung");
+  const ver = top.find(({ g }) => g.typ !== "erzeugung");
+  if (erz) keys.push(efkKey(erz.g, erz.i));
+  if (ver) keys.push(efkKey(ver.g, ver.i));
+  return keys;
+}
+
+/* =========================================================================
+ * DIAGRAMM (wird im Pop-up oder direkt angezeigt)
+ * ========================================================================= */
+class EnergieFlussDiagramm extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._flows = [];
+    this._expanded = new Set();
+    this._raf = null;
+    this._lastTs = null;
+  }
+
+  static getConfigElement() {
+    return document.createElement("energie-fluss-karte-editor");
+  }
+
+  static getStubConfig() {
+    return {
+      titel: "",
+      netz: { name: "Netz" },
+      zuhause: { name: "Zuhause" },
+      gruppen: [
+        {
+          name: "PV",
+          typ: "erzeugung",
+          position: "oben",
+          icon: "mdi:solar-power-variant",
+          farbe: EFK_DEFAULTS.erzeugung,
+          einzel_anzeige: "neben",
+          entities: [],
+        },
+        {
+          name: "Dachgeschoss",
+          typ: "verbrauch",
+          position: "oben",
+          icon: "mdi:flash",
+          farbe: EFK_DEFAULTS.verbrauch,
+          einzel_anzeige: "neben",
+          entities: [],
+        },
+      ],
+    };
+  }
+
+  setConfig(config) {
+    if (!config) throw new Error("Keine Konfiguration");
+    this._config = JSON.parse(JSON.stringify(config));
+    this._config.netz = this._config.netz || {};
+    this._config.zuhause = this._config.zuhause || {};
+    this._config.gruppen = Array.isArray(this._config.gruppen) ? this._config.gruppen : [];
+    this._built = false;
+    if (this._hass) {
+      this._build();
+      this._update();
+    }
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (!this._config) return;
+    if (!this._built) this._build();
+    this._update();
+  }
+
+  getCardSize() {
+    return 5;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6 };
+  }
+
+  connectedCallback() {
+    this._startLoop();
+    if (this._el && this._el.wrap && !this._ro) this._observe();
+  }
+
+  disconnectedCallback() {
+    if (this._raf) cancelAnimationFrame(this._raf);
+    this._raf = null;
+    if (this._ro) this._ro.disconnect();
+    this._ro = null;
+  }
+
+  /* ---------- Daten ---------- */
+  _watt(id) {
+    if (!id || !this._hass) return null;
+    const st = this._hass.states[id];
+    if (!st) return null;
+    let v = parseFloat(st.state);
+    if (isNaN(v)) return null;
+    const u = String(st.attributes.unit_of_measurement || "").toLowerCase();
+    if (u === "kw") v *= 1000;
+    else if (u === "mw") v *= 1000000;
+    return v;
+  }
+
+  _friendly(id) {
+    const st = this._hass && this._hass.states[id];
+    return (st && st.attributes.friendly_name) || id || "";
+  }
+
+  _compute() {
+    const c = this._config;
+    const n = c.netz || {};
+    let imp = 0;
+    let exp = 0;
+    let netzOk = false;
+
+    const bezugIds = efkNetzListe(n, "bezug");
+    const einspIds = efkNetzListe(n, "einspeisung");
+
+    if (bezugIds.length || einspIds.length) {
+      const sumList = (ids) => {
+        let s = 0;
+        let ok = false;
+        ids.forEach((e) => {
+          let v = this._watt(e.entity);
+          if (v === null) return;
+          if (e.invertieren) v = -v;
+          s += v;
+          ok = true;
+        });
+        return ok ? s : null;
+      };
+      const i = sumList(bezugIds);
+      const e = sumList(einspIds);
+      imp = Math.max(0, i || 0);
+      exp = Math.max(0, e || 0);
+      // Ohne eigene Einspeisungs-Sensoren: negativer Bezug = Einspeisung
+      if (!einspIds.length && i !== null && i < 0) exp = -i;
+      netzOk = i !== null || e !== null;
+    } else if (n.entity) {
+      let v = this._watt(n.entity);
+      if (v !== null) {
+        netzOk = true;
+        if (n.invertieren) v = -v;
+        imp = Math.max(0, v);
+        exp = Math.max(0, -v);
+      }
+    }
+
+    const readItems = (ents) =>
+      (ents || []).map((e) => {
+        const id = efkEntityId(e);
+        let w = this._watt(id);
+        if (w !== null && e && e.invertieren) w = -w;
+        // Unterpunkte: nur anzeigen, nicht mitrechnen
+        const subs = (e && Array.isArray(e.unter) ? e.unter : [])
+          .map((u) => {
+            const uid = efkEntityId(u);
+            let uw = this._watt(uid);
+            if (uw !== null && u && u.invertieren) uw = -uw;
+            return { id: uid, name: (u && u.name) || this._friendly(uid), w: uw };
+          })
+          .filter((u) => u.id);
+        return { id, name: (e && e.name) || this._friendly(id), w, subs };
+      });
+    const sumItems = (items) => {
+      const valid = items.filter((i) => i.w !== null);
+      return valid.length ? valid.reduce((s, i) => s + i.w, 0) : null;
+    };
+
+    const gruppen = c.gruppen.map((g) => {
+      const items = readItems(g.entities);
+      const own = sumItems(items);
+      const raeume = (g.raeume || []).map((r) => {
+        const ri = readItems(r.entities);
+        return { cfg: r, items: ri, total: sumItems(ri) };
+      });
+      // Gruppensumme = nur eigene Entitäten (Räume werden NICHT dazugezählt)
+      return { cfg: g, items, raeume, total: own };
+    });
+
+    // Räume, die mit einem Stockwerk verbunden sind, werden NICHT zum Stockwerk addiert
+    const parents = efkParents(c.gruppen);
+    gruppen.forEach((g, i) => (g.parent = parents[i]));
+
+    const prodSum = gruppen
+      .filter((g) => g.parent < 0 && g.cfg.typ === "erzeugung")
+      .reduce((s, g) => s + Math.max(0, g.total || 0), 0);
+
+    let home = null;
+    if (c.zuhause && c.zuhause.entity) {
+      home = this._watt(c.zuhause.entity);
+    } else {
+      home = Math.max(0, imp - exp + prodSum);
+    }
+
+    return { imp, exp, netzOk, gruppen, prodSum, home };
+  }
+
+  /* ---------- Aufbau ---------- */
+  _build() {
+    const c = this._config;
+    const root = this.shadowRoot;
+    root.innerHTML = "";
+    this._flows = [];
+    this._el = { groups: [] };
+
+    const style = document.createElement("style");
+    style.textContent = EnergieFlussDiagramm.styles;
+    root.appendChild(style);
+
+    const card = document.createElement("div");
+    card.className = "fluss";
+    root.appendChild(card);
+
+    const wrap = document.createElement("div");
+    wrap.className = "wrap";
+    card.appendChild(wrap);
+    this._el.wrap = wrap;
+
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.classList.add("lines");
+    wrap.appendChild(svg);
+    this._el.svg = svg;
+
+    const rowTop = this._div("row top");
+    const rowMid = this._div("row mid");
+    const rowBot = this._div("row bottom");
+    wrap.append(rowTop, rowMid, rowBot);
+
+    // Mittlere Reihe: links Netz, Mitte Zuhause, rechts Gruppen "rechts"
+    const colLeft = this._div("col left");
+    const colCenter = this._div("col center");
+    const colRight = this._div("col right");
+    rowMid.append(colLeft, colCenter, colRight);
+
+    // Netz
+    const n = c.netz || {};
+    const netzAlle = [
+      ...(n.entity ? [{ entity: n.entity }] : []),
+      ...efkNetzListe(n, "bezug"),
+      ...efkNetzListe(n, "einspeisung"),
+    ];
+    if (netzAlle.length) {
+      const node = this._div("node netz");
+      node.style.setProperty("--c", n.farbe_bezug || EFK_DEFAULTS.netzBezug);
+      const circle = this._div("circle");
+      const icon = document.createElement("ha-icon");
+      icon.setAttribute("icon", n.icon || "mdi:transmission-tower");
+      const exp = this._div("sub exp");
+      const imp = this._div("sub imp");
+      circle.append(icon, exp, imp);
+      const label = this._div("label");
+      label.textContent = n.name || "Netz";
+      node.append(circle, label);
+      colLeft.appendChild(node);
+      const mi = netzAlle[0].entity;
+      circle.addEventListener("click", () => this._moreInfo(mi));
+      this._el.netz = { node, circle, imp, exp };
+      this._flows.push({ key: "netz", pos: "netz", circle, t: 0, watt: 0 });
+    }
+
+    // Zuhause
+    {
+      const z = c.zuhause || {};
+      const node = this._div("node home");
+      const circle = this._div("circle ring");
+      const inner = this._div("inner");
+      const icon = document.createElement("ha-icon");
+      icon.setAttribute("icon", z.icon || "mdi:home");
+      const val = this._div("val");
+      inner.append(icon, val);
+      circle.appendChild(inner);
+      const label = this._div("label");
+      label.textContent = z.name || "Zuhause";
+      node.append(circle, label);
+      colCenter.appendChild(node);
+      if (z.entity) circle.addEventListener("click", () => this._moreInfo(z.entity));
+      this._el.home = { node, circle, val };
+    }
+
+    // Gruppen (Stockwerke und Räume)
+    const parents = efkParents(c.gruppen);
+    c.gruppen.forEach((g, gi) => {
+      if (parents[gi] >= 0) return; // wird beim Stockwerk gebaut
+      const isRaum = g.art === "raum";
+      const pos = ["oben", "unten", "rechts", "links"].includes(g.position)
+        ? g.position
+        : g.typ === "erzeugung"
+        ? "oben"
+        : "unten";
+      const farbe =
+        g.farbe || (g.typ === "erzeugung" ? EFK_DEFAULTS.erzeugung : EFK_DEFAULTS.verbrauch);
+      const grp = this._makeShape({
+        key: "g" + gi,
+        form: isRaum ? "rechteck" : "kreis",
+        name: g.name || `Gruppe ${gi + 1}`,
+        icon: g.icon || (isRaum ? "mdi:door" : g.typ === "erzeugung" ? "mdi:solar-power-variant" : "mdi:flash"),
+        color: farbe,
+        entities: g.entities || [],
+        modus: g.einzel_anzeige || "neben",
+        labelPos: pos === "oben" ? "oben" : "unten",
+      });
+      grp.node.classList.add("gruppe");
+
+      // Cluster aus Gruppe + Räumen
+      // Cluster: Stockwerk in der Mitte, Räume oben/unten/links/rechts drumherum
+      const cluster = this._div(`cluster pos-${pos}`);
+      const boxes = {
+        oben: this._div("raeume r-oben"),
+        unten: this._div("raeume r-unten"),
+        links: this._div("raeume r-links"),
+        rechts: this._div("raeume r-rechts"),
+      };
+      grp.node.classList.add("cnode");
+      cluster.append(boxes.oben, boxes.links, grp.node, boxes.rechts, boxes.unten);
+      const roomsBox = boxes[pos]; // Standard: vom Haus weg
+
+      const rooms = [];
+      (g.raeume || []).forEach((r, ri) => {
+        const rf = r.farbe || farbe;
+        const room = this._makeShape({
+          key: `g${gi}r${ri}`,
+          form: r.form === "rechteck" ? "rechteck" : "kreis",
+          name: r.name || `Raum ${ri + 1}`,
+          icon: r.icon || "mdi:door",
+          color: rf,
+          entities: r.entities || [],
+          modus: r.einzel_anzeige || "klick",
+          labelPos: pos === "oben" ? "oben" : "unten",
+          klein: true,
+        });
+        room.node.classList.add("raum");
+        roomsBox.appendChild(room.node);
+        rooms.push({ val: room.val, items: room.items });
+        this._flows.push({
+          key: `g${gi}r${ri}`,
+          kind: "raum",
+          gi,
+          ri,
+          circle: room.shape,
+          target: grp.shape,
+          color: rf,
+          reverse: g.typ !== "erzeugung",
+          t: Math.random(),
+          watt: 0,
+        });
+      });
+
+      // Räume, die mit diesem Stockwerk verbunden sind
+      c.gruppen.forEach((cg, ci) => {
+        if (parents[ci] !== gi) return;
+        const cf = cg.farbe || farbe;
+        const ch = this._makeShape({
+          key: "g" + ci,
+          form: "rechteck",
+          name: cg.name || `Raum ${ci + 1}`,
+          icon: cg.icon || "mdi:door",
+          color: cf,
+          entities: cg.entities || [],
+          modus: cg.einzel_anzeige || "klick",
+          labelPos: pos === "oben" ? "oben" : "unten",
+          klein: true,
+        });
+        ch.node.classList.add("raum");
+        const rp = ["oben", "unten", "links", "rechts"].includes(cg.position) ? cg.position : pos;
+        boxes[rp].appendChild(ch.node);
+        this._el.groups[ci] = { node: ch.node, val: ch.val, items: ch.items, rooms: [] };
+        this._flows.push({
+          key: "g" + ci,
+          kind: "kind",
+          gi: ci,
+          circle: ch.shape,
+          target: grp.shape,
+          color: cf,
+          reverse: g.typ !== "erzeugung",
+          t: Math.random(),
+          watt: 0,
+        });
+      });
+
+      if (pos === "oben") rowTop.appendChild(cluster);
+      else if (pos === "unten") rowBot.appendChild(cluster);
+      else if (pos === "links") colLeft.appendChild(cluster);
+      else colRight.appendChild(cluster);
+
+      this._el.groups[gi] = { node: grp.node, val: grp.val, items: grp.items, rooms };
+      this._flows.push({
+        key: "g" + gi,
+        gi,
+        pos,
+        circle: grp.shape,
+        color: farbe,
+        reverse: g.typ !== "erzeugung",
+        t: Math.random(),
+        watt: 0,
+      });
+    });
+
+    if (!rowTop.children.length) rowTop.classList.add("empty");
+    if (!rowBot.children.length) rowBot.classList.add("empty");
+
+    this._built = true;
+    this._observe();
+    this._startLoop();
+    requestAnimationFrame(() => this._layoutLines());
+  }
+
+  /* Baut einen Kreis oder ein abgerundetes Rechteck mit Einzelwert-Liste. */
+  _makeShape(o) {
+    const node = this._div("node");
+    node.style.setProperty("--c", o.color);
+
+    const icon = document.createElement("ha-icon");
+    icon.setAttribute("icon", o.icon);
+    const val = this._div("val");
+
+    let shape;
+    let label = null;
+    if (o.form === "rechteck") {
+      shape = this._div("rect");
+      const t = this._div("t");
+      const rn = this._div("rn");
+      rn.textContent = o.name;
+      t.append(rn, val);
+      shape.append(icon, t);
+    } else {
+      shape = this._div("circle" + (o.klein ? " klein" : ""));
+      shape.append(icon, val);
+      label = this._div("label");
+      label.textContent = o.name;
+    }
+
+    const list = this._div("list");
+    const items = [];
+    o.entities.forEach((e) => {
+      const id = efkEntityId(e);
+      const it = this._div("item");
+      const nm = this._div("n");
+      const v = this._div("v");
+      it.append(nm, v);
+      it.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        this._moreInfo(id);
+      });
+      list.appendChild(it);
+      items.push({ el: it, n: nm, v });
+    });
+
+    const body = this._div(`body modus-${o.modus}`);
+    if (o.modus === "oben") body.append(list, shape);
+    else body.append(shape, list);
+    if (o.modus === "aus" || !o.entities.length) list.classList.add("hidden");
+    if (o.modus === "klick" && !this._expanded.has(o.key)) list.classList.add("hidden");
+
+    if (label && o.labelPos === "oben") node.append(label, body);
+    else if (label) node.append(body, label);
+    else node.append(body);
+
+    shape.addEventListener("click", () => {
+      if (o.modus === "klick" && o.entities.length) {
+        if (this._expanded.has(o.key)) this._expanded.delete(o.key);
+        else this._expanded.add(o.key);
+        list.classList.toggle("hidden", !this._expanded.has(o.key));
+        requestAnimationFrame(() => this._layoutLines());
+      } else if (o.entities.length === 1) {
+        this._moreInfo(efkEntityId(o.entities[0]));
+      }
+    });
+
+    return { node, shape, val, items };
+  }
+
+  _div(cls) {
+    const d = document.createElement("div");
+    if (cls) d.className = cls;
+    return d;
+  }
+
+  _observe() {
+    if (this._ro) this._ro.disconnect();
+    if (!window.ResizeObserver || !this._el || !this._el.wrap) return;
+    this._ro = new ResizeObserver(() => this._layoutLines());
+    this._ro.observe(this._el.wrap);
+  }
+
+  _moreInfo(entityId) {
+    if (!entityId) return;
+    if (typeof this.onMoreInfo === "function") {
+      this.onMoreInfo(entityId);
+      return;
+    }
+    this.dispatchEvent(
+      new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true })
+    );
+  }
+
+  /* ---------- Werte aktualisieren ---------- */
+  _update() {
+    if (!this._el) return;
+    const d = this._compute();
+    const c = this._config;
+    const n = c.netz || {};
+    const fBezug = n.farbe_bezug || EFK_DEFAULTS.netzBezug;
+    const fEinsp = n.farbe_einspeisung || EFK_DEFAULTS.netzEinspeisung;
+
+    // Netz
+    if (this._el.netz) {
+      const e = this._el.netz;
+      e.exp.innerHTML = `<span class="arrow">←</span>${d.netzOk ? efkFormat(d.exp) : "–"}`;
+      e.imp.innerHTML = `<span class="arrow">→</span>${d.netzOk ? efkFormat(d.imp) : "–"}`;
+      e.exp.style.color = fEinsp;
+      e.imp.style.color = fBezug;
+      e.node.style.setProperty("--c", d.exp > d.imp ? fEinsp : fBezug);
+    }
+
+    // Gruppen
+    d.gruppen.forEach((g, gi) => {
+      const r = this._el.groups[gi];
+      if (!r) return;
+      const fill = (target, data) => {
+        target.val.textContent = efkFormat(data.total);
+        data.items.forEach((it, j) => {
+          const ri = target.items[j];
+          if (!ri) return;
+          ri.n.textContent = it.name;
+          ri.v.textContent = efkFormat(it.w);
+          ri.el.classList.toggle("off", it.w === null || Math.abs(it.w) < 1);
+        });
+      };
+      fill(r, g);
+      g.raeume.forEach((room, ri) => {
+        if (r.rooms && r.rooms[ri]) fill(r.rooms[ri], room);
+      });
+    });
+
+    // Zuhause
+    {
+      const h = this._el.home;
+      h.val.textContent = efkFormat(d.home);
+      const segs = [];
+      if (d.imp > 0) segs.push([d.imp, fBezug]);
+      const prodToHome = Math.max(0, d.prodSum - d.exp);
+      d.gruppen.forEach((g) => {
+        if (g.parent >= 0 || g.cfg.typ !== "erzeugung") return;
+        const w = Math.max(0, g.total || 0);
+        if (w > 0 && d.prodSum > 0) {
+          segs.push([
+            (w * prodToHome) / d.prodSum,
+            g.cfg.farbe || EFK_DEFAULTS.erzeugung,
+          ]);
+        }
+      });
+      const sum = segs.reduce((s, x) => s + x[0], 0);
+      if (sum <= 0) {
+        h.circle.style.background = "var(--divider-color, #444)";
+      } else {
+        let acc = 0;
+        const stops = segs
+          .map(([w, col]) => {
+            const a = (acc / sum) * 100;
+            acc += w;
+            const b = (acc / sum) * 100;
+            return `${col} ${a}% ${b}%`;
+          })
+          .join(", ");
+        h.circle.style.background = `conic-gradient(${stops})`;
+      }
+    }
+
+    // Flüsse
+    this._flows.forEach((f) => {
+      if (f.key === "netz") {
+        const exporting = d.exp > d.imp;
+        f.watt = exporting ? d.exp : d.imp;
+        f.reverse = exporting;
+        f.color = exporting ? fEinsp : fBezug;
+      } else if (f.kind === "raum") {
+        const g = d.gruppen[f.gi];
+        const room = g && g.raeume[f.ri];
+        f.watt = room ? Math.abs(room.total || 0) : 0;
+      } else {
+        const g = d.gruppen[f.gi];
+        f.watt = g ? Math.abs(g.total || 0) : 0;
+      }
+      if (f.path) {
+        f.path.setAttribute("stroke", f.color);
+        f.path.classList.toggle("idle", f.watt < 1);
+        f.dot.setAttribute("fill", f.color);
+      }
+    });
+
+    requestAnimationFrame(() => this._layoutLines());
+  }
+
+  /* ---------- Linien ---------- */
+  _layoutLines() {
+    if (!this._el || !this._el.wrap || !this._el.home) return;
+    const W = this._el.wrap.getBoundingClientRect();
+    if (!W.width) return;
+    const hr = this._el.home.circle.getBoundingClientRect();
+    if (!hr.width) return;
+    const hc = {
+      x: hr.left - W.left + hr.width / 2,
+      y: hr.top - W.top + hr.height / 2,
+      r: hr.width / 2,
+    };
+    const svg = this._el.svg;
+    const NS = "http://www.w3.org/2000/svg";
+
+    for (const f of this._flows) {
+      const R = f.circle.getBoundingClientRect();
+      if (!R.width) continue;
+      const a = {
+        x: R.left - W.left + R.width / 2,
+        y: R.top - W.top + R.height / 2,
+        r: R.width / 2,
+        rx: R.width / 2,
+        ry: R.height / 2,
+      };
+      let d;
+      if (f.kind === "raum" || f.kind === "kind") {
+        // Raum -> zugehöriger Gruppenkreis
+        const T = f.target.getBoundingClientRect();
+        if (!T.width) continue;
+        const b = {
+          x: T.left - W.left + T.width / 2,
+          y: T.top - W.top + T.height / 2,
+          r: T.width / 2,
+        };
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        let s;
+        let vertical;
+        if (Math.abs(dy) >= Math.abs(dx) * 0.5) {
+          vertical = true;
+          s = { x: a.x, y: a.y + (dy > 0 ? R.height / 2 : -R.height / 2) };
+        } else {
+          vertical = false;
+          s = { x: a.x + (dx > 0 ? R.width / 2 : -R.width / 2), y: a.y };
+        }
+        const ang = Math.atan2(s.y - b.y, s.x - b.x);
+        const e = { x: b.x + b.r * Math.cos(ang), y: b.y + b.r * Math.sin(ang) };
+        if (vertical) {
+          const my = (s.y + e.y) / 2;
+          d = `M${s.x},${s.y} C${s.x},${my} ${e.x},${my} ${e.x},${e.y}`;
+        } else {
+          const mx = (s.x + e.x) / 2;
+          d = `M${s.x},${s.y} C${mx},${s.y} ${mx},${e.y} ${e.x},${e.y}`;
+        }
+      } else if (f.pos === "netz" || f.pos === "rechts" || f.pos === "links") {
+        const left = a.x < hc.x;
+        const s = { x: a.x + (left ? a.rx : -a.rx), y: a.y };
+        const e = { x: hc.x + (left ? -hc.r : hc.r), y: hc.y };
+        const mx = (s.x + e.x) / 2;
+        d = `M${s.x},${s.y} C${mx},${s.y} ${mx},${e.y} ${e.x},${e.y}`;
+      } else {
+        const top = a.y < hc.y;
+        const s = { x: a.x, y: a.y + (top ? a.ry : -a.ry) };
+        const ang = Math.atan2(s.y - hc.y, s.x - hc.x);
+        const e = { x: hc.x + hc.r * Math.cos(ang), y: hc.y + hc.r * Math.sin(ang) };
+        const my = (s.y + e.y) / 2;
+        d = `M${s.x},${s.y} C${s.x},${my} ${e.x},${my} ${e.x},${e.y}`;
+      }
+
+      if (!f.path) {
+        f.path = document.createElementNS(NS, "path");
+        f.path.setAttribute("fill", "none");
+        f.path.setAttribute("stroke-width", "1.5");
+        f.dot = document.createElementNS(NS, "circle");
+        f.dot.setAttribute("r", "4.5");
+        f.dot.setAttribute("visibility", "hidden");
+        svg.append(f.path, f.dot);
+        f.path.setAttribute("stroke", f.color || "#888");
+        f.dot.setAttribute("fill", f.color || "#888");
+        f.path.classList.toggle("idle", f.watt < 1);
+      }
+      if (f.d !== d) {
+        f.path.setAttribute("d", d);
+        f.d = d;
+        f.len = f.path.getTotalLength();
+      }
+    }
+  }
+
+  /* ---------- Animation ---------- */
+  _startLoop() {
+    if (this._raf) return;
+    this._lastTs = null;
+    const tick = (ts) => {
+      const dt = this._lastTs ? Math.min(0.1, (ts - this._lastTs) / 1000) : 0;
+      this._lastTs = ts;
+      for (const f of this._flows) {
+        if (!f.path || !f.len) continue;
+        if (f.watt < 1) {
+          f.dot.setAttribute("visibility", "hidden");
+          continue;
+        }
+        f.dot.setAttribute("visibility", "visible");
+        const speed = 15 + 35 * Math.log10(Math.max(1, f.watt)); // px pro Sekunde
+        f.t = (f.t + (speed * dt) / f.len) % 1;
+        const pos = f.reverse ? 1 - f.t : f.t;
+        const p = f.path.getPointAtLength(pos * f.len);
+        f.dot.setAttribute("cx", p.x);
+        f.dot.setAttribute("cy", p.y);
+      }
+      this._raf = requestAnimationFrame(tick);
+    };
+    this._raf = requestAnimationFrame(tick);
+  }
+
+  static get styles() {
+    return `
+      :host { display: block; }
+      .fluss { padding: 6px 2px 2px; }
+      .wrap { position: relative; display: flex; flex-direction: column; gap: 34px; }
+      svg.lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }
+      svg.lines path { transition: opacity .4s; }
+      svg.lines path.idle { opacity: .25; }
+      .row { position: relative; z-index: 1; display: flex; gap: 16px; }
+      .row.empty { display: none; }
+      .row.top { justify-content: space-around; align-items: flex-end; flex-wrap: wrap; }
+      .row.bottom { justify-content: space-around; align-items: flex-start; flex-wrap: wrap; }
+      .row.mid { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+      .col.left { justify-self: start; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+      .col.right { justify-self: end; display: flex; flex-direction: column; gap: 16px; align-items: flex-end; }
+      .node { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+      .label { font-size: 13px; color: var(--secondary-text-color); white-space: nowrap; }
+      .circle {
+        width: 80px; height: 80px; border-radius: 50%; box-sizing: border-box;
+        border: 2px solid var(--c, var(--divider-color));
+        background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 2px; cursor: pointer; flex-shrink: 0;
+        font-size: 13px; font-weight: 600; color: var(--primary-text-color);
+        transition: border-color .4s;
+      }
+      .circle ha-icon { --mdc-icon-size: 24px; color: var(--c, var(--primary-text-color)); }
+      .netz .sub { font-size: 12px; font-weight: 500; line-height: 1.2; white-space: nowrap; }
+      .netz .arrow { margin-right: 2px; }
+      .home .circle.ring { position: relative; border: none; padding: 3px; }
+      .home .inner {
+        width: 100%; height: 100%; border-radius: 50%; box-sizing: border-box;
+        background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      }
+      .home .inner ha-icon { color: var(--primary-text-color); }
+      .label { background: var(--ha-card-background, var(--card-background-color, #1c1c1c)); padding: 0 6px; border-radius: 6px; }
+      .cluster {
+        display: grid; grid-template-areas: ". o ." "l n r" ". u .";
+        grid-template-columns: auto auto auto; align-items: center; justify-items: center;
+      }
+      .cluster > .cnode { grid-area: n; }
+      .raeume { display: flex; gap: 14px; }
+      .raeume:empty { display: none; }
+      .r-oben { grid-area: o; margin-bottom: 30px; flex-wrap: wrap; justify-content: center; align-items: flex-end; }
+      .r-unten { grid-area: u; margin-top: 30px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+      .r-links { grid-area: l; margin-right: 34px; flex-direction: column; align-items: flex-end; }
+      .r-rechts { grid-area: r; margin-left: 34px; flex-direction: column; align-items: flex-start; }
+      .circle.klein { width: 62px; height: 62px; font-size: 12px; }
+      .circle.klein ha-icon { --mdc-icon-size: 20px; }
+      .rect {
+        min-width: 100px; height: 54px; box-sizing: border-box; padding: 0 12px;
+        border: 2px solid var(--c, var(--divider-color)); border-radius: 14px;
+        background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+        display: flex; align-items: center; gap: 8px; cursor: pointer; flex-shrink: 0;
+        color: var(--primary-text-color);
+      }
+      .rect ha-icon { --mdc-icon-size: 22px; color: var(--c); }
+      .rect .t { display: flex; flex-direction: column; line-height: 1.2; }
+      .rect .rn { font-size: 11px; color: var(--secondary-text-color); white-space: nowrap; }
+      .rect .val { font-size: 13px; font-weight: 600; white-space: nowrap; }
+      .body { display: flex; align-items: center; gap: 10px; }
+      .body.modus-oben { flex-direction: column; }
+      .list { display: flex; flex-direction: column; gap: 3px; font-size: 12px; min-width: 0; }
+      .list.hidden { display: none; }
+      .item {
+        display: flex; justify-content: space-between; gap: 10px; align-items: center;
+        padding: 3px 9px; border-radius: 10px; cursor: pointer; white-space: nowrap;
+        background: color-mix(in srgb, var(--c) 14%, transparent);
+        border-left: 3px solid var(--c);
+        color: var(--primary-text-color);
+        transition: opacity .3s;
+      }
+      .item:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
+      .item .n { overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
+      .item .v { font-weight: 600; }
+      .item.off { opacity: .45; }
+      @media (max-width: 500px) {
+        .circle { width: 70px; height: 70px; font-size: 12px; }
+        .item .n { max-width: 90px; }
+      }
+    `;
+  }
+}
+
+/* =========================================================================
+ * KACHEL + POP-UP (Stil wie raum-karte)
+ * ========================================================================= */
+const efkEsc = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+
+const EFK_TILE_CSS = `
+:host{display:block;height:100%}
+ha-card{height:100%;min-height:170px;box-sizing:border-box;padding:16px 18px 16px;border-radius:26px;
+  background:var(--raum-tile-bg,linear-gradient(165deg,#4b4b4e 0%,#3d3d40 100%));
+  border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;justify-content:space-between;gap:12px;
+  cursor:pointer;color:#f4f4f4;transition:border-color .3s,box-shadow .3s;user-select:none;-webkit-tap-highlight-color:transparent}
+ha-card.direkt{cursor:default;justify-content:flex-start;padding:14px 14px 12px}
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+.ico{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;--mdc-icon-size:22px;color:#ddd;transition:.3s}
+.ico.on{background:#f2cd55;color:#2b2b2b}
+.meta{display:flex;gap:10px;align-items:center;font-size:13px;font-weight:600;color:#bdbdbd;--mdc-icon-size:15px;letter-spacing:.3px}
+.meta span{display:flex;align-items:center;gap:4px}
+.name{font-size:16px;font-weight:700;line-height:1.2}
+.sub{font-size:12.5px;color:#9a9a9a;margin-top:3px}
+.sub.on{color:#4fae92}
+.stats{display:grid;gap:12px;margin-top:12px}
+.st{min-width:0;cursor:pointer;border-radius:14px;padding:6px;margin:-6px;transition:background .2s}
+.st:hover{background:rgba(255,255,255,.06)}
+.st:active{transform:scale(.98)}
+.sh{display:flex;align-items:center;gap:6px;font-size:12px;color:#a5a5a5;white-space:nowrap;overflow:hidden}
+.si{width:22px;height:22px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb,var(--c) 24%,transparent);color:var(--c);--mdc-icon-size:14px}
+.sl{overflow:hidden;text-overflow:ellipsis}
+.sv{font-size:18px;font-weight:700;margin-top:6px;letter-spacing:-.2px;white-space:nowrap}
+.bar{height:5px;border-radius:3px;background:#6c6c70;margin-top:7px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--c);transition:width .6s}
+.dname{font-size:16px;font-weight:700;margin:0 0 6px 4px}
+`;
+
+const EFK_POPUP_CSS = `
+:host{position:fixed;inset:0;z-index:6;color:#f2f2f2;font-family:var(--ha-font-family-body,var(--paper-font-body1_-_font-family,Roboto,sans-serif));-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:fade .2s ease-out}
+.dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(var(--efk-w,720px),calc(100vw - 20px));max-height:calc(100vh - 32px);
+  overflow:auto;padding:20px 22px 22px;background:#1d1d1f;border:1px solid rgba(255,255,255,.08);border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.6);
+  animation:pop .22s ease-out;scrollbar-width:thin;scrollbar-color:#444 transparent}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-47%) scale(.97)}}
+@keyframes fade{from{opacity:0}}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.title{font-size:20px;font-weight:700}
+.subtitle{font-size:12.5px;color:#9a9a9a;margin-top:2px}
+.x{width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px}
+.body{padding:14px 10px 10px;border-radius:24px;background:#2a2a2d;border:1px solid rgba(255,255,255,.08);
+  --ha-card-background:#2a2a2d;--card-background-color:#2a2a2d;--primary-text-color:#f2f2f2;--secondary-text-color:#a5a5a5;--divider-color:rgba(255,255,255,.12)}
+@media (max-width:480px){.dlg{padding:16px 12px 14px}.body{padding:10px 4px 8px}}
+`;
+
+/* Hintergrund der Kachel: Standard, Farbe oder Bild */
+function efkBgStyle(c) {
+  const h = c.hintergrund || {};
+  if (h.art === "farbe" && h.farbe) {
+    // wie bei raum-karte / server-karte: leichter Verlauf über der gewählten Farbe
+    const f = Array.isArray(h.farbe)
+      ? `rgb(${h.farbe.slice(0, 3).map((x) => Number(x) || 0).join(",")})`
+      : String(h.farbe).replace(/[;"'<>]/g, "");
+    return `background:linear-gradient(160deg,rgba(255,255,255,.06) 0%,rgba(0,0,0,.18) 100%),${f};`;
+  }
+  if (h.art === "bild" && h.bild) {
+    const url = String(h.bild).replace(/["'\\<>()]/g, (ch) => encodeURIComponent(ch));
+    const a = Math.max(0, Math.min(90, Number(h.abdunkeln ?? 40))) / 100;
+    return `background:linear-gradient(rgba(0,0,0,${a}),rgba(0,0,0,${a})),url('${url}') center/cover no-repeat;`;
+  }
+  return "";
+}
+
+class EnergieFlussKarte extends HTMLElement {
+  static getConfigElement() {
+    return document.createElement("energie-fluss-karte-editor");
+  }
+
+  static getStubConfig() {
+    return { name: "Energie", icon: "mdi:lightning-bolt", ...EnergieFlussDiagramm.getStubConfig() };
+  }
+
+  setConfig(config) {
+    if (!config) throw new Error("Keine Konfiguration");
+    const c = JSON.parse(JSON.stringify(config));
+    c.netz = c.netz || {};
+    c.zuhause = c.zuhause || {};
+    c.gruppen = Array.isArray(c.gruppen) ? c.gruppen : [];
+    if (!c.name && c.titel) c.name = c.titel;
+    this._config = c;
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: "open" });
+      this.shadowRoot.addEventListener("click", (e) => {
+        if (this._config.direkt_anzeigen) return;
+        const st = e.target.closest && e.target.closest(".st[data-key]");
+        if (st) {
+          e.stopPropagation();
+          this._openGraph(st.dataset.key);
+          return;
+        }
+        this._open();
+      });
+    }
+    this._sig = null;
+    this._diag = null;
+    if (this._popup) this._popup.config = this._config;
+    this._render();
+  }
+
+  set hass(h) {
+    this._hass = h;
+    if (this._config && this._config.direkt_anzeigen) {
+      if (!this._diag) this._render();
+      else this._diag.hass = h;
+    } else {
+      const sig = this._signature();
+      if (sig !== this._sig) {
+        this._sig = sig;
+        this._render();
+      }
+    }
+    if (this._popup) this._popup.hass = h;
+    if (this._gpopup) this._gpopup.hass = h;
+  }
+
+  getCardSize() {
+    return this._config && this._config.direkt_anzeigen ? 6 : 3;
+  }
+
+  getGridOptions() {
+    if (this._config && this._config.direkt_anzeigen) return { columns: 12, min_columns: 6 };
+    return { columns: 6, rows: 3, min_rows: 3, min_columns: 4 };
+  }
+
+  /* Berechnung wie im Diagramm */
+  _watt(id) {
+    return EnergieFlussDiagramm.prototype._watt.call(this, id);
+  }
+  _friendly(id) {
+    return EnergieFlussDiagramm.prototype._friendly.call(this, id);
+  }
+  _compute() {
+    return EnergieFlussDiagramm.prototype._compute.call(this);
+  }
+
+  _stats(d) {
+    return efkKachelKeys(this._config)
+      .map((key) => this._statFor(key, d))
+      .filter(Boolean);
+  }
+
+  /* Wert, Farbe, Icon und Name eines Kachel-Eintrags */
+  _statFor(key, d) {
+    const c = this._config;
+    const n = c.netz || {};
+    if (key === "netz") {
+      const exporting = d.exp > d.imp;
+      return {
+        key,
+        name: n.name || "Netz",
+        label: exporting ? "Einspeisung" : n.name || "Netz",
+        value: d.netzOk ? (exporting ? d.exp : d.imp) : null,
+        imp: d.netzOk ? d.imp : null,
+        exp: d.netzOk ? d.exp : null,
+        color: exporting ? n.farbe_einspeisung || EFK_DEFAULTS.netzEinspeisung : n.farbe_bezug || EFK_DEFAULTS.netzBezug,
+        colorBezug: n.farbe_bezug || EFK_DEFAULTS.netzBezug,
+        colorEinsp: n.farbe_einspeisung || EFK_DEFAULTS.netzEinspeisung,
+        icon: n.icon || "mdi:transmission-tower",
+      };
+    }
+    if (key === "zuhause") {
+      const z = c.zuhause || {};
+      return { key, name: z.name || "Zuhause", label: z.name || "Zuhause", value: d.home, color: "#c9d3ee", icon: z.icon || "mdi:home" };
+    }
+    const i = c.gruppen.findIndex((g, gi) => efkKey(g, gi) === key);
+    if (i < 0) return null;
+    const g = d.gruppen[i];
+    const parent = g.parent >= 0 ? c.gruppen[g.parent] : null;
+    const typ = parent ? parent.typ : g.cfg.typ;
+    const name = g.cfg.name || `Gruppe ${i + 1}`;
+    return {
+      key,
+      name,
+      label: name,
+      value: g.total,
+      color:
+        g.cfg.farbe ||
+        (parent && parent.farbe) ||
+        (typ === "erzeugung" ? EFK_DEFAULTS.erzeugung : EFK_DEFAULTS.verbrauch),
+      icon:
+        g.cfg.icon ||
+        (g.cfg.art === "raum" ? "mdi:door" : typ === "erzeugung" ? "mdi:solar-power-variant" : "mdi:flash"),
+    };
+  }
+
+  /* Welche Sensoren für den Verlauf eines Eintrags gebraucht werden */
+  _neededIds(key) {
+    if (String(key).startsWith("e:")) return [String(key).slice(2)];
+    const c = this._config;
+    const n = c.netz || {};
+    const netzIds = [
+      ...(n.entity ? [n.entity] : []),
+      ...efkNetzListe(n, "bezug").map((e) => e.entity),
+      ...efkNetzListe(n, "einspeisung").map((e) => e.entity),
+    ];
+    const ids = (ents) => (ents || []).map(efkEntityId).filter(Boolean);
+    let out = [];
+    if (key === "netz") out = netzIds;
+    else if (key === "zuhause") {
+      if (c.zuhause && c.zuhause.entity) out = [c.zuhause.entity];
+      else {
+        const parents = efkParents(c.gruppen);
+        out = [...netzIds];
+        c.gruppen.forEach((g, i) => {
+          if (parents[i] < 0 && g.typ === "erzeugung") out.push(...ids(g.entities));
+        });
+      }
+    } else {
+      const g = c.gruppen.find((x, i) => efkKey(x, i) === key);
+      if (g) out = ids(g.entities);
+    }
+    return [...new Set(out)];
+  }
+
+  _signature() {
+    if (!this._hass || !this._config) return "";
+    const d = this._compute();
+    return [d.imp, d.exp, d.home, d.prodSum, ...d.gruppen.map((g) => g.total)]
+      .map((v) => (v === null || v === undefined ? "-" : Math.round(v)))
+      .join("|");
+  }
+
+  _render() {
+    if (!this.shadowRoot || !this._config) return;
+    const c = this._config;
+    const h = this._hass;
+
+    // Direkt-Modus: Diagramm in der Kachel
+    if (c.direkt_anzeigen) {
+      if (!h) {
+        this.shadowRoot.innerHTML = `<style>${EFK_TILE_CSS}</style><ha-card class="direkt" style="${efkBgStyle(c)}"></ha-card>`;
+        return;
+      }
+      this.shadowRoot.innerHTML = `<style>${EFK_TILE_CSS}</style><ha-card class="direkt" style="${efkBgStyle(c)}">${
+        c.name ? `<div class="dname">${efkEsc(c.name)}</div>` : ""
+      }</ha-card>`;
+      const diag = document.createElement("energie-fluss-diagramm");
+      diag.setConfig(c);
+      diag.hass = h;
+      this.shadowRoot.querySelector("ha-card").appendChild(diag);
+      this._diag = diag;
+      return;
+    }
+
+    if (!h) {
+      this.shadowRoot.innerHTML = `<style>${EFK_TILE_CSS}</style><ha-card style="${efkBgStyle(c)}"></ha-card>`;
+      return;
+    }
+
+    const d = this._compute();
+    const stats = this._stats(d);
+    const max = Math.max(1, ...stats.map((s) => Math.abs(s.value || 0)));
+    const pvAn = d.prodSum >= 1;
+
+    let sub;
+    let subOn = false;
+    if (!d.netzOk && !d.prodSum) sub = "Keine Daten";
+    else if (d.exp > d.imp && d.exp >= 1) {
+      sub = `Speist ${efkFormat(d.exp)} ins Netz ein`;
+      subOn = true;
+    } else if (pvAn && d.home > 0) {
+      const anteil = Math.min(100, Math.round((Math.max(0, d.prodSum - d.exp) / d.home) * 100));
+      sub = `PV deckt ${anteil} % des Verbrauchs`;
+      subOn = true;
+    } else sub = "Strom kommt aus dem Netz";
+
+    this.shadowRoot.innerHTML = `
+      <style>${EFK_TILE_CSS}</style>
+      <ha-card style="${efkBgStyle(c)}">
+        <div class="top">
+          <div class="ico ${pvAn ? "on" : ""}"><ha-icon icon="${efkEsc(c.icon || "mdi:lightning-bolt")}"></ha-icon></div>
+        </div>
+        <div class="bottom">
+          <div class="name">${efkEsc(c.name || "Energie")}</div>
+          <div class="sub ${subOn ? "on" : ""}">${efkEsc(sub)}</div>
+          <div class="stats" style="grid-template-columns:repeat(${Math.max(1, stats.length)},minmax(0,1fr))">
+            ${stats
+              .map(
+                (s) => `
+              <div class="st" data-key="${efkEsc(s.key)}" style="--c:${efkEsc(s.color)}" title="Verlauf anzeigen">
+                <div class="sh"><span class="si"><ha-icon icon="${efkEsc(s.icon)}"></ha-icon></span><span class="sl">${efkEsc(s.label)}</span></div>
+                <div class="sv">${efkFormat(s.value)}</div>
+                <div class="bar"><i style="width:${Math.round((Math.abs(s.value || 0) / max) * 100)}%"></i></div>
+              </div>`
+              )
+              .join("")}
+          </div>
+        </div>
+      </ha-card>`;
+  }
+
+  _open() {
+    if (this._popup || !this._hass) return;
+    const p = document.createElement("energie-fluss-popup");
+    p.card = this;
+    p.config = this._config;
+    p.hass = this._hass;
+    document.body.appendChild(p);
+    this._popup = p;
+  }
+
+  _popupClosed() {
+    this._popup = null;
+  }
+
+  _openGraph(key, extra) {
+    if (this._gpopup || !this._hass) return;
+    const p = document.createElement("energie-graph-popup");
+    p.card = this;
+    p.key = key;
+    p.extra = extra || {};
+    p.hass = this._hass;
+    document.body.appendChild(p);
+    this._gpopup = p;
+  }
+
+  _graphClosed() {
+    this._gpopup = null;
+  }
+
+  moreInfo(entityId) {
+    const ev = new Event("hass-more-info", { bubbles: true, composed: true });
+    ev.detail = { entityId };
+    this.dispatchEvent(ev);
+  }
+
+  disconnectedCallback() {
+    if (this._popup) this._popup.close();
+    if (this._gpopup) this._gpopup.close();
+  }
+}
+
+const EFK_OV_CSS = `
+.dlg{width:min(var(--efk-w,940px),calc(100vw - 20px))}
+.hr{display:flex;align-items:center;gap:10px}
+.vseg{display:flex;gap:4px;padding:4px;border-radius:14px;background:#2a2a2d}
+.vseg button{border:none;background:transparent;padding:7px 14px;border-radius:10px;font-size:13px;font-weight:700;transition:.2s}
+.vseg button.on{background:#f1ede4;color:#222}
+.ov{display:flex;flex-direction:column;gap:12px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.sc{position:relative;overflow:hidden;padding:14px 16px 16px;border-radius:22px;background:#2a2a2d;border:1px solid rgba(255,255,255,.06)}
+.sc[data-graph]{cursor:pointer}
+.sc::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 34px 34px,color-mix(in srgb,var(--c) 30%,transparent),transparent 150px)}
+.sc .t{position:relative;display:flex;align-items:center;gap:10px;font-size:13px;color:#cfcfcf;font-weight:600}
+.ic{width:38px;height:38px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px;background:color-mix(in srgb,var(--c) 26%,transparent);color:var(--c)}
+.sc .v{position:relative;font-size:27px;font-weight:700;letter-spacing:-.5px;margin-top:14px;white-space:nowrap}
+.sc .s{position:relative;font-size:12px;color:#9a9a9a;margin-top:2px}
+.sc .s.ok{color:#4fae92}
+.card{padding:14px 16px;border-radius:22px;background:#2a2a2d;border:1px solid rgba(255,255,255,.06)}
+.ct{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;color:#e2e2e2;margin-bottom:12px}
+.ct span{font-weight:600;color:#8f8f8f;font-size:12px}
+.mixbar{display:flex;gap:3px;height:16px;border-radius:8px;overflow:hidden;background:#3a3a3e}
+.mixbar i{display:block;height:100%;background:var(--c);transition:width .6s}
+.mixleg{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:10px;font-size:12.5px;color:#a5a5a5}
+.mixleg span{display:flex;align-items:center;gap:7px}
+.mixleg b{color:#f2f2f2}
+.dot{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:12px;align-items:start}
+.grid>.card,.sum>.sc{min-width:0}
+.gh{display:flex;align-items:center;gap:12px;cursor:pointer}
+.gh .nm{min-width:0}
+.gh .n{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh .p{font-size:12px;color:#9a9a9a;margin-top:1px}
+.gh .v{margin-left:auto;font-size:21px;font-weight:700;white-space:nowrap}
+.gh .gi{--mdc-icon-size:16px;color:#777}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--c);transition:width .6s}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{display:flex;gap:6px;align-items:center;padding:5px 10px;border-radius:12px;background:#232325;font-size:12px;color:#a5a5a5;cursor:pointer}
+.chip b{color:#e6e6e6;font-weight:600}
+.chip.off{opacity:.5}
+.rooms{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.rm{border-radius:16px;background:#232325;overflow:hidden}
+.rr{display:flex;align-items:center;gap:10px;padding:9px 8px 9px 10px;cursor:pointer}
+.ri{width:32px;height:32px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;--mdc-icon-size:18px;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c)}
+.rn{flex:1;min-width:0}
+.rn .t1{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb{height:4px;border-radius:2px;background:rgba(255,255,255,.07);margin-top:6px;overflow:hidden}
+.mb i{display:block;height:100%;background:var(--c);border-radius:2px;transition:width .6s}
+.rv{font-size:14px;font-weight:700;white-space:nowrap;min-width:64px;text-align:right}
+.gb{width:30px;height:30px;flex:none;border:none;border-radius:50%;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;--mdc-icon-size:16px;color:#bdbdbd}
+.gb:hover{background:rgba(255,255,255,.14);color:#fff}
+.chev{display:flex;--mdc-icon-size:18px;color:#777;transition:transform .2s}
+.rm.open .chev{transform:rotate(180deg)}
+.ents{display:none;padding:0 12px 8px 52px}
+.rm.open .ents{display:block}
+.en{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:12.5px;color:#bdbdbd;border-top:1px solid rgba(255,255,255,.05);cursor:pointer}
+.en span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.en b{color:#e6e6e6;font-weight:600;white-space:nowrap}
+.en.off{opacity:.45}
+.en.sub{border-top:none;padding:3px 0 3px 18px;font-size:12px;color:#9a9a9a}
+.en.sub b{color:#bdbdbd;font-weight:500}
+.en.sub .arr{font-style:normal;color:#666;margin-right:6px}
+.chip.sub{background:transparent;border:1px dashed rgba(255,255,255,.12)}
+.rm.rest{background:transparent;border:1px dashed rgba(255,255,255,.1)}
+.rm.rest .rr{cursor:default}
+.rm.rest .ri{background:rgba(255,255,255,.06);color:#888}
+.empty{font-size:12.5px;color:#777;margin-top:10px}
+@media (max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.sum{gap:8px}.sc{padding:12px}.sum{grid-template-columns:1fr 1fr}.sc .v{font-size:22px}.vseg button{padding:7px 10px}}
+`;
+
+class EnergieFlussPopup extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._open = new Set();
+  }
+
+  set hass(h) {
+    this._hass = h;
+    if (this._diag) this._diag.hass = h;
+    if (this._ovEl) this._renderOv();
+  }
+
+  set config(c) {
+    this._config = c;
+    if (this._diag) {
+      this._diag.setConfig(c);
+      if (this._hass) this._diag.hass = this._hass;
+    }
+    if (this._ovEl) {
+      this._head();
+      this._sig = null;
+      this._renderOv();
+    }
+  }
+  get config() {
+    return this._config;
+  }
+
+  connectedCallback() {
+    const r = this.shadowRoot;
+    this._view = this._config && this._config.popup_ansicht === "fluss" ? "fluss" : "uebersicht";
+    r.innerHTML = `<style>${EFK_POPUP_CSS}${EFK_OV_CSS}</style>
+      <div class="backdrop" data-act="close"></div>
+      <div class="dlg" role="dialog" aria-modal="true">
+        <div class="head">
+          <div><div class="title"></div><div class="subtitle"></div></div>
+          <div class="hr">
+            <div class="vseg">
+              <button data-act="view" data-v="uebersicht">Übersicht</button>
+              <button data-act="view" data-v="fluss">Fluss</button>
+            </div>
+            <button class="x" data-act="close" title="Schließen"><ha-icon icon="mdi:close"></ha-icon></button>
+          </div>
+        </div>
+        <div class="ov"></div>
+        <div class="body"></div>
+      </div>`;
+    this._ovEl = r.querySelector(".ov");
+    this._bodyEl = r.querySelector(".body");
+    this._head();
+
+    r.addEventListener("click", (e) => {
+      const el = e.target.closest && e.target.closest("[data-act],[data-graph],[data-mi]");
+      if (!el) return;
+      if (el.dataset.act === "close") return this.close();
+      if (el.dataset.act === "view") {
+        this._view = el.dataset.v;
+        this._applyView();
+        return;
+      }
+      if (el.dataset.act === "toggle") {
+        const k = el.dataset.k;
+        if (this._open.has(k)) this._open.delete(k);
+        else this._open.add(k);
+        const rm = el.closest(".rm");
+        if (rm) rm.classList.toggle("open", this._open.has(k));
+        return;
+      }
+      if (el.dataset.graph) {
+        e.stopPropagation();
+        if (this.card) this.card._openGraph(el.dataset.graph);
+        return;
+      }
+      if (el.dataset.mi) {
+        e.stopPropagation();
+        if (this.card) {
+          const col = getComputedStyle(el).getPropertyValue("--c").trim();
+          this.card._openGraph("e:" + el.dataset.mi, { name: el.dataset.name, color: col });
+        }
+      }
+    });
+    this._key = (e) => {
+      if (e.key !== "Escape") return;
+      if (this.card && this.card._gpopup) return; // erst den Verlauf schließen
+      this.close();
+    };
+    window.addEventListener("keydown", this._key);
+    this._applyView();
+  }
+
+  _applyView() {
+    const r = this.shadowRoot;
+    r.querySelectorAll(".vseg button").forEach((b) => b.classList.toggle("on", b.dataset.v === this._view));
+    const fluss = this._view === "fluss";
+    this._ovEl.style.display = fluss ? "none" : "";
+    this._bodyEl.style.display = fluss ? "" : "none";
+    if (fluss && !this._diag) {
+      const diag = document.createElement("energie-fluss-diagramm");
+      diag.onMoreInfo = (id) => this.card && this.card._openGraph("e:" + id, {});
+      diag.setConfig(this._config);
+      if (this._hass) diag.hass = this._hass;
+      this._bodyEl.appendChild(diag);
+      this._diag = diag;
+    }
+    if (!fluss) {
+      this._sig = null;
+      this._renderOv();
+    }
+  }
+
+  _head() {
+    const r = this.shadowRoot;
+    if (!r || !this._config) return;
+    const t = r.querySelector(".title");
+    if (t) t.textContent = this._config.name || "Energie";
+    const s = r.querySelector(".subtitle");
+    if (s) s.textContent = "Aktueller Energiefluss";
+    if (this._config.popup_breite) this.style.setProperty("--efk-w", this._config.popup_breite);
+    else this.style.removeProperty("--efk-w");
+  }
+
+  /* ---------- Übersicht ---------- */
+  _renderOv() {
+    if (!this._ovEl || !this.card || !this._hass || this._view === "fluss") return;
+    const card = this.card;
+    const c = card._config;
+    const d = card._compute();
+    const rnd = (v) => (v === null || v === undefined ? "-" : Math.round(v));
+    const sig = [
+      d.imp,
+      d.exp,
+      d.home,
+      d.prodSum,
+      ...d.gruppen.flatMap((g) => [
+        g.total,
+        ...g.items.flatMap((i) => [i.w, ...(i.subs || []).map((u) => u.w)]),
+        ...g.raeume.map((x) => x.total),
+      ]),
+    ]
+      .map(rnd)
+      .join("|");
+    if (sig === this._sig) return;
+    this._sig = sig;
+
+    const E = efkEsc;
+    const F = efkFormat;
+    const pct = (a, b) => (b > 0 ? Math.max(0, Math.min(100, Math.round((a / b) * 100))) : 0);
+    const n = c.netz || {};
+    const fB = n.farbe_bezug || EFK_DEFAULTS.netzBezug;
+    const fE = n.farbe_einspeisung || EFK_DEFAULTS.netzEinspeisung;
+    const home = Math.max(0, d.home || 0);
+    const exporting = d.exp > d.imp && d.exp >= 1;
+    const pvToHome = Math.max(0, d.prodSum - d.exp);
+    const top = d.gruppen.map((g, i) => ({ g, i })).filter(({ g }) => g.parent < 0);
+    const prod = top.filter(({ g }) => g.cfg.typ === "erzeugung");
+    const cons = top.filter(({ g }) => g.cfg.typ !== "erzeugung");
+    const pvColor = (prod[0] && card._statFor(efkKey(prod[0].g.cfg, prod[0].i), d).color) || EFK_DEFAULTS.erzeugung;
+    const autark = pct(pvToHome, home);
+
+    /* Zusammenfassung */
+    const tile = (o) => `
+      <div class="sc" style="--c:${E(o.color)}" ${o.graph ? `data-graph="${E(o.graph)}"` : ""}>
+        <div class="t"><div class="ic"><ha-icon icon="${E(o.icon)}"></ha-icon></div>${E(o.label)}</div>
+        <div class="v">${o.value}</div>
+        <div class="s ${o.ok ? "ok" : ""}">${E(o.sub)}</div>
+      </div>`;
+    const tiles = efkLeisteKeys(c)
+      .map((key) => {
+        if (key === "netz") {
+          return tile({
+            color: exporting ? fE : fB,
+            icon: n.icon || "mdi:transmission-tower",
+            label: n.name || "Netz",
+            value: d.netzOk ? F(exporting ? d.exp : d.imp) : "–",
+            sub: exporting ? "Einspeisung ins Netz" : "Bezug aus dem Netz",
+            ok: exporting,
+            graph: "netz",
+          });
+        }
+        if (key === "zuhause") {
+          return tile({
+            color: "#c9d3ee",
+            icon: (c.zuhause && c.zuhause.icon) || "mdi:home",
+            label: (c.zuhause && c.zuhause.name) || "Zuhause",
+            value: F(d.home),
+            sub: "Verbrauch gesamt",
+            graph: "zuhause",
+          });
+        }
+        if (key === "autarkie") {
+          return tile({
+            color: "#4fae92",
+            icon: "mdi:leaf",
+            label: "Autarkie",
+            value: `${autark} %`,
+            sub: "aus eigener Erzeugung",
+            ok: autark > 0,
+          });
+        }
+        const i = c.gruppen.findIndex((g, gi) => efkKey(g, gi) === key);
+        if (i < 0) return "";
+        const g = d.gruppen[i];
+        const st = card._statFor(key, d);
+        const parent = g.parent >= 0 ? c.gruppen[g.parent] : null;
+        const isProd = (parent ? parent.typ : g.cfg.typ) === "erzeugung";
+        let sub;
+        if (isProd) sub = (g.total || 0) >= 1 ? "Erzeugung jetzt" : "Keine Erzeugung";
+        else sub = home > 0 && g.total !== null ? `${pct(Math.max(0, g.total), home)} % vom Hausverbrauch` : "Verbrauch";
+        return tile({
+          color: st.color,
+          icon: st.icon,
+          label: st.name,
+          value: F(g.total),
+          sub,
+          ok: isProd && (g.total || 0) >= 1,
+          graph: key,
+        });
+      })
+      .filter(Boolean);
+
+    /* Woher kommt der Strom? */
+    const srcTotal = pvToHome + d.imp;
+    let mix = `<div class="card">
+      <div class="ct">Woher kommt der Strom?<span>${F(home)} Verbrauch</span></div>
+      <div class="mixbar">
+        ${pvToHome >= 1 ? `<i style="--c:${E(pvColor)};width:${pct(pvToHome, srcTotal)}%"></i>` : ""}
+        ${d.imp >= 1 ? `<i style="--c:${E(fB)};width:${pct(d.imp, srcTotal)}%"></i>` : ""}
+      </div>
+      <div class="mixleg">
+        ${prod.length ? `<span style="--c:${E(pvColor)}"><i class="dot"></i>Eigene Erzeugung <b>${F(pvToHome)}</b> · ${pct(pvToHome, srcTotal)} %</span>` : ""}
+        <span style="--c:${E(fB)}"><i class="dot"></i>Aus dem Netz <b>${F(d.imp)}</b> · ${pct(d.imp, srcTotal)} %</span>
+        ${exporting ? `<span style="--c:${E(fE)}"><i class="dot"></i>Überschuss ins Netz <b>${F(d.exp)}</b></span>` : ""}
+      </div>
+    </div>`;
+
+    /* Gruppen-Karten */
+    const chips = (items) =>
+      items.length
+        ? `<div class="chips">${items
+            .map(
+              (it) =>
+                `<div class="chip ${it.w === null || Math.abs(it.w) < 1 ? "off" : ""}" data-mi="${E(it.id)}" data-name="${E(it.name)}">${E(it.name)} <b>${F(it.w)}</b></div>` +
+                (it.subs || [])
+                  .map(
+                    (u) =>
+                      `<div class="chip sub ${u.w === null || Math.abs(u.w) < 1 ? "off" : ""}" data-mi="${E(u.id)}" data-name="${E(u.name)}" title="Unterpunkt – wird nicht mitgerechnet">↳ ${E(u.name)} <b>${F(u.w)}</b></div>`
+                  )
+                  .join("")
+            )
+            .join("")}</div>`
+        : "";
+
+    const roomRow = (o) => `
+      <div class="rm ${o.rest ? "rest" : ""} ${this._open.has(o.k) ? "open" : ""}" style="--c:${E(o.color)}">
+        <div class="rr" ${o.rest || !o.items.length ? "" : `data-act="toggle" data-k="${E(o.k)}"`}>
+          <div class="ri"><ha-icon icon="${E(o.icon)}"></ha-icon></div>
+          <div class="rn"><div class="t1">${E(o.name)}</div><div class="mb"><i style="width:${o.share}%"></i></div></div>
+          <div class="rv">${F(o.value)}</div>
+          ${o.graph ? `<button class="gb" data-graph="${E(o.graph)}" title="Verlauf"><ha-icon icon="mdi:chart-areaspline"></ha-icon></button>` : ""}
+          ${!o.rest && o.items.length ? `<span class="chev"><ha-icon icon="mdi:chevron-down"></ha-icon></span>` : ""}
+        </div>
+        ${
+          o.items.length
+            ? `<div class="ents">${o.items
+                .map(
+                  (it) =>
+                    `<div class="en ${it.w === null || Math.abs(it.w) < 1 ? "off" : ""}" data-mi="${E(it.id)}" data-name="${E(it.name)}"><span>${E(it.name)}</span><b>${F(it.w)}</b></div>` +
+                    (it.subs || [])
+                      .map(
+                        (u) =>
+                          `<div class="en sub ${u.w === null || Math.abs(u.w) < 1 ? "off" : ""}" data-mi="${E(u.id)}" data-name="${E(u.name)}" title="Unterpunkt – wird nicht mitgerechnet"><span><i class="arr">↳</i>${E(u.name)}</span><b>${F(u.w)}</b></div>`
+                      )
+                      .join("")
+                )
+                .join("")}</div>`
+            : ""
+        }
+      </div>`;
+
+    const groupCard = ({ g, i }) => {
+      const key = efkKey(g.cfg, i);
+      const st = card._statFor(key, d);
+      const isProd = g.cfg.typ === "erzeugung";
+      const total = g.total;
+      const children = d.gruppen
+        .map((x, xi) => ({ x, xi }))
+        .filter(({ x }) => x.parent === i)
+        .map(({ x, xi }) => {
+          const k = efkKey(x.cfg, xi);
+          const s2 = card._statFor(k, d);
+          return { k, name: s2.name, icon: s2.icon, color: s2.color, value: x.total, items: x.items, graph: k };
+        });
+      // alte, verschachtelte Räume
+      g.raeume.forEach((r, ri) =>
+        children.push({
+          k: `${key}~${ri}`,
+          name: r.cfg.name || `Raum ${ri + 1}`,
+          icon: r.cfg.icon || "mdi:door",
+          color: r.cfg.farbe || st.color,
+          value: r.total,
+          items: r.items,
+        })
+      );
+      const roomsSum = children.reduce((s, x) => s + Math.max(0, x.value || 0), 0);
+      const base = Math.max(1, total || 0, roomsSum);
+      let rows = children.map((x) => roomRow({ ...x, share: pct(Math.max(0, x.value || 0), base) }));
+      const rest = (total || 0) - roomsSum;
+      if (children.length && total !== null && rest >= 5) {
+        rows.push(
+          roomRow({
+            k: key + "~rest",
+            rest: true,
+            name: "Sonstiges (nicht zugeordnet)",
+            icon: "mdi:dots-horizontal",
+            color: st.color,
+            value: rest,
+            items: [],
+            share: pct(rest, base),
+          })
+        );
+      }
+      const sub = isProd
+        ? d.prodSum > 0 && prod.length > 1
+          ? `${pct(Math.max(0, total || 0), d.prodSum)} % der Erzeugung`
+          : "Erzeugung"
+        : home > 0 && total !== null
+        ? `${pct(Math.max(0, total), home)} % vom Hausverbrauch`
+        : "Verbrauch";
+      const barPct = isProd ? pct(Math.max(0, total || 0), Math.max(d.prodSum, 1)) : pct(Math.max(0, total || 0), Math.max(home, 1));
+      return `
+        <div class="card" style="--c:${E(st.color)}">
+          <div class="gh" data-graph="${E(key)}" title="Verlauf anzeigen">
+            <div class="ic"><ha-icon icon="${E(st.icon)}"></ha-icon></div>
+            <div class="nm"><div class="n">${E(st.name)}</div><div class="p">${E(sub)}</div></div>
+            <div class="v">${F(total)}</div>
+            <ha-icon class="gi" icon="mdi:chart-areaspline"></ha-icon>
+          </div>
+          <div class="bar"><i style="width:${barPct}%"></i></div>
+          ${chips(g.items)}
+          ${rows.length ? `<div class="rooms">${rows.join("")}</div>` : ""}
+        </div>`;
+    };
+
+    const cards = [...prod, ...cons].map(groupCard).join("");
+    this._ovEl.innerHTML = `
+      ${tiles.length ? `<div class="sum">${tiles.join("")}</div>` : ""}
+      ${mix}
+      ${cards ? `<div class="grid">${cards}</div>` : `<div class="card empty">Noch keine Stockwerke oder Räume eingerichtet.</div>`}`;
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener("keydown", this._key);
+  }
+
+  close() {
+    if (this.card) this.card._popupClosed();
+    this.remove();
+  }
+}
+
+/* =========================================================================
+ * VERLAUFS-POP-UP (Graph wie bei der Heizung der raum-karte)
+ * ========================================================================= */
+const EFK_GRAPH_CSS = `
+.dlg{width:min(var(--efk-gw,560px),calc(100vw - 20px))}
+.hl{display:flex;align-items:center;gap:12px;min-width:0}
+.hl .title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{display:flex;gap:8px;flex:none}
+.hi{width:42px;height:42px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:22px;
+  background:color-mix(in srgb,var(--c) 26%,transparent);color:var(--c)}
+.card{padding:12px 16px;border-radius:22px;background:#2a2a2d;border:1px solid rgba(255,255,255,.06)}
+.chart{padding-bottom:12px}
+.ch{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#a5a5a5;margin-bottom:10px;min-height:22px}
+.chr{display:flex;align-items:center;gap:8px;color:#cfcfcf;font-weight:600}
+.plotw{display:flex;gap:8px}
+.ylw{position:relative;width:46px;flex:none}
+.yl{position:absolute;right:0;transform:translateY(-50%);font-size:10.5px;color:#8a8a8a;white-space:nowrap}
+.plot{position:relative;flex:1;touch-action:pan-y;cursor:crosshair}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.cur{display:none;position:absolute;top:0;bottom:0;pointer-events:none}
+.cur .vl{position:absolute;top:0;bottom:0;left:0;width:1px;background:rgba(255,255,255,.35)}
+.cur .dt{position:absolute;left:0;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent)}
+.cur .tip{position:absolute;top:-4px;left:8px;padding:6px 9px;border-radius:10px;background:#f1ede4;color:#222;font-size:11.5px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4);z-index:2}
+.cur .tip.left{left:auto;right:8px}
+.cur .tip b{font-size:13px}
+.cur .tip span{color:#666;margin-left:4px}
+.cur .tip div{color:#555;margin-top:1px}
+.xlw{position:relative;height:16px;margin:6px 0 0 54px}
+.xlb{position:absolute;transform:translateX(-50%);font-size:10.5px;color:#8a8a8a;white-space:nowrap}
+.xlb.end{right:0;transform:none}
+.leg{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:11px;color:#8f8f8f;margin:8px 0 0 54px}
+.leg span{display:flex;align-items:center;gap:6px}
+.leg i{display:inline-block;width:14px;height:0;border-top:2px solid var(--c)}
+.leg i.l2{border-top:2px dashed var(--c2)}
+.leg .more{margin-left:auto;color:#cfcfcf;font-weight:600}
+.nodata{display:flex;align-items:center;justify-content:center;font-size:12px;color:#777}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-top:12px;border-radius:16px;background:#232325}
+.seg button{border:none;background:transparent;padding:9px 0;border-radius:12px;font-size:13px;font-weight:700;transition:.2s}
+.seg button.on{background:#f1ede4;color:#222}
+`;
+
+class EnergieGraphPopup extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._h = 24;
+    this._raw = null;
+  }
+
+  set hass(h) {
+    this._hass = h;
+    if (this._dlg) this._head();
+  }
+
+  connectedCallback() {
+    const r = this.shadowRoot;
+    r.innerHTML = `<style>${EFK_POPUP_CSS}${EFK_GRAPH_CSS}</style>
+      <div class="backdrop" data-act="close"></div>
+      <div class="dlg" role="dialog" aria-modal="true">
+        <div class="head">
+          <div class="hl"><div class="hi"><ha-icon></ha-icon></div><div><div class="title"></div><div class="subtitle"></div></div></div>
+          <div class="hb">
+            ${String(this.key).startsWith("e:") ? `<button class="x" data-act="details" title="Home-Assistant-Einstellungen"><ha-icon icon="mdi:cog-outline"></ha-icon></button>` : ""}
+            <button class="x" data-act="close" title="Schließen"><ha-icon icon="mdi:close"></ha-icon></button>
+          </div>
+        </div>
+        <div class="card chart"></div>
+      </div>`;
+    this._dlg = r.querySelector(".dlg");
+    this._chartEl = r.querySelector(".chart");
+    const c = this.card && this.card._config;
+    if (c && c.graph_breite) this.style.setProperty("--efk-gw", c.graph_breite);
+
+    r.addEventListener("click", (e) => {
+      const el = e.target.closest && e.target.closest("[data-act]");
+      if (!el) return;
+      if (el.dataset.act === "close") this.close();
+      else if (el.dataset.act === "details") {
+        const id = String(this.key).slice(2);
+        const card = this.card;
+        this.close();
+        if (card) card.moreInfo(id);
+      } else if (el.dataset.act === "range") {
+        const hh = Number(el.dataset.h);
+        if (hh !== this._h) {
+          this._h = hh;
+          this._raw = null;
+          this._renderChart();
+          this._load();
+        }
+      }
+    });
+    r.addEventListener("pointermove", (e) => {
+      if (e.target.closest && e.target.closest(".plot")) this._scrub(e);
+    });
+    r.addEventListener("pointerdown", (e) => {
+      if (e.target.closest && e.target.closest(".plot")) this._scrub(e);
+    });
+    r.addEventListener("pointerout", (e) => {
+      const from = e.target.closest && e.target.closest(".plot");
+      if (from && !(e.relatedTarget && from.contains(e.relatedTarget))) this._unscrub();
+    });
+    this._key = (e) => {
+      if (e.key === "Escape") this.close();
+    };
+    window.addEventListener("keydown", this._key);
+    this._timer = setInterval(() => this._load(), 5 * 60e3);
+
+    this._head();
+    this._renderChart();
+    this._load();
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener("keydown", this._key);
+    clearInterval(this._timer);
+  }
+
+  close() {
+    if (this.card) this.card._graphClosed();
+    this.remove();
+  }
+
+  _now() {
+    const key = String(this.key);
+    if (key.startsWith("e:")) {
+      const id = key.slice(2);
+      const st = this._hass && this._hass.states[id];
+      const ex = this.extra || {};
+      return {
+        key,
+        name: ex.name || (st && st.attributes.friendly_name) || id,
+        value: this.card._watt(id),
+        color: ex.color || "#f0a55a",
+        icon: (st && st.attributes.icon) || ex.icon || "mdi:flash",
+      };
+    }
+    return this.card._statFor(this.key, this.card._compute()) || {};
+  }
+
+  _head() {
+    const s = this._now();
+    const r = this.shadowRoot;
+    this.style.setProperty("--c", s.color || "#f0a55a");
+    if (this.key === "netz") {
+      this.style.setProperty("--c", s.colorBezug);
+      this.style.setProperty("--c2", s.colorEinsp);
+    }
+    r.querySelector(".hi ha-icon").setAttribute("icon", s.icon || "mdi:flash");
+    r.querySelector(".title").textContent = s.name || "";
+    let sub = `Aktuell ${efkFormat(s.value)}`;
+    if (this.key === "netz") {
+      sub = s.exp > s.imp ? `Aktuell ${efkFormat(s.exp)} Einspeisung` : `Aktuell ${efkFormat(s.imp)} Bezug`;
+    }
+    r.querySelector(".subtitle").textContent = sub;
+  }
+
+  /* ---------- Daten laden ---------- */
+  async _load() {
+    const hass = this._hass;
+    if (!hass || !this.card) return;
+    const ids = this.card._neededIds(this.key);
+    const hours = this._h;
+    const req = (this._req = (this._req || 0) + 1);
+    const start = new Date(Date.now() - hours * 3600e3 - (hours === 168 ? 2 : 0.5) * 3600e3).toISOString();
+    const raw = {};
+    if (!ids.length) {
+      this._raw = raw;
+      this._renderChart();
+      return;
+    }
+    // 1. Statistik (leicht, bereits als Mittelwerte)
+    try {
+      const st = await hass.callWS({
+        type: "recorder/statistics_during_period",
+        start_time: start,
+        statistic_ids: ids,
+        period: hours === 168 ? "hour" : "5minute",
+        types: ["mean"],
+        units: { power: "W" },
+      });
+      ids.forEach((id) => {
+        const arr = st && st[id];
+        if (arr && arr.length) {
+          raw[id] = arr
+            .map((p) => ({ t: typeof p.start === "number" ? p.start : Date.parse(p.start), v: p.mean }))
+            .filter((p) => p.v !== null && p.v !== undefined && !isNaN(p.t));
+          if (!raw[id].length) delete raw[id];
+        }
+      });
+    } catch (e) {
+      /* weiter mit Verlauf */
+    }
+    // 2. Verlauf für Sensoren ohne Statistik
+    const missing = ids.filter((id) => !raw[id]);
+    if (missing.length) {
+      try {
+        const res = await hass.callWS({
+          type: "history/history_during_period",
+          start_time: start,
+          entity_ids: missing,
+          minimal_response: true,
+          no_attributes: true,
+          significant_changes_only: false,
+        });
+        missing.forEach((id) => {
+          const stNow = hass.states[id];
+          const u = String((stNow && stNow.attributes.unit_of_measurement) || "").toLowerCase();
+          const f = u === "kw" ? 1000 : u === "mw" ? 1e6 : 1;
+          raw[id] = ((res && res[id]) || [])
+            .map((p) => ({ t: (p.lu ?? p.lc ?? 0) * 1000, v: parseFloat(p.s) * f }))
+            .filter((p) => !isNaN(p.v) && p.t > 0);
+        });
+      } catch (e) {
+        console.warn("energie-fluss-karte: Verlauf konnte nicht geladen werden", e);
+      }
+    }
+    if (req !== this._req) return;
+    this._raw = raw;
+    this._renderChart();
+  }
+
+  /* Zeitreihe berechnen: an jedem Zeitpunkt dieselbe Rechnung wie auf der Kachel */
+  _series() {
+    const raw = this._raw || {};
+    const card = this.card;
+    const hours = this._h;
+    const t1 = Date.now();
+    const t0 = t1 - hours * 3600e3;
+    const step = hours === 168 ? 3600e3 : hours === 6 ? 120e3 : 300e3;
+    const ids = Object.keys(raw);
+    if (!ids.length) return [];
+    const idx = {};
+    ids.forEach((id) => {
+      raw[id].sort((a, b) => a.t - b.t);
+      idx[id] = -1;
+    });
+    const cur = {};
+    const ctx = {
+      _config: card._config,
+      _hass: this._hass,
+      _watt: (id) => (cur[id] === undefined ? null : cur[id]),
+      _friendly: () => "",
+    };
+    const out = [];
+    for (let t = t0; t <= t1; t += step) {
+      ids.forEach((id) => {
+        const a = raw[id];
+        while (idx[id] + 1 < a.length && a[idx[id] + 1].t <= t) idx[id]++;
+        cur[id] = idx[id] >= 0 ? a[idx[id]].v : undefined;
+      });
+      if (String(this.key).startsWith("e:")) {
+        const v = cur[String(this.key).slice(2)];
+        if (v !== undefined) out.push({ t, v });
+        continue;
+      }
+      const d = EnergieFlussDiagramm.prototype._compute.call(ctx);
+      const s = card._statFor(this.key, d);
+      if (!s) continue;
+      if (this.key === "netz") out.push({ t, v: s.imp, v2: s.exp });
+      else out.push({ t, v: s.value });
+    }
+    // aktueller Wert als letzter Punkt
+    const now = this._now();
+    if (this.key === "netz") out.push({ t: t1, v: now.imp, v2: now.exp });
+    else out.push({ t: t1, v: now.value });
+    return out.filter((p) => p.v !== null && p.v !== undefined && !isNaN(p.v));
+  }
+
+  _axisLabel(v, big) {
+    if (big) return `${(v / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} kW`;
+    return `${Math.round(v).toLocaleString("de-DE")} W`;
+  }
+
+  _renderChart() {
+    const el = this._chartEl;
+    if (!el) return;
+    const hours = this._h;
+    const H = 190;
+    const title = hours === 6 ? "Letzte 6 Stunden" : hours === 168 ? "Letzte 7 Tage" : "Letzte 24 Stunden";
+    const head = (right) => `<div class="ch"><span>${title}</span><span class="chr">${right}</span></div>`;
+    const ranges = `<div class="seg">${[
+      [6, "6 Std."],
+      [24, "24 Std."],
+      [168, "7 Tage"],
+    ]
+      .map(([v, l]) => `<button class="${hours === v ? "on" : ""}" data-act="range" data-h="${v}">${l}</button>`)
+      .join("")}</div>`;
+
+    if (!this._raw) {
+      el.innerHTML = `${head("")}<div class="nodata" style="height:${H}px">Lade Verlauf …</div>${ranges}`;
+      this._cd = null;
+      return;
+    }
+    const pts = this._series();
+    if (pts.length < 2) {
+      el.innerHTML = `${head("")}<div class="nodata" style="height:${H}px">Keine Daten</div>${ranges}`;
+      this._cd = null;
+      return;
+    }
+
+    const isNetz = this.key === "netz";
+    const hasExp = isNetz && pts.some((p) => (p.v2 || 0) >= 1);
+    const W = 440;
+    const t1 = Date.now();
+    const t0 = t1 - hours * 3600e3;
+    const vals = pts.map((p) => p.v).concat(hasExp ? pts.map((p) => p.v2 || 0) : []);
+    const vmin = Math.min(...pts.map((p) => p.v));
+    const vmax = Math.max(...pts.map((p) => p.v));
+
+    // schöne Achse
+    let lo = Math.min(0, ...vals);
+    let hi = Math.max(...vals);
+    if (hi - lo < 10) hi = lo + 10;
+    const raw = (hi - lo) / 4;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const stepY = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) || 10 * mag;
+    lo = Math.floor(lo / stepY) * stepY;
+    hi = Math.ceil(hi / stepY) * stepY;
+    const kw = Math.max(Math.abs(lo), Math.abs(hi)) >= 2000;
+    const yf = (v) => 1 - (v - lo) / (hi - lo);
+    const xf = (t) => (Math.min(Math.max(t, t0), t1) - t0) / (t1 - t0);
+    const Y = (v) => (yf(v) * H).toFixed(1);
+    const X = (t) => (xf(t) * W).toFixed(1);
+
+    const line = (key) => {
+      let d = `M ${X(pts[0].t)} ${Y(pts[0][key] || 0)}`;
+      for (const p of pts) d += ` L ${X(p.t)} ${Y(p[key] || 0)}`;
+      return d;
+    };
+    const d1 = line("v");
+    const area = `${d1} L ${X(pts[pts.length - 1].t)} ${Y(lo)} L ${X(pts[0].t)} ${Y(lo)} Z`;
+    const d2 = hasExp ? line("v2") : "";
+
+    let grid = "";
+    let ylab = "";
+    for (let v = lo; v <= hi + 1e-9; v += stepY) {
+      grid += `<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.07)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+      ylab += `<div class="yl" style="top:${yf(v) * 100}%">${this._axisLabel(v, kw)}</div>`;
+    }
+
+    let xlab = "";
+    const dayN = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+    if (hours === 168) {
+      const dd = new Date(t0);
+      dd.setHours(24, 0, 0, 0);
+      for (let t = dd.getTime(); t < t1; t += 86400e3) {
+        const f = xf(t);
+        if (f > 0.03 && f < 0.97) xlab += `<div class="xlb" style="left:${f * 100}%">${dayN[new Date(t).getDay()]}</div>`;
+      }
+    } else {
+      const stepH = hours === 6 ? 1 : 3;
+      const dd = new Date(t0);
+      dd.setMinutes(0, 0, 0);
+      dd.setHours(Math.ceil((dd.getHours() + 1) / stepH) * stepH);
+      for (let t = dd.getTime(); t < t1; t += stepH * 3600e3) {
+        const f = xf(t);
+        if (f > 0.04 && f < 0.93)
+          xlab += `<div class="xlb" style="left:${f * 100}%">${String(new Date(t).getHours()).padStart(2, "0")}:00</div>`;
+      }
+    }
+    xlab += `<div class="xlb end">jetzt</div>`;
+
+    // Energie im Zeitraum (kWh)
+    const kwh = (key) => {
+      let e = 0;
+      for (let i = 1; i < pts.length; i++) e += (Math.max(0, pts[i - 1][key] || 0) * (pts[i].t - pts[i - 1].t)) / 3600e3;
+      return (e / 1000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    };
+
+    this._cd = { pts, t0, t1, lo, hi, hours, hasExp };
+    const n1 = isNetz ? "Bezug" : this._now().name || "Leistung";
+
+    el.innerHTML = `${head(`↓ ${efkFormat(vmin)} &nbsp; ↑ ${efkFormat(vmax)}`)}
+      <div class="plotw">
+        <div class="ylw">${ylab}</div>
+        <div class="plot" style="height:${H}px">
+          <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+            <defs><linearGradient id="efk-ga" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" style="stop-color:var(--c);stop-opacity:.45"/><stop offset="1" style="stop-color:var(--c);stop-opacity:.05"/>
+            </linearGradient></defs>
+            ${grid}
+            <path d="${area}" fill="url(#efk-ga)"/>
+            ${d2 ? `<path d="${d2}" fill="none" style="stroke:var(--c2)" stroke-dasharray="5 4" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` : ""}
+            <path d="${d1}" fill="none" style="stroke:var(--c)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+          </svg>
+          <div class="cur"><div class="vl"></div><div class="dt"></div><div class="tip"></div></div>
+        </div>
+      </div>
+      <div class="xlw">${xlab}</div>
+      <div class="leg"><span><i></i>${efkEsc(n1)}</span>${hasExp ? `<span><i class="l2"></i>Einspeisung</span>` : ""}
+        <span class="more">≈ ${kwh("v")} kWh${hasExp ? ` · ${kwh("v2")} kWh eingespeist` : ""}</span></div>
+      ${ranges}`;
+  }
+
+  _scrub(e) {
+    const plot = e.target.closest(".plot");
+    const cd = this._cd;
+    if (!plot || !cd) return;
+    const r = plot.getBoundingClientRect();
+    const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    const t = cd.t0 + f * (cd.t1 - cd.t0);
+    let i = cd.pts.findIndex((p) => p.t > t);
+    if (i === -1) i = cd.pts.length;
+    const p = cd.pts[Math.max(0, i - 1)];
+    if (!p) return;
+    const dt = new Date(t);
+    const hhmm = `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+    const day =
+      cd.hours === 168 || dt.toDateString() !== new Date().toDateString()
+        ? `${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][dt.getDay()]} `
+        : "";
+    const cur = plot.querySelector(".cur");
+    cur.style.display = "block";
+    cur.style.left = `${f * 100}%`;
+    cur.querySelector(".dt").style.top = `${(1 - (p.v - cd.lo) / (cd.hi - cd.lo)) * 100}%`;
+    const tip = cur.querySelector(".tip");
+    tip.innerHTML = `<b>${efkFormat(p.v)}</b>${
+      cd.hasExp && (p.v2 || 0) >= 1 ? ` <span>Einspeisung ${efkFormat(p.v2)}</span>` : ""
+    }<div>${day}${hhmm} Uhr</div>`;
+    tip.classList.toggle("left", f > 0.6);
+  }
+
+  _unscrub() {
+    const cur = this.shadowRoot.querySelector(".plot .cur");
+    if (cur) cur.style.display = "none";
+  }
+}
+
+/* =========================================================================
+ * EDITOR
+ * ========================================================================= */
+class EnergieFlussKarteEditor extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._open = new Set([0]);
+    this._openRooms = new Set();
+    this._rendering = false;
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this.shadowRoot
+      .querySelectorAll("ha-entity-picker, ha-icon-picker")
+      .forEach((p) => (p.hass = hass));
+    if (!this._rendered && this._config) this._render();
+  }
+
+  setConfig(config) {
+    const s = JSON.stringify(config);
+    if (this._rendered && s === this._lastFired) return;
+    this._config = JSON.parse(s);
+    this._config.netz = this._config.netz || {};
+    this._config.zuhause = this._config.zuhause || {};
+    this._config.gruppen = Array.isArray(this._config.gruppen) ? this._config.gruppen : [];
+    this._render();
+  }
+
+  _fire() {
+    const cfg = JSON.parse(JSON.stringify(this._config));
+    if (cfg.netz) {
+      ["bezug_entities", "einspeisung_entities"].forEach((k) => {
+        if (Array.isArray(cfg.netz[k])) {
+          cfg.netz[k] = cfg.netz[k].filter((e) => e && e.entity !== undefined);
+          if (!cfg.netz[k].length) delete cfg.netz[k];
+        }
+      });
+    }
+    (cfg.gruppen || []).forEach((g) => {
+      if (Array.isArray(g.raeume) && !g.raeume.length) delete g.raeume;
+      (g.entities || []).forEach((e) => {
+        if (e && Array.isArray(e.unter) && !e.unter.length) delete e.unter;
+      });
+    });
+    this._lastFired = JSON.stringify(cfg);
+    this.dispatchEvent(
+      new CustomEvent("config-changed", { detail: { config: cfg }, bubbles: true, composed: true })
+    );
+  }
+
+  _set(obj, key, val) {
+    if (val === "" || val === undefined || val === null || val === false) delete obj[key];
+    else obj[key] = val;
+  }
+
+  async _ensurePickers() {
+    if (customElements.get("ha-entity-picker") && customElements.get("ha-icon-picker")) return;
+    try {
+      const helpers = await window.loadCardHelpers();
+      const c = await helpers.createCardElement({ type: "entities", entities: [] });
+      if (c && c.constructor && c.constructor.getConfigElement) {
+        await c.constructor.getConfigElement();
+      }
+    } catch (e) {
+      /* Fallback auf normale Eingabefelder */
+    }
+  }
+
+  async _render() {
+    if (!this._config || !this._hass) return;
+    if (this._rendering) {
+      this._again = true;
+      return;
+    }
+    this._rendering = true;
+    await this._ensurePickers();
+    this._rendering = false;
+    this._rendered = true;
+
+    const c = this._config;
+    const root = this.shadowRoot;
+    root.innerHTML = "";
+
+    const style = document.createElement("style");
+    style.textContent = EnergieFlussKarteEditor.styles;
+    root.appendChild(style);
+
+    // Datalist als Fallback
+    const dl = document.createElement("datalist");
+    dl.id = "efk-ents";
+    Object.keys(this._hass.states)
+      .sort()
+      .forEach((id) => {
+        const o = document.createElement("option");
+        o.value = id;
+        dl.appendChild(o);
+      });
+    root.appendChild(dl);
+
+    const ver = document.createElement("div");
+    ver.className = "version";
+    ver.textContent = `Energie-Fluss-Karte v${EFK_VERSION}`;
+    root.appendChild(ver);
+
+    /* --- Allgemein --- */
+    const allg = this._section("Kachel");
+    if (c.titel && !c.name) {
+      c.name = c.titel;
+      delete c.titel;
+    }
+    allg.appendChild(
+      this._grid([
+        this._text("Name", c.name || "", (v) => {
+          this._set(c, "name", v);
+          this._fire();
+        }, "Energie"),
+        this._iconPicker("Icon", c.icon, (v) => {
+          this._set(c, "icon", v);
+          this._fire();
+        }),
+      ])
+    );
+    allg.appendChild(
+      this._grid([
+        this._text("Pop-up-Breite", c.popup_breite || "", (v) => {
+          this._set(c, "popup_breite", v);
+          this._fire();
+        }, "940px"),
+        document.createElement("div"),
+      ])
+    );
+    /* Hintergrund */
+    const hg = c.hintergrund || {};
+    const hgArt = hg.art || "standard";
+    const setHg = (k, v) => {
+      c.hintergrund = c.hintergrund || {};
+      this._set(c.hintergrund, k, v);
+      if (!c.hintergrund.art || c.hintergrund.art === "standard") delete c.hintergrund;
+      this._fire();
+    };
+    allg.appendChild(
+      this._grid([
+        this._select(
+          "Hintergrund",
+          hgArt,
+          [
+            ["standard", "Standard (grau wie Raumkarte)"],
+            ["farbe", "Eigene Farbe"],
+            ["bild", "Bild"],
+          ],
+          (v) => {
+            if (v === "standard") {
+              delete c.hintergrund;
+              this._fire();
+            } else {
+              c.hintergrund = { ...(c.hintergrund || {}), art: v };
+              if (v === "farbe" && !c.hintergrund.farbe) c.hintergrund.farbe = "#3d3d40";
+              if (v === "bild" && c.hintergrund.abdunkeln === undefined) c.hintergrund.abdunkeln = 40;
+              this._fire();
+            }
+            this._render();
+          }
+        ),
+        hgArt === "farbe"
+          ? this._color(
+            "Hintergrundfarbe",
+            Array.isArray(hg.farbe)
+              ? "#" + hg.farbe.slice(0, 3).map((x) => (Number(x) || 0).toString(16).padStart(2, "0")).join("")
+              : hg.farbe || "#3d3d40",
+            (v) => setHg("farbe", v)
+          )
+          : hgArt === "bild"
+          ? this._text("Abdunkeln (0–90 %)", String(hg.abdunkeln ?? 40), (v) => {
+              const n = parseInt(v, 10);
+              setHg("abdunkeln", isNaN(n) ? 40 : Math.max(0, Math.min(90, n)));
+            }, "40")
+          : document.createElement("div"),
+      ])
+    );
+    if (hgArt === "bild") {
+      allg.appendChild(
+        this._text("Bild-Adresse", hg.bild || "", (v) => setHg("bild", v), "/local/bilder/energie.jpg")
+      );
+      allg.appendChild(
+        this._hint("Bild in /config/www/ ablegen (z. B. /config/www/bilder/energie.jpg) und hier als /local/bilder/energie.jpg eintragen. Eine Internet-Adresse (https://…) geht auch.")
+      );
+    }
+
+    allg.appendChild(
+      this._grid([
+        this._select(
+          "Pop-up öffnet mit",
+          c.popup_ansicht || "uebersicht",
+          [
+            ["uebersicht", "Übersicht"],
+            ["fluss", "Fluss-Diagramm"],
+          ],
+          (v) => {
+            if (v === "uebersicht") delete c.popup_ansicht;
+            else c.popup_ansicht = v;
+            this._fire();
+          }
+        ),
+        document.createElement("div"),
+      ])
+    );
+    allg.appendChild(
+      this._check("Diagramm direkt im Dashboard anzeigen (ohne Kachel und Pop-up)", !!c.direkt_anzeigen, (v) => {
+        this._set(c, "direkt_anzeigen", v);
+        this._fire();
+      })
+    );
+    const kh = document.createElement("div");
+    kh.className = "subhead";
+    kh.textContent = "Auf der Kachel anzeigen";
+    allg.appendChild(kh);
+    const aktiv = efkKachelKeys(c);
+    const optionen = [
+      ["netz", (c.netz && c.netz.name) || "Netz"],
+      ["zuhause", (c.zuhause && c.zuhause.name) || "Zuhause"],
+      ...c.gruppen.map((g, i) => [efkKey(g, i), g.name || `Gruppe ${i + 1}`]),
+    ];
+    optionen.forEach(([key, label]) => {
+      allg.appendChild(
+        this._check(label, aktiv.includes(key), (v) => {
+          let liste = efkKachelKeys(c).filter((k) => k !== key);
+          if (v) liste.push(key);
+          const reihenfolge = optionen.map((o) => o[0]);
+          liste.sort((a, b) => reihenfolge.indexOf(a) - reihenfolge.indexOf(b));
+          c.kachel = liste;
+          this._fire();
+        })
+      );
+    });
+
+    const lh = document.createElement("div");
+    lh.className = "subhead";
+    lh.textContent = "Oben im Pop-up anzeigen";
+    allg.appendChild(lh);
+    const optLeiste = [
+      ["netz", (c.netz && c.netz.name) || "Netz"],
+      ["zuhause", (c.zuhause && c.zuhause.name) || "Zuhause"],
+      ["autarkie", "Autarkie"],
+      ...c.gruppen.map((g, i) => [efkKey(g, i), g.name || `Gruppe ${i + 1}`]),
+    ];
+    const aktivL = efkLeisteKeys(c);
+    optLeiste.forEach(([key, label]) => {
+      allg.appendChild(
+        this._check(label, aktivL.includes(key), (v) => {
+          let liste = efkLeisteKeys(c).filter((k) => k !== key);
+          if (v) liste.push(key);
+          const reihenfolge = optLeiste.map((o) => o[0]);
+          liste.sort((a, b) => reihenfolge.indexOf(a) - reihenfolge.indexOf(b));
+          c.popup_leiste = liste;
+          this._fire();
+        })
+      );
+    });
+    root.appendChild(allg);
+
+    /* --- Netz --- */
+    const n = c.netz;
+    const netz = this._section("Netz");
+    netz.appendChild(
+      this._hint("Entweder ein Sensor (+ Bezug / − Einspeisung) oder getrennte Sensoren für Bezug und Einspeisung.")
+    );
+    netz.appendChild(
+      this._grid([
+        this._text("Name", n.name || "", (v) => {
+          this._set(n, "name", v);
+          this._fire();
+        }, "Netz"),
+        this._iconPicker("Icon", n.icon, (v) => {
+          this._set(n, "icon", v);
+          this._fire();
+        }),
+      ])
+    );
+    netz.appendChild(
+      this._entityPicker("Netz-Leistung (kombiniert)", n.entity, (v) => {
+        this._set(n, "entity", v);
+        this._fire();
+      })
+    );
+    netz.appendChild(
+      this._check("Vorzeichen umkehren (wenn Einspeisung positiv ist)", !!n.invertieren, (v) => {
+        this._set(n, "invertieren", v);
+        this._fire();
+      })
+    );
+    // Alte Einzelfelder in Listen übernehmen
+    ["bezug", "einspeisung"].forEach((art) => {
+      if (n[art + "_entity"]) {
+        n[art + "_entities"] = n[art + "_entities"] || [];
+        n[art + "_entities"].unshift({ entity: n[art + "_entity"] });
+        delete n[art + "_entity"];
+      }
+    });
+    n.bezug_entities = n.bezug_entities || [];
+    n.einspeisung_entities = n.einspeisung_entities || [];
+
+    const bh = document.createElement("div");
+    bh.className = "subhead";
+    bh.textContent = "Bezug (getrennt) – werden zusammengerechnet";
+    netz.appendChild(bh);
+    this._entityList(netz, n.bezug_entities, false, () => {
+      if (!n.bezug_entities.length) delete n.bezug_entities;
+    });
+
+    const eh = document.createElement("div");
+    eh.className = "subhead";
+    eh.textContent = "Einspeisung (getrennt) – werden zusammengerechnet";
+    netz.appendChild(eh);
+    this._entityList(netz, n.einspeisung_entities, false, () => {
+      if (!n.einspeisung_entities.length) delete n.einspeisung_entities;
+    });
+    const sp = document.createElement("div");
+    sp.style.height = "10px";
+    netz.appendChild(sp);
+    netz.appendChild(
+      this._grid([
+        this._color("Farbe Bezug", n.farbe_bezug || EFK_DEFAULTS.netzBezug, (v) => {
+          this._set(n, "farbe_bezug", v);
+          this._fire();
+        }),
+        this._color("Farbe Einspeisung", n.farbe_einspeisung || EFK_DEFAULTS.netzEinspeisung, (v) => {
+          this._set(n, "farbe_einspeisung", v);
+          this._fire();
+        }),
+      ])
+    );
+    root.appendChild(netz);
+
+    /* --- Zuhause --- */
+    const z = c.zuhause;
+    const home = this._section("Zuhause");
+    home.appendChild(this._hint("Ohne Sensor wird der Hausverbrauch berechnet: Bezug − Einspeisung + Erzeugung."));
+    home.appendChild(
+      this._grid([
+        this._text("Name", z.name || "", (v) => {
+          this._set(z, "name", v);
+          this._fire();
+        }, "Zuhause"),
+        this._iconPicker("Icon", z.icon, (v) => {
+          this._set(z, "icon", v);
+          this._fire();
+        }),
+      ])
+    );
+    home.appendChild(
+      this._entityPicker("Hausverbrauch (optional)", z.entity, (v) => {
+        this._set(z, "entity", v);
+        this._fire();
+      })
+    );
+    root.appendChild(home);
+
+    /* --- Gruppen: Stockwerke & Räume --- */
+    let changed = false;
+    c.gruppen.forEach((g) => {
+      if (!g.id) {
+        g.id = this._newId();
+        changed = true;
+      }
+    });
+    // Alte, in Gruppen verschachtelte Räume in eigene Raum-Einträge umwandeln
+    for (let i = 0; i < c.gruppen.length; i++) {
+      const g = c.gruppen[i];
+      if (Array.isArray(g.raeume)) {
+        const kids = g.raeume.map((r) => ({
+          id: this._newId(),
+          art: "raum",
+          verbunden_mit: g.id,
+          name: r.name,
+          icon: r.icon,
+          farbe: r.farbe,
+          einzel_anzeige: r.einzel_anzeige || "klick",
+          entities: r.entities || [],
+        }));
+        delete g.raeume;
+        c.gruppen.splice(i + 1, 0, ...kids);
+        i += kids.length;
+        changed = true;
+      }
+    }
+    if (changed) this._fire();
+
+    const gs = this._section("Stockwerke & Räume");
+    gs.appendChild(
+      this._hint(
+        "Stockwerke sind rund und mit Zuhause verbunden. Räume sind eckig und können mit einem Stockwerk verbunden werden. Der Verbrauch der Räume wird nicht zum Stockwerk dazugezählt."
+      )
+    );
+    c.gruppen.forEach((g, gi) => gs.appendChild(this._groupEditor(g, gi)));
+    const addS = this._button("+ Stockwerk / Gruppe hinzufügen", "add", () => {
+      c.gruppen.push({
+        id: this._newId(),
+        art: "stockwerk",
+        name: "Neues Stockwerk",
+        typ: "verbrauch",
+        position: "oben",
+        icon: "mdi:home-floor-1",
+        farbe: EFK_DEFAULTS.verbrauch,
+        einzel_anzeige: "neben",
+        entities: [],
+      });
+      this._open = new Set([c.gruppen.length - 1]);
+      this._fire();
+      this._render();
+    });
+    const addR = this._button("+ Raum hinzufügen", "add", () => {
+      const erstes = c.gruppen.find((x) => x.art !== "raum" && x.typ !== "erzeugung");
+      const neu = {
+        id: this._newId(),
+        art: "raum",
+        name: "Neuer Raum",
+        icon: "mdi:door",
+        einzel_anzeige: "klick",
+        entities: [],
+      };
+      if (erstes) neu.verbunden_mit = erstes.id;
+      c.gruppen.push(neu);
+      this._open = new Set([c.gruppen.length - 1]);
+      this._fire();
+      this._render();
+    });
+    const btns = this._grid([addS, addR]);
+    gs.appendChild(btns);
+    root.appendChild(gs);
+
+    if (this._again) {
+      this._again = false;
+      this._render();
+    }
+  }
+
+  _groupEditor(g, gi) {
+    const c = this._config;
+    g.entities = g.entities || [];
+    const det = document.createElement("details");
+    det.className = "gruppe";
+    det.open = this._open.has(gi);
+    det.style.setProperty("--c", g.farbe || EFK_DEFAULTS.verbrauch);
+    det.addEventListener("toggle", () => {
+      if (det.open) this._open.add(gi);
+      else this._open.delete(gi);
+    });
+
+    const sum = document.createElement("summary");
+    const title = document.createElement("span");
+    title.className = "gtitle";
+    title.textContent = this._groupTitle(g);
+    const tools = document.createElement("span");
+    tools.className = "tools";
+    tools.append(
+      this._iconBtn("mdi:arrow-up", "Nach oben", gi === 0, () => this._move(c.gruppen, gi, -1, true)),
+      this._iconBtn("mdi:arrow-down", "Nach unten", gi === c.gruppen.length - 1, () =>
+        this._move(c.gruppen, gi, 1, true)
+      ),
+      this._iconBtn("mdi:delete", "Löschen", false, () => {
+        c.gruppen.splice(gi, 1);
+        this._open = new Set();
+        this._openRooms.clear();
+        this._fire();
+        this._render();
+      })
+    );
+    sum.append(title, tools);
+    det.appendChild(sum);
+
+    const box = document.createElement("div");
+    box.className = "gbox";
+
+    box.appendChild(
+      this._grid([
+        this._text("Name", g.name || "", (v) => {
+          this._set(g, "name", v);
+          title.textContent = this._groupTitle(g);
+          this._fire();
+        }),
+        this._iconPicker("Icon", g.icon, (v) => {
+          this._set(g, "icon", v);
+          this._fire();
+        }),
+      ])
+    );
+    const isRaum = g.art === "raum";
+    const stockwerke = c.gruppen.filter((x) => x !== g && x.art !== "raum");
+    const verbunden = isRaum && stockwerke.some((x) => x.id === g.verbunden_mit);
+
+    // Zeile 1: Art + Position (immer sichtbar)
+    const posOptions = [
+      ["oben", "Oben"],
+      ["unten", "Unten"],
+      ["links", "Links"],
+      ["rechts", "Rechts"],
+    ];
+    box.appendChild(
+      this._grid([
+        this._select(
+          "Art",
+          isRaum ? "raum" : "stockwerk",
+          [
+            ["stockwerk", "Stockwerk / Gruppe (rund)"],
+            ["raum", "Raum (eckig, runde Ecken)"],
+          ],
+          (v) => {
+            g.art = v;
+            if (v !== "raum") delete g.verbunden_mit;
+            this._fire();
+            this._render();
+          }
+        ),
+        verbunden
+          ? this._select(
+              "Position am Stockwerk",
+              g.position || "",
+              [["", "Automatisch (vom Haus weg)"], ...posOptions],
+              (v) => {
+                this._set(g, "position", v);
+                this._fire();
+              }
+            )
+          : this._select("Position", g.position || "oben", posOptions, (v) => {
+              g.position = v;
+              this._fire();
+            }),
+      ])
+    );
+
+    // Zeile 2: Verbunden mit (nur Raum) + Typ (nicht bei verbundenen Räumen)
+    const typSelect = this._select(
+      "Typ",
+      g.typ || "verbrauch",
+      [
+        ["erzeugung", "Erzeugung (fließt zum Haus)"],
+        ["verbrauch", "Verbrauch (fließt vom Haus)"],
+      ],
+      (v) => {
+        g.typ = v;
+        this._fire();
+      }
+    );
+    const zeile2 = [];
+    if (isRaum) {
+      zeile2.push(
+        this._select(
+          "Verbunden mit",
+          g.verbunden_mit || "",
+          [["", "— direkt mit Zuhause —"], ...stockwerke.map((x) => [x.id, x.name || "Stockwerk"])],
+          (v) => {
+            this._set(g, "verbunden_mit", v);
+            this._fire();
+            this._render();
+          }
+        )
+      );
+    }
+    if (!verbunden) zeile2.push(typSelect);
+    if (zeile2.length === 1) zeile2.push(document.createElement("div"));
+    box.appendChild(this._grid(zeile2));
+
+    box.appendChild(
+      this._grid([
+        this._select(
+          "Einzelwerte",
+          g.einzel_anzeige || (isRaum ? "klick" : "neben"),
+          [
+            ["neben", "Neben der Form"],
+            ["oben", "Über der Form"],
+            ["klick", "Per Klick ausklappen"],
+            ["aus", "Ausblenden"],
+          ],
+          (v) => {
+            g.einzel_anzeige = v;
+            this._fire();
+          }
+        ),
+        this._color("Farbe", g.farbe || EFK_DEFAULTS.verbrauch, (v) => {
+          g.farbe = v;
+          det.style.setProperty("--c", v);
+          this._fire();
+        }),
+      ])
+    );
+
+    const lt = document.createElement("div");
+    lt.className = "subhead";
+    lt.textContent = "Entitäten (werden zusammengerechnet)";
+    box.appendChild(lt);
+
+    this._entityList(box, g.entities, true, null);
+
+    det.appendChild(box);
+    return det;
+  }
+
+  /* Liste von Entitäten mit breitem Auswahlfeld (volle Breite),
+   * darunter Anzeigename (optional) und Werkzeuge. */
+  _entityList(parent, arr, withName, onEmpty) {
+    arr.forEach((e, ei) => {
+      if (typeof e === "string") arr[ei] = e = { entity: e };
+      const row = document.createElement("div");
+      row.className = "erow" + (withName ? "" : " noname");
+
+      const picker = this._entityPicker("", e.entity, (v) => {
+        this._set(e, "entity", v);
+        this._fire();
+      });
+      picker.classList.add("ep");
+      row.appendChild(picker);
+
+      if (withName) {
+        const name = this._text("Anzeigename", e.name || "", (v) => {
+          this._set(e, "name", v);
+          this._fire();
+        }, "Anzeigename (optional)");
+        name.classList.add("en");
+        row.appendChild(name);
+      }
+
+      const tools = document.createElement("div");
+      tools.className = "etools";
+      tools.append(
+        this._iconBtn(
+          "mdi:swap-vertical",
+          e.invertieren ? "Vorzeichen wird umgekehrt" : "Vorzeichen umkehren",
+          false,
+          () => {
+            this._set(e, "invertieren", !e.invertieren);
+            this._fire();
+            this._render();
+          },
+          !!e.invertieren
+        ),
+        this._iconBtn("mdi:arrow-up", "Nach oben", ei === 0, () => this._move(arr, ei, -1)),
+        this._iconBtn("mdi:arrow-down", "Nach unten", ei === arr.length - 1, () => this._move(arr, ei, 1)),
+        this._iconBtn("mdi:close", "Entfernen", false, () => {
+          arr.splice(ei, 1);
+          if (!arr.length && onEmpty) onEmpty();
+          this._fire();
+          this._render();
+        })
+      );
+      if (withName) {
+        tools.prepend(
+          this._iconBtn("mdi:subdirectory-arrow-right", "Unterpunkt hinzufügen (wird nicht mitgerechnet)", false, () => {
+            e.unter = e.unter || [];
+            e.unter.push({ entity: "" });
+            this._fire();
+            this._render();
+          })
+        );
+      }
+      row.appendChild(tools);
+      parent.appendChild(row);
+
+      // Unterpunkte (nur Anzeige)
+      if (withName && Array.isArray(e.unter) && e.unter.length) {
+        const box = document.createElement("div");
+        box.className = "subbox";
+        const lab = document.createElement("div");
+        lab.className = "sublabel";
+        lab.textContent = `Unterpunkte von „${e.name || e.entity || "Entität"}“ – nur Anzeige, werden nicht mitgerechnet`;
+        box.appendChild(lab);
+        e.unter.forEach((u, ui) => {
+          if (typeof u === "string") e.unter[ui] = u = { entity: u };
+          const sr = document.createElement("div");
+          sr.className = "erow sub";
+          const sp = this._entityPicker("", u.entity, (v) => {
+            this._set(u, "entity", v);
+            this._fire();
+          });
+          sp.classList.add("ep");
+          sr.appendChild(sp);
+          const sn = this._text("Anzeigename", u.name || "", (v) => {
+            this._set(u, "name", v);
+            this._fire();
+          }, "Anzeigename (optional)");
+          sn.classList.add("en");
+          sr.appendChild(sn);
+          const st = document.createElement("div");
+          st.className = "etools";
+          st.append(
+            this._iconBtn("mdi:arrow-up", "Nach oben", ui === 0, () => this._move(e.unter, ui, -1)),
+            this._iconBtn("mdi:arrow-down", "Nach unten", ui === e.unter.length - 1, () => this._move(e.unter, ui, 1)),
+            this._iconBtn("mdi:close", "Unterpunkt entfernen", false, () => {
+              e.unter.splice(ui, 1);
+              if (!e.unter.length) delete e.unter;
+              this._fire();
+              this._render();
+            })
+          );
+          sr.appendChild(st);
+          box.appendChild(sr);
+        });
+        parent.appendChild(box);
+      }
+    });
+
+    parent.appendChild(
+      this._button("+ Entität hinzufügen", "add small", () => {
+        arr.push({ entity: "" });
+        this._fire();
+        this._render();
+      })
+    );
+  }
+
+  _newId() {
+    return "g" + Math.random().toString(36).slice(2, 8);
+  }
+
+  _groupTitle(g) {
+    const ne = (g.entities || []).length;
+    const gruppen = (this._config && this._config.gruppen) || [];
+    let art;
+    if (g.art === "raum") {
+      const p = gruppen.find((x) => x.id === g.verbunden_mit && x.art !== "raum");
+      art = p ? `Raum → ${p.name || "Stockwerk"}` : "Raum";
+    } else {
+      const nk = gruppen.filter((x) => x.art === "raum" && x.verbunden_mit === g.id).length;
+      art = nk ? `Stockwerk · ${nk} Raum${nk === 1 ? "" : "e"}` : "Stockwerk";
+    }
+    return `${g.name || "Gruppe"} · ${art} · ${ne} Entität${ne === 1 ? "" : "en"}`;
+  }
+
+  _move(arr, i, dir, isGroup) {
+    const j = i + dir;
+    if (j < 0 || j >= arr.length) return;
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    if (isGroup) {
+      this._openRooms.clear();
+      const wasOpen = this._open.has(i);
+      const otherOpen = this._open.has(j);
+      this._open.delete(i);
+      this._open.delete(j);
+      if (wasOpen) this._open.add(j);
+      if (otherOpen) this._open.add(i);
+    }
+    this._fire();
+    this._render();
+  }
+
+  /* ---------- Bausteine ---------- */
+  _section(title) {
+    const s = document.createElement("div");
+    s.className = "section";
+    const h = document.createElement("div");
+    h.className = "stitle";
+    h.textContent = title;
+    s.appendChild(h);
+    return s;
+  }
+
+  _hint(text) {
+    const d = document.createElement("div");
+    d.className = "hint";
+    d.textContent = text;
+    return d;
+  }
+
+  _grid(children) {
+    const d = document.createElement("div");
+    d.className = "grid";
+    children.forEach((ch) => d.appendChild(ch));
+    return d;
+  }
+
+  _field(label, input) {
+    const l = document.createElement("label");
+    l.className = "field";
+    const s = document.createElement("span");
+    s.textContent = label;
+    l.append(s, input);
+    return l;
+  }
+
+  _text(label, value, onChange, placeholder) {
+    const i = document.createElement("input");
+    i.type = "text";
+    i.value = value || "";
+    if (placeholder) i.placeholder = placeholder;
+    i.addEventListener("change", () => onChange(i.value.trim()));
+    return this._field(label, i);
+  }
+
+  _select(label, value, options, onChange) {
+    const s = document.createElement("select");
+    options.forEach(([v, t]) => {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = t;
+      if (v === value) o.selected = true;
+      s.appendChild(o);
+    });
+    s.addEventListener("change", () => onChange(s.value));
+    return this._field(label, s);
+  }
+
+  _color(label, value, onChange) {
+    const i = document.createElement("input");
+    i.type = "color";
+    i.value = /^#[0-9a-f]{6}$/i.test(value || "") ? value : "#888888";
+    i.addEventListener("change", () => onChange(i.value));
+    return this._field(label, i);
+  }
+
+  _check(label, value, onChange) {
+    const l = document.createElement("label");
+    l.className = "check";
+    const i = document.createElement("input");
+    i.type = "checkbox";
+    i.checked = !!value;
+    i.addEventListener("change", () => onChange(i.checked));
+    const s = document.createElement("span");
+    s.textContent = label;
+    l.append(i, s);
+    return l;
+  }
+
+  _entityPicker(label, value, onChange) {
+    if (customElements.get("ha-entity-picker")) {
+      const p = document.createElement("ha-entity-picker");
+      p.hass = this._hass;
+      p.value = value || "";
+      p.label = label;
+      p.allowCustomEntity = true;
+      p.addEventListener("value-changed", (ev) => {
+        ev.stopPropagation();
+        onChange((ev.detail && ev.detail.value) || "");
+      });
+      const w = document.createElement("div");
+      w.className = "pickwrap";
+      w.appendChild(p);
+      return w;
+    }
+    const i = document.createElement("input");
+    i.type = "text";
+    i.value = value || "";
+    i.placeholder = "sensor.…";
+    i.setAttribute("list", "efk-ents");
+    i.addEventListener("change", () => onChange(i.value.trim()));
+    return this._field(label, i);
+  }
+
+  _iconPicker(label, value, onChange) {
+    if (customElements.get("ha-icon-picker")) {
+      const p = document.createElement("ha-icon-picker");
+      p.hass = this._hass;
+      p.value = value || "";
+      p.label = label;
+      p.addEventListener("value-changed", (ev) => {
+        ev.stopPropagation();
+        onChange((ev.detail && ev.detail.value) || "");
+      });
+      const w = document.createElement("div");
+      w.className = "pickwrap";
+      w.appendChild(p);
+      return w;
+    }
+    return this._text(label, value, onChange, "mdi:…");
+  }
+
+  _button(text, cls, onClick) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn " + (cls || "");
+    b.textContent = text;
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  _iconBtn(icon, title, disabled, onClick, active) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "ibtn" + (active ? " active" : "");
+    b.title = title;
+    b.disabled = !!disabled;
+    const i = document.createElement("ha-icon");
+    i.setAttribute("icon", icon);
+    b.appendChild(i);
+    b.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      onClick();
+    });
+    return b;
+  }
+
+  static get styles() {
+    return `
+      :host { display: block; }
+      .version { font-size: 12px; font-weight: 600; color: var(--primary-color); text-align: right; margin-bottom: 8px; }
+      .section { margin-bottom: 18px; }
+      .stitle { font-size: 15px; font-weight: 600; margin: 0 0 8px; color: var(--primary-text-color); }
+      .subhead { font-size: 13px; font-weight: 600; margin: 12px 0 6px; color: var(--secondary-text-color); }
+      .hint { font-size: 12px; color: var(--secondary-text-color); margin-bottom: 8px; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; align-items: end; }
+      .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--secondary-text-color); }
+      .field input[type=text], .field select {
+        font: inherit; font-size: 14px; color: var(--primary-text-color);
+        background: var(--input-fill-color, var(--secondary-background-color));
+        border: 1px solid var(--divider-color); border-radius: 8px; padding: 9px 10px; box-sizing: border-box; width: 100%;
+      }
+      .field input[type=color] { width: 100%; height: 40px; border: 1px solid var(--divider-color); border-radius: 8px; background: none; padding: 2px; box-sizing: border-box; cursor: pointer; }
+      .check { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--primary-text-color); margin-bottom: 10px; cursor: pointer; }
+      .pickwrap { margin-bottom: 10px; }
+      .grid .pickwrap { margin-bottom: 0; }
+      details.gruppe {
+        border: 1px solid var(--divider-color); border-left: 4px solid var(--c);
+        border-radius: 12px; margin-bottom: 10px; overflow: hidden;
+      }
+      details.gruppe summary {
+        list-style: none; display: flex; align-items: center; justify-content: space-between;
+        padding: 8px 10px; cursor: pointer; font-weight: 600; color: var(--primary-text-color);
+        background: color-mix(in srgb, var(--c) 10%, transparent);
+      }
+      details.gruppe summary::-webkit-details-marker { display: none; }
+      details.raum {
+        border: 1px solid var(--divider-color); border-left: 4px solid var(--c);
+        border-radius: 10px; margin-bottom: 8px; overflow: hidden;
+      }
+      details.raum summary {
+        list-style: none; display: flex; align-items: center; justify-content: space-between;
+        padding: 6px 8px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--primary-text-color);
+        background: color-mix(in srgb, var(--c) 8%, transparent);
+      }
+      details.raum summary::-webkit-details-marker { display: none; }
+      .grid .btn.small { height: 40px; }
+      .gtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .tools, .etools { display: flex; gap: 2px; flex-shrink: 0; }
+      .gbox { padding: 12px 10px 10px; }
+      .erow {
+        display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center;
+        padding: 8px; margin-bottom: 8px; border-radius: 10px;
+        border: 1px solid var(--divider-color);
+        background: color-mix(in srgb, var(--secondary-background-color) 40%, transparent);
+      }
+      .erow .ep { grid-column: 1 / -1; width: 100%; }
+      .subbox { margin: -4px 0 10px 26px; padding-left: 10px; border-left: 2px dashed var(--divider-color); }
+      .sublabel { font-size: 11.5px; color: var(--secondary-text-color); margin: 2px 0 6px; }
+      .erow.sub { border-style: dashed; background: transparent; }
+      .erow .ep ha-entity-picker { display: block; width: 100%; }
+      .erow.noname .etools { grid-column: 1 / -1; justify-self: end; }
+      .erow .pickwrap { margin-bottom: 0; }
+      .erow .field span { display: none; }
+      .pickwrap ha-entity-picker, .pickwrap ha-icon-picker { display: block; width: 100%; }
+      .btn {
+        font: inherit; font-size: 14px; border: 1px dashed var(--divider-color); border-radius: 10px;
+        padding: 9px 12px; width: 100%; background: none; color: var(--primary-color); cursor: pointer;
+      }
+      .btn:hover { background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
+      .btn.small { padding: 7px 10px; font-size: 13px; }
+      .ibtn {
+        border: none; background: none; color: var(--secondary-text-color); cursor: pointer;
+        width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+      }
+      .ibtn ha-icon { --mdc-icon-size: 18px; }
+      .ibtn:hover:not(:disabled) { background: var(--secondary-background-color); color: var(--primary-text-color); }
+      .ibtn:disabled { opacity: .3; cursor: default; }
+      .ibtn.active { color: var(--primary-color); }
+      @media (max-width: 450px) {
+        .grid { grid-template-columns: 1fr; }
+        .erow { grid-template-columns: 1fr; }
+      }
+    `;
+  }
+}
+
+customElements.define("energie-fluss-diagramm", EnergieFlussDiagramm);
+customElements.define("energie-fluss-popup", EnergieFlussPopup);
+customElements.define("energie-graph-popup", EnergieGraphPopup);
+customElements.define("energie-fluss-karte", EnergieFlussKarte);
+customElements.define("energie-fluss-karte-editor", EnergieFlussKarteEditor);
+
+window.customCards = window.customCards || [];
+window.customCards.push({
+  type: "energie-fluss-karte",
+  name: "Energie-Fluss-Karte",
+  description: "Kachel mit Netz, PV und Verbrauch – Klick öffnet den Energiefluss als Pop-up.",
+  preview: true,
+});
+
+console.info(
+  `%c ENERGIE-FLUSS-KARTE %c v${EFK_VERSION} `,
+  "color:#fff;background:#ff5722;font-weight:700;border-radius:4px 0 0 4px",
+  "color:#ff5722;background:#1c1c1c;border-radius:0 4px 4px 0"
+);
