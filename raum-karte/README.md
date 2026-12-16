@@ -1,0 +1,146 @@
+# Raum-Karte
+
+Eigene Home-Assistant-Karte (`custom:raum-karte`) für einen Raum: eine Kachel mit Status auf dem Dashboard und ein Pop-up mit Heizung, Rollos, Licht und Schaltern – alles in einem dunklen, ruhigen Design. Keine weiteren HACS-Karten nötig.
+
+**Aktuelle Version: 1.9.1**
+
+## Funktionen
+
+**Kachel (Dashboard)**
+- Raumname, Status („2 von 14 an · 3 Schalter“ bzw. „Alles aus“) und ein Strich pro Lampe (grün = an)
+- Oben rechts: Rollo-Position und eingestellte Soll-Temperatur
+- Power-Knopf: schaltet alle Lichter aus (oder an, wenn alle aus sind)
+- Antippen der Kachel öffnet das Pop-up
+- Hintergrund wählbar: Standard (grau), eigene Farbe oder Bild
+- Lässt sich beliebig schmal/niedrig ziehen, der Inhalt passt sich an
+
+**Pop-up**
+- **Heizung**: Ring mit Ist- und Soll-Temperatur, Status (Heizt/Hält/Aus); Antippen öffnet das Thermostat-Pop-up
+- **Rollos**: Kachel neben der Heizung mit Fenster-Grafik; Antippen öffnet das Rollo-Pop-up
+- **Licht** (ausklappbar): alle Lampen mit Schalter, Helligkeitsregler und letzter Änderung; Power-Knopf für alle Lichter
+- **Schalter** (ausklappbar): alle Schalter mit Status und letzter Änderung
+- Es ist immer nur ein Bereich (Licht oder Schalter) gleichzeitig aufgeklappt
+
+**Thermostat-Pop-up**
+- Großer Drehregler (ziehen) und −/+ Knöpfe
+- HVAC-Modi und Presets (Zeitplan, Heizen, Boost, Eco, …) als Chips
+- Verlaufsgraph mit Temperatur-Achse, Uhrzeiten, Soll-Temperatur als gestrichelte Stufenlinie
+- Wert + Uhrzeit beim Drüberfahren/Antippen; Detailansicht mit 6 Std. / 24 Std. / 7 Tage
+
+**Rollo-Pop-up**
+- Karte „Alle Rollos“ und je eine Karte pro Rollo
+- Schnellwahl (Standard 5 / 50 / 75 / 100 %), Auf / Stopp / Zu, Schieberegler
+
+**Lampen-Pop-up** (Lampen-Symbol in der Licht-Liste antippen)
+- Großer Helligkeitsregler in der aktuellen Lichtfarbe
+- Schnellwahl: Warmweiß, Kaltweiß, Rot, Grün, Blau (rein, 255) und freie Farbauswahl
+- Bei RGBWW-Lampen schaltet Warmweiß/Kaltweiß nur die jeweilige Weiß-LED; Farben werden ohne Weißanteil gesendet
+
+**Editor**
+- Entitäten für Lichter, Schalter und Rollos auswählen (bei Lichtern und Schaltern sind alle schaltbaren Entitäten erlaubt)
+- Reihenfolge per Ziehen (Griff) oder Pfeilen ändern
+- Jede Entität umbenennen (leer = Standardname)
+
+## Installation
+
+1. **Datei kopieren:** `raum-karte.js` nach `/config/www/raum-karte.js` kopieren (z. B. mit dem File editor oder Samba).
+2. **Ressource einbinden:** *Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen*
+   - URL: `/local/raum-karte.js?v=1.9.1`
+   - Ressourcentyp: **JavaScript-Modul**
+3. **Browser-Cache leeren:** Seite mit **Strg+F5** neu laden. In der Companion-App: *Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
+4. **Karte hinzufügen:** Dashboard bearbeiten → *Karte hinzufügen* → „Raum-Karte“ suchen, oder manuell mit dem YAML unten.
+
+> **Tipp für Updates:** Datei ersetzen und die Versionsnummer in der Ressourcen-URL ändern (z. B. `?v=1.9.2`). So lädt der Browser die neue Datei garantiert. In der Browser-Konsole (F12) steht die geladene Version als `RAUM-KARTE v…`.
+
+## YAML-Beispiel (alle Optionen)
+
+```yaml
+type: custom:raum-karte
+name: Wohnzimmer
+icon: mdi:texture-box
+climate: climate.wohnzimmer
+temperature_sensor: sensor.wohnzimmer_temperatur
+lights:
+  - light.deckenlampe
+  - light.led_streifen_tv
+  - light.stehlampe
+  - switch.lichterkette
+switches:
+  - switch.steckdose_1
+  - switch.lautsprecher
+covers:
+  - cover.rollo_links
+  - cover.rollo_rechts
+names:
+  light.led_streifen_tv: LED TV
+  switch.lichterkette: Lichterkette
+cover_presets: [5, 50, 75, 100]
+show_off_mode: false
+popup_width: 540px
+background_type: image
+background_image: /local/bilder/wohnzimmer.jpg
+background_dim: 35
+# alternativ Farbe statt Bild:
+# background_type: color
+# background_color: [40, 70, 120]
+```
+
+## Optionen
+
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `type` | string | – | Immer `custom:raum-karte` |
+| `name` | string | `Raum` | Name des Raums (Kachel und Pop-up) |
+| `icon` | string | `mdi:texture-box` | Icon oben links auf der Kachel |
+| `climate` | entity | – | Thermostat (`climate.*`) für Heizung, Soll-Temperatur und Verlauf |
+| `temperature_sensor` | entity | – | Optionaler Temperatursensor; ersetzt die Ist-Temperatur des Thermostats (auch im Verlauf) |
+| `lights` | Liste | `[]` | Entitäten im Bereich „Licht“; zählen für „x von y an“, Striche und Power-Knopf. Erlaubt: `light`, `switch`, `input_boolean`, `fan`, `automation`, `script`, `group` |
+| `switches` | Liste | `[]` | Entitäten im Bereich „Schalter“ (gleiche Domains wie `lights`) |
+| `covers` | Liste | `[]` | Rollos (`cover.*`); zeigt die Rollo-Kachel und das Rollo-Pop-up |
+| `names` | Map | – | Eigene Anzeigenamen: `entity_id: Name` |
+| `cover_presets` | Liste (Zahlen) | `[5, 50, 75, 100]` | Schnellwahl-Positionen im Rollo-Pop-up (in %) |
+| `show_off_mode` | boolean | `false` | Zeigt den HVAC-Modus „Aus“ als Chip im Thermostat-Pop-up |
+| `popup_width` | string | `540px` | Breite des Pop-ups am Desktop |
+| `background_type` | string | `standard` | Hintergrund der Kachel: `standard`, `color` oder `image` |
+| `background_color` | `[r, g, b]` | – | Hintergrundfarbe bei `background_type: color`; bei hellen Farben wird die Schrift automatisch dunkel |
+| `background_image` | string | – | Bild-URL bei `background_type: image`, z. B. `/local/bilder/raum.jpg` (Bild in `/config/www/bilder/` ablegen) |
+| `background_dim` | Zahl (0–90) | `35` | Abdunkelung des Bildes in %, damit Text lesbar bleibt |
+
+## Vorschau
+
+**Kacheln im Dashboard**
+
+![Kacheln](images/kacheln.png)
+
+**Pop-up mit Heizung, Rollos, Licht und Schaltern**
+
+![Pop-up](images/popup.png)
+
+**Thermostat-Pop-up** (Screenshot einer älteren Version, der Verlauf hat inzwischen Achsen, Uhrzeiten und eine Detailansicht; der Button „Mehr“ ist entfallen)
+
+![Thermostat](images/heizung.png)
+
+**Lampen-Pop-up mit Helligkeit, Schnellwahl und Farbauswahl**
+
+![Lampe](images/lampe.png)
+
+## Changelog
+
+| Version | Änderungen |
+|---|---|
+| 1.9.1 | Kachel lässt sich beliebig schmal/niedrig ziehen (Mindestgröße 1×1), Inhalt passt sich an die Breite an |
+| 1.9.0 | Kachel-Hintergrund wählbar: Standard, Farbe oder Bild (mit Abdunkelung) |
+| 1.8.5 | Blauer Rahmen der Kachel entfernt |
+| 1.8.4 | Rahmen nur noch bei eingeschalteten Lampen |
+| 1.8.3 | Freie Farbauswahl im Lampen-Pop-up wieder ergänzt |
+| 1.8.2 | Reine Farben bei RGBW/RGBWW (Kanäle direkt, Weiß-LEDs aus) |
+| 1.8.1 | Feste Schnellwahl: Warmweiß, Kaltweiß, Rot, Grün, Blau |
+| 1.8.0 | Lampen-Pop-up mit großem Helligkeitsregler und Schnellwahl |
+| 1.7.0 | Entitäten im Editor umbenennbar (`names`) |
+| 1.6.0 | Verlaufsgraph mit Achsen, Uhrzeiten, Soll-Linie, Wert-Anzeige und Detailansicht (6 Std. / 24 Std. / 7 Tage); Button „Mehr“ entfernt |
+| 1.5.0 | Immer nur ein Bereich (Licht/Schalter) gleichzeitig aufgeklappt |
+| 1.4.0 | Eigener Editor: Entitäten per Ziehen oder Pfeilen sortierbar |
+| 1.3.0 | Lichter/Schalter: alle schaltbaren Entitäten wählbar; „Anpassen“-Button und Rollo-Symbol auf der Kachel entfernt |
+| 1.2.0 | „Musik & TV“ entfernt, Licht-Kachel als Zeile |
+| 1.1.0 | Rollos als Kachel neben der Heizung mit eigenem Rollo-Pop-up |
+| 1.0.0 | Erste Version: Kachel, Pop-up mit Heizung, Licht, Schaltern und Rollos, Thermostat-Pop-up |
