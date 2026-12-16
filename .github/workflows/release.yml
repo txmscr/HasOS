@@ -61,7 +61,7 @@ jobs:
               d=$(dirname "$f")
               [ "$d" = "dist" ] || [ "$d" = "scripts" ] && continue
               [ "$(basename "$f" .js)" = "$d" ] || continue
-              v=$(grep -oE "\bVERSION\s*=\s*['\"][^'\"]+" "$f" | head -n1 | sed -E "s/.*['\"]//")
+              v=$(grep -oE "VERSION\s*=\s*['\"][^'\"]+" "$f" | head -n1 | sed -E "s/.*['\"]//")
               echo "- **$d** v${v:-?}"
             done
           } > notes.md

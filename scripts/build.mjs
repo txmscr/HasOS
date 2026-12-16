@@ -26,7 +26,7 @@ if (!ordner.length) {
 }
 
 const versionVon = (src) => {
-  const m = src.match(/\bVERSION\s*=\s*['"]([^'"]+)['"]/);
+  const m = src.match(/VERSION\s*=\s*['"]([^'"]+)['"]/);
   return m ? m[1] : "?";
 };
 
