@@ -31,6 +31,179 @@ HACS trägt die Ressource (`/hacsfiles/HasOS/hasos.js`) selbst ein. Danach kanns
 | energie-fluss-karte | Energie-Kachel (Netz, PV, Stockwerke) mit Pop-up-Übersicht aller Stockwerke, Räume und Geräte, Fluss-Diagramm und Verlaufs-Pop-ups für jeden Wert | 2.6.0 | [energie-fluss-karte/](energie-fluss-karte/) |
 | kamera-karte | Kamera-Kachel mit Live-Hintergrund und Pop-up aller Kameras (frei anpassbare Anordnung), dazu ein unsichtbares Bewegungs-Pop-up | 1.3.0 | [kamera-karte/](kamera-karte/) |
 
+## Einbinden im Dashboard (Basis-Code)
+
+So fügst du eine Karte ein: Dashboard → **Stift** (Bearbeiten) → **+ Karte hinzufügen** → nach dem Kartennamen suchen (z. B. „Raum-Karte“) **oder** ganz unten **Manuell** wählen und den Basis-Code einfügen. Entity-IDs durch deine eigenen ersetzen. Alle weiteren Optionen stehen weiter unten bzw. lassen sich im visuellen Editor einstellen.
+
+### Frei-Raster-Ansicht (Dashboard-Layout)
+
+Die Raster-Ansicht ist keine Karte, sondern ein **Ansichtstyp**. Er lässt sich nicht im Dialog „Ansicht anpassen“ auswählen, sondern wird einmal per YAML gesetzt:
+
+1. Dashboard öffnen → **Stift** (Bearbeiten) → Stift an der Ansicht (oder **+** für eine neue Ansicht).
+2. **⋮ → Im YAML-Editor bearbeiten**.
+3. Ganz oben `type: custom:frei-raster-ansicht` eintragen bzw. den folgenden Code einfügen und **Speichern**.
+4. Karten danach wie gewohnt über **+ Karte hinzufügen** einfügen und im Bearbeitungsmodus frei verschieben.
+
+Code für die Ansicht (im YAML-Editor der Ansicht ohne die Zeilen `views:` und `- `):
+
+```yaml
+type: custom:frei-raster-ansicht
+title: Home
+path: home
+icon: mdi:home
+cards: []
+```
+
+Oder im **Rohkonfigurations-Editor** des ganzen Dashboards (⋮ → Rohkonfigurations-Editor) als neue Ansicht:
+
+```yaml
+views:
+  - type: custom:frei-raster-ansicht
+    title: Home
+    path: home
+    icon: mdi:home
+    cards: []
+```
+
+### Raum-Karte · [Anleitung](raum-karte/)
+
+Raum-Kachel mit Pop-up (Heizung, Rollos, Licht, Schalter).
+
+```yaml
+type: custom:raum-karte
+name: Wohnzimmer
+icon: mdi:sofa
+climate: climate.wohnzimmer
+lights:
+  - light.deckenlampe
+  - light.stehlampe
+switches:
+  - switch.steckdose_tv
+covers:
+  - cover.rollo_wohnzimmer
+```
+
+### Server-Karte · [Anleitung](server-karte/)
+
+Server mit Verbrauch, Pop-up mit Ausschalt-Bestätigung und Graphen.
+
+```yaml
+type: custom:server-karte
+name: Serverraum
+light: light.serverraum
+server:
+  - name: Server 01
+    switch: switch.server_01
+    power: sensor.server_01_leistung
+  - name: Server 02
+    switch: switch.server_02
+    power: sensor.server_02_leistung
+```
+
+### Energie-Fluss-Karte · [Anleitung](energie-fluss-karte/)
+
+Energie-Kachel (Netz, PV, Verbraucher) mit Pop-up und Fluss-Diagramm.
+
+```yaml
+type: custom:energie-fluss-karte
+name: Energie
+icon: mdi:lightning-bolt
+netz:
+  name: Netz
+  entity: sensor.netz_leistung        # + Bezug / − Einspeisung
+zuhause:
+  name: Zuhause
+gruppen:
+  - id: pv
+    name: PV
+    typ: erzeugung
+    position: oben
+    icon: mdi:solar-power-variant
+    entities:
+      - entity: sensor.wechselrichter_leistung
+        name: Wechselrichter
+  - id: haus
+    name: Haus
+    typ: verbrauch
+    position: oben
+    icon: mdi:flash
+    entities:
+      - entity: sensor.kuehlschrank_leistung
+        name: Kühlschrank
+```
+
+### Wetter-Pop-up-Karte · [Anleitung](wetter-popup-karte/)
+
+Große Uhr mit Wetter, Pop-up mit Stunden- und Tagesvorschau.
+
+```yaml
+type: custom:wetter-popup-karte
+entity: weather.forecast_home
+name: Zuhause
+```
+
+### Kamera-Karte · [Anleitung](kamera-karte/)
+
+Kamera-Kachel mit Live-Hintergrund und Pop-up aller Kameras.
+
+```yaml
+type: custom:kamera-karte
+titel: Kameras
+hintergrund_kamera: camera.eingang
+kameras:
+  - entity: camera.eingang
+    name: Eingang
+  - entity: camera.garten
+    name: Garten
+```
+
+```yaml
+# Optional: unsichtbare Karte, die bei Bewegung ein Kamera-Pop-up öffnet
+type: custom:kamera-bewegung-karte
+kamera: camera.eingang
+bewegung:
+  - binary_sensor.eingang_bewegung
+dauer: 20
+```
+
+### Drucker-Karte · [Anleitung](drucker-karte/)
+
+3D-Drucker-Kachel mit Fortschritt, Restzeit und Pop-up (Kamera, Temperaturen).
+
+```yaml
+type: custom:drucker-karte
+name: 3D-Drucker
+icon: mdi:printer-3d
+fortschritt: sensor.drucker_druckfortschritt
+restzeit: sensor.drucker_verbleibende_zeit
+status: sensor.drucker_druckstatus
+titelbild: image.drucker_titelbild
+bloecke:
+  - typ: fortschritt
+    titel: Aktueller Druck
+    breite: 2
+    hoehe: 1
+  - typ: kamera
+    titel: Live-Kamera
+    breite: 2
+    hoehe: 2
+    entity: camera.drucker_kamera
+    modus: live
+```
+
+### Claude-Nutzung-Karte · [Anleitung](claude-nutzung-karte/)
+
+Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose und Reset-Countdown.
+
+```yaml
+type: custom:claude-nutzung-karte
+title: Claude Nutzung
+session_entity: sensor.claude_usage_session_usage
+session_reset_entity: sensor.claude_usage_session_reset_time
+week_entity: sensor.claude_usage_week_usage
+week_reset_entity: sensor.claude_usage_weekly_reset_time
+```
+
 ## Vorschau
 
 | Raum-Karte | Energie-Fluss-Karte | Server-Karte |

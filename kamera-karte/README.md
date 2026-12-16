@@ -11,6 +11,30 @@ Die Datei `kamera-karte.js` enthält **zwei Karten**:
 
 **Aktuelle Version:** 1.3.0
 
+## Schnellstart
+
+Über HACS installiert (oder manuell, siehe unten)? Dann Dashboard → **Stift** → **+ Karte hinzufügen** → „Kamera-Karte“ suchen **oder** **Manuell** wählen und diesen Basis-Code einfügen. Entity-IDs durch deine eigenen ersetzen. Alle weiteren Optionen stehen weiter unten bzw. lassen sich im visuellen Editor einstellen.
+
+```yaml
+type: custom:kamera-karte
+titel: Kameras
+hintergrund_kamera: camera.eingang
+kameras:
+  - entity: camera.eingang
+    name: Eingang
+  - entity: camera.garten
+    name: Garten
+```
+
+```yaml
+# Optional: unsichtbare Karte, die bei Bewegung ein Kamera-Pop-up öffnet
+type: custom:kamera-bewegung-karte
+kamera: camera.eingang
+bewegung:
+  - binary_sensor.eingang_bewegung
+dauer: 20
+```
+
 ## Funktionen
 
 ### kamera-karte

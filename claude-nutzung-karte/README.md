@@ -4,6 +4,19 @@ Eigene Home-Assistant-Karte (`custom:claude-nutzung-karte`), die die Nutzung dei
 
 **Aktuelle Version:** 1.3.0
 
+## Schnellstart
+
+Über HACS installiert (oder manuell, siehe unten)? Dann Dashboard → **Stift** → **+ Karte hinzufügen** → „Claude-Nutzung-Karte“ suchen **oder** **Manuell** wählen und diesen Basis-Code einfügen. Entity-IDs durch deine eigenen ersetzen. Alle weiteren Optionen stehen weiter unten bzw. lassen sich im visuellen Editor einstellen.
+
+```yaml
+type: custom:claude-nutzung-karte
+title: Claude Nutzung
+session_entity: sensor.claude_usage_session_usage
+session_reset_entity: sensor.claude_usage_session_reset_time
+week_entity: sensor.claude_usage_week_usage
+week_reset_entity: sensor.claude_usage_weekly_reset_time
+```
+
 ## Funktionen
 
 - Kachel mit Titel, Claude-Funken-Symbol und einem Balken pro Limit

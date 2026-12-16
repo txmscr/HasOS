@@ -6,6 +6,38 @@ Eine eigene Home-Assistant-Karte für den Stromfluss im Haus. Auf dem Dashboard 
 
 Der Stil passt zu den anderen HasOS-Karten (z. B. `raum-karte`, `server-karte`): runde Kachel mit Farbverlauf und dunkle Pop-ups mit unscharfem Hintergrund. Alles ist im visuellen Karten-Editor einstellbar.
 
+## Schnellstart
+
+Über HACS installiert (oder manuell, siehe unten)? Dann Dashboard → **Stift** → **+ Karte hinzufügen** → „Energie-Fluss-Karte“ suchen **oder** **Manuell** wählen und diesen Basis-Code einfügen. Entity-IDs durch deine eigenen ersetzen. Alle weiteren Optionen stehen weiter unten bzw. lassen sich im visuellen Editor einstellen.
+
+```yaml
+type: custom:energie-fluss-karte
+name: Energie
+icon: mdi:lightning-bolt
+netz:
+  name: Netz
+  entity: sensor.netz_leistung        # + Bezug / − Einspeisung
+zuhause:
+  name: Zuhause
+gruppen:
+  - id: pv
+    name: PV
+    typ: erzeugung
+    position: oben
+    icon: mdi:solar-power-variant
+    entities:
+      - entity: sensor.wechselrichter_leistung
+        name: Wechselrichter
+  - id: haus
+    name: Haus
+    typ: verbrauch
+    position: oben
+    icon: mdi:flash
+    entities:
+      - entity: sensor.kuehlschrank_leistung
+        name: Kühlschrank
+```
+
 ## Funktionen
 
 - **Dashboard-Kachel**

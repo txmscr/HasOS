@@ -4,6 +4,16 @@
 
 Eine Wetterkarte für Home Assistant mit großer Uhr, aktueller Temperatur und animiertem Wettersymbol. Ein Klick öffnet ein Pop-up mit Stundenverlauf, Regen, den nächsten Tagen und Detailwerten. Fast jeder Wert ist anklickbar und öffnet einen Verlaufsgraphen oder eine Detailansicht.
 
+## Schnellstart
+
+Über HACS installiert (oder manuell, siehe unten)? Dann Dashboard → **Stift** → **+ Karte hinzufügen** → „Wetter-Pop-up-Karte“ suchen **oder** **Manuell** wählen und diesen Basis-Code einfügen. Entity-IDs durch deine eigenen ersetzen. Alle weiteren Optionen stehen weiter unten bzw. lassen sich im visuellen Editor einstellen.
+
+```yaml
+type: custom:wetter-popup-karte
+entity: weather.forecast_home
+name: Zuhause
+```
+
 ## Funktionen
 
 **Kachel**
