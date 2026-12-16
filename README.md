@@ -8,6 +8,7 @@ Eigene Karten, Ansichten und ESPHome-Projekte für Home Assistant. Jedes Projekt
 | claude-nutzung-karte | Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown, Farbverlauf und Verlaufs-Pop-ups | 1.3.0 | [claude-nutzung-karte/](claude-nutzung-karte/) |
 | frei-raster-ansicht | Ansichtstyp mit freiem Raster: Karten frei verschieben und skalieren, feste Größen, mittig ausgerichtet, Handy-Layout | 3.5.0 | [frei-raster-ansicht/](frei-raster-ansicht/) |
 | wetter-popup-karte | Große Uhr mit aktuellem Wetter, Pop-up mit Stundenverlauf, Regen, nächsten Tagen, Details und Verlaufsgraphen | 1.1.0 | [wetter-popup-karte/](wetter-popup-karte/) |
+| raum-karte | Raum-Kachel mit Status und Alle-Lichter-Knopf, Pop-up mit Heizung (Thermostat + Verlauf), Rollos, Licht (inkl. Lampen-Pop-up) und Schaltern | 1.9.1 | [raum-karte/](raum-karte/) |
 
 ## Allgemeine Installation von Karten
 

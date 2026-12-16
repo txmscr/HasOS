@@ -1,0 +1,1836 @@
+/*
+ * Raum-Karte für Home Assistant – v1.9.1
+ * Kachel mit Status + Pop-up (Heizung, Licht, Schalter, Rollos) + Thermostat-Pop-up
+ * Einbinden: /config/www/raum-karte.js  ->  Ressource: /local/raum-karte.js?v=16 (JavaScript-Modul)
+ */
+
+const RK_VERSION = "1.9.1";
+
+/* ---------------- Hilfsfunktionen ---------------- */
+const esc = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const num = (v) => {
+  const n = parseFloat(v);
+  return isNaN(n) ? null : n;
+};
+const fmt = (v, d = 1) =>
+  v == null ? "–" : v.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtShort = (v) => (v == null ? "–" : Number.isInteger(v) ? String(v) : fmt(v, 1));
+const ago = (iso) => {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return "jetzt";
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 48) return `${h} Std.`;
+  return `${Math.floor(h / 24)} Tg.`;
+};
+const UNAVAIL = ["unavailable", "unknown"];
+const fname = (st, id) => st?.attributes?.friendly_name || id;
+const asList = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+
+const START = 135;
+const SWEEP = 270;
+const polar = (cx, cy, r, deg) => {
+  const a = (deg * Math.PI) / 180;
+  return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+};
+const arc = (cx, cy, r, a0, a1) => {
+  if (a1 - a0 < 0.5) a1 = a0 + 0.5;
+  const [x0, y0] = polar(cx, cy, r, a0);
+  const [x1, y1] = polar(cx, cy, r, a1);
+  return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+};
+const frac = (v, min, max) => Math.min(1, Math.max(0, (v - min) / (max - min || 1)));
+
+function climateInfo(hass, cfg) {
+  const st = hass.states[cfg.climate];
+  if (!st) return null;
+  const a = st.attributes;
+  let current = num(a.current_temperature);
+  if (cfg.temperature_sensor) {
+    const s = num(hass.states[cfg.temperature_sensor]?.state);
+    if (s != null) current = s;
+  }
+  return {
+    st,
+    a,
+    target: num(a.temperature),
+    current,
+    min: num(a.min_temp) ?? 7,
+    max: num(a.max_temp) ?? 30,
+    step: num(a.target_temp_step) ?? 0.5,
+    action: a.hvac_action,
+    mode: st.state,
+  };
+}
+
+function coverPos(hass, ids) {
+  const vals = ids
+    .map((id) => hass.states[id])
+    .filter((s) => s && !UNAVAIL.includes(s.state))
+    .map((s) => {
+      const p = num(s.attributes.current_position);
+      if (p != null) return p;
+      return s.state === "open" || s.state === "opening" ? 100 : 0;
+    });
+  if (!vals.length) return null;
+  return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+}
+
+const ACTIONS = {
+  heating: { label: "Heizt", icon: "mdi:fire" },
+  cooling: { label: "Kühlt", icon: "mdi:snowflake" },
+  idle: { label: "Hält", icon: "mdi:pause-circle-outline" },
+  off: { label: "Aus", icon: "mdi:power" },
+  drying: { label: "Trocknet", icon: "mdi:water-percent" },
+  fan: { label: "Lüftet", icon: "mdi:fan" },
+};
+const HVAC = {
+  auto: { label: "Zeitplan", icon: "mdi:calendar-clock" },
+  heat: { label: "Heizen", icon: "mdi:fire" },
+  cool: { label: "Kühlen", icon: "mdi:snowflake" },
+  heat_cool: { label: "Auto", icon: "mdi:sun-snowflake-variant" },
+  off: { label: "Aus", icon: "mdi:power" },
+  dry: { label: "Trocknen", icon: "mdi:water-percent" },
+  fan_only: { label: "Lüften", icon: "mdi:fan" },
+};
+const PRESET = {
+  boost: { label: "Boost", icon: "mdi:rocket-launch-outline" },
+  eco: { label: "Eco", icon: "mdi:leaf" },
+  comfort: { label: "Komfort", icon: "mdi:sofa-outline" },
+  away: { label: "Abwesend", icon: "mdi:home-export-outline" },
+  home: { label: "Zuhause", icon: "mdi:home" },
+  sleep: { label: "Schlafen", icon: "mdi:sleep" },
+  none: { label: "Keins", icon: "mdi:tune-variant" },
+};
+const presetInfo = (p) =>
+  PRESET[String(p).toLowerCase()] || { label: String(p).charAt(0).toUpperCase() + String(p).slice(1), icon: "mdi:tune-variant" };
+
+const TOGGLE_DOMAINS = ["light", "switch", "input_boolean", "fan", "automation", "script", "group"];
+
+const DOMAIN_ICON = {
+  switch: "mdi:power-socket-de",
+  input_boolean: "mdi:toggle-switch-outline",
+  light: "mdi:lightbulb-outline",
+  fan: "mdi:fan",
+  automation: "mdi:robot-outline",
+  script: "mdi:script-text-outline",
+};
+
+/* ---------------- Styles: Kachel ---------------- */
+const TILE_CSS = `
+:host{display:block;height:100%;min-width:0;container-type:inline-size;container-name:rk}
+ha-card{height:100%;min-height:110px;min-width:0;overflow:hidden;box-sizing:border-box;padding:16px 18px 16px;border-radius:26px;
+  background:var(--raum-tile-bg,linear-gradient(165deg,#4b4b4e 0%,#3d3d40 100%));
+  border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;justify-content:space-between;
+  cursor:pointer;color:#f4f4f4;transition:border-color .3s,box-shadow .3s;user-select:none;-webkit-tap-highlight-color:transparent}
+ha-card.active{border-color:rgba(120,160,255,.6);box-shadow:0 0 0 1px rgba(120,160,255,.12),0 0 18px rgba(120,160,255,.08)}
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+.ico{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;--mdc-icon-size:22px;color:#ddd;transition:.3s}
+.ico.on{background:#f2cd55;color:#2b2b2b}
+.meta{display:flex;gap:10px;align-items:center;font-size:13px;font-weight:600;color:#bdbdbd;--mdc-icon-size:15px;letter-spacing:.3px}
+.meta span{display:flex;align-items:center;gap:4px}
+.bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;min-width:0}
+.bottom>div:first-child{min-width:0;flex:1}
+.name{font-size:16px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:12.5px;color:#9a9a9a;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub.on{color:#4fae92}
+.dashes{display:flex;gap:4px;margin-top:9px;flex-wrap:wrap;max-width:220px}
+.dashes i{width:15px;height:5px;border-radius:3px;background:#6c6c70}
+.dashes i.on{background:#4fae92}
+.btns{display:flex;gap:8px;flex:none}
+.top{gap:8px;min-width:0}
+.meta{min-width:0;overflow:hidden;white-space:nowrap}
+.rb{width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,.13);color:#e6e6e6;display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px;padding:0;cursor:pointer;transition:.25s}
+.rb.power.on{background:#f2f2f2;color:#222}
+ha-card.imgbg .name,ha-card.imgbg .sub,ha-card.imgbg .meta{text-shadow:0 1px 4px rgba(0,0,0,.6)}
+ha-card.imgbg .rb:not(.on){background:rgba(0,0,0,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+ha-card.imgbg .ico:not(.on){background:rgba(0,0,0,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+ha-card.lightbg{color:#1d1d1f}
+ha-card.lightbg .meta,ha-card.lightbg .sub{color:rgba(0,0,0,.6)}
+ha-card.lightbg .sub.on{color:#1f7a5f}
+ha-card.lightbg .ico:not(.on),ha-card.lightbg .rb:not(.on){background:rgba(0,0,0,.1);color:#222}
+ha-card.lightbg .dashes i{background:rgba(0,0,0,.2)}
+ha-card.lightbg .dashes i.on{background:#1f9a74}
+.rb.power:active{transform:scale(.92)}
+/* schmale Kacheln */
+@container rk (max-width:260px){
+  ha-card{padding:13px 14px}
+  .ico,.rb{width:36px;height:36px;--mdc-icon-size:19px}
+  .name{font-size:15px}
+  .sub{font-size:12px}
+  .meta{font-size:12px;gap:7px;--mdc-icon-size:13px}
+  .dashes i{width:11px;height:4px}
+  .dashes{gap:3px}
+}
+@container rk (max-width:190px){
+  ha-card{padding:11px 12px;border-radius:20px}
+  .ico,.rb{width:32px;height:32px;--mdc-icon-size:17px}
+  .name{font-size:14px}
+  .sub{font-size:11px}
+  .meta span:first-child:not(:only-child){display:none}
+  .dashes i{width:8px}
+}
+@container rk (max-width:130px){
+  .meta,.dashes{display:none}
+  ha-card{position:relative}
+  .btns{position:absolute;top:11px;right:12px}
+}
+`;
+
+/* ---------------- Styles: Pop-up ---------------- */
+const POPUP_CSS = `
+:host{position:fixed;inset:0;z-index:6;color:#f2f2f2;font-family:var(--ha-font-family-body,var(--paper-font-body1_-_font-family,Roboto,sans-serif));-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:fade .2s ease-out}
+.dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(var(--rk-w,540px),calc(100vw - 20px));max-height:calc(100vh - 32px);
+  overflow:auto;padding:20px 22px 22px;background:#1d1d1f;border:1px solid rgba(255,255,255,.08);border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.6);
+  animation:pop .22s ease-out;scrollbar-width:thin;scrollbar-color:#444 transparent}
+.dlg>*+*{margin-top:10px}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-47%) scale(.97)}}
+@keyframes fade{from{opacity:0}}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.title{font-size:20px;font-weight:700}
+.subtitle{font-size:12.5px;color:#9a9a9a;margin-top:2px}
+.x{width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px}
+
+/* Heizung (klein) */
+.thermo{position:relative;overflow:hidden;display:flex;align-items:center;gap:24px;padding:18px 20px;border-radius:24px;background:#2a2a2d;border:1px solid rgba(255,255,255,.08);cursor:pointer}
+.thermo::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 90px 50%,rgba(120,140,200,.20),transparent 150px)}
+.thermo.heat::before{background:radial-gradient(circle at 90px 50%,rgba(225,85,35,.55),transparent 160px)}
+.ring{position:relative;width:140px;height:140px;flex:none}
+.ring svg{width:100%;height:100%;overflow:visible}
+.trk{fill:none;stroke:rgba(255,255,255,.12);stroke-width:9;stroke-linecap:round}
+.val{fill:none;stroke-width:9;stroke-linecap:round}
+.cen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.big{font-size:31px;font-weight:700;letter-spacing:-.5px}
+.soll{font-size:12px;color:#b5b5b5;margin-top:1px}
+.act{position:relative;display:flex;gap:12px;align-items:flex-start;--mdc-icon-size:20px;color:#bbb}
+.act .t{font-size:15px;font-weight:700;color:#f2f2f2}
+.act .s{font-size:12px;color:#9a9a9a;margin-top:2px}
+
+/* Kacheln */
+.tile{position:relative;overflow:hidden;padding:14px 16px;border-radius:22px;background:#2a2a2d;border:1px solid rgba(255,255,255,.08);cursor:pointer;transition:border-color .3s}
+.tile.lit{border-color:rgba(232,84,30,.65);background:radial-gradient(circle at 40px 50%,rgba(225,80,30,.42),transparent 220px),#2a2a2d}
+.trow{display:flex;justify-content:space-between;align-items:flex-start}
+.brow{display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px}
+.hrow{display:flex;align-items:center;gap:16px}
+.hrow .grow{flex:1;min-width:0}
+.ic{width:40px;height:40px;flex:none;border-radius:50%;background:rgba(255,255,255,.11);display:flex;align-items:center;justify-content:center;--mdc-icon-size:21px;color:#ddd;transition:.3s}
+.ic.orange{background:#e8541e;color:#fff}
+.ic.yellow{background:#f2cd55;color:#2e2e2e}
+.ic.sm{width:34px;height:34px;--mdc-icon-size:18px}
+.ic.glow{background:var(--c);color:#1b1b1b;box-shadow:0 0 14px var(--c)}
+.pw{width:40px;height:40px;flex:none;border-radius:50%;border:none;background:rgba(255,255,255,.11);display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px;transition:.25s}
+.pw.on{background:#f2f2f2;color:#222}
+.pw:active{transform:scale(.92)}
+.tn{font-size:15px;font-weight:700}
+.ts{font-size:12px;color:#a5a5a5;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chev{color:#aaa;--mdc-icon-size:20px;transition:transform .25s;flex:none}
+.chev.open{transform:rotate(180deg)}
+.chevb{border:none;background:none;padding:4px;display:flex}
+
+/* Heizung + Rollos nebeneinander */
+.toprow{display:grid;grid-template-columns:1fr 150px;gap:10px}
+.toprow.solo{grid-template-columns:1fr}
+.rtile{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:16px;
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.05) 0 3px,transparent 3px 10px),#2a2a2d}
+.rtile .rtop{display:flex;justify-content:space-between;align-items:flex-start}
+.rtile .rpct{font-size:22px;font-weight:700;letter-spacing:-.3px}
+.rtile .rpct small{font-size:13px;color:#a5a5a5;font-weight:600;margin-left:1px}
+.rbar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.rbar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#9fb0d8,#c9d3ee)}
+
+/* Fenster-Grafik */
+.win{position:relative;flex:none;width:46px;height:56px;border-radius:10px;overflow:hidden;
+  background:linear-gradient(160deg,#5f7fa8 0%,#8fb1d6 55%,#d8c69a 100%);border:2px solid rgba(255,255,255,.22)}
+.win::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,255,255,.22);transform:translateX(-50%)}
+.win .sl{position:absolute;left:0;right:0;top:0;z-index:1;transition:height .5s ease;
+  background:repeating-linear-gradient(180deg,#5a5a5f 0 4px,#46464a 4px 6px);box-shadow:0 2px 4px rgba(0,0,0,.4)}
+
+/* Rollo-Pop-up */
+.ccard{padding:14px 16px 16px;border-radius:22px;background:#2a2a2d;border:1px solid rgba(255,255,255,.08)}
+.ccard+.ccard{margin-top:10px}
+.ccard.all{background:radial-gradient(circle at 12% 0%,rgba(160,180,225,.16),transparent 60%),#2a2a2d}
+.chd{display:flex;align-items:center;gap:14px}
+.chd .pct{font-size:24px;font-weight:700;letter-spacing:-.4px}
+.chd .pct small{font-size:13px;color:#a5a5a5;font-weight:600}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-top:12px;border-radius:16px;background:#232325}
+.seg button{border:none;background:transparent;padding:9px 0;border-radius:12px;font-size:13px;font-weight:700;transition:.2s}
+.seg button.on{background:#f1ede4;color:#222}
+.cbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.cbtns button{height:42px;border:none;border-radius:14px;background:#343437;display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px;transition:.15s}
+.cbtns button:active{transform:scale(.96);background:#3e3e42}
+.cbig{width:100%;height:40px !important;border-radius:14px !important;margin-top:8px !important;--f1:#8fa2cf;--f2:#c3cdea;--tr:#232325}
+.cbig::-webkit-slider-thumb{width:5px !important;height:22px !important;border-radius:3px !important;background:#fff !important;box-shadow:0 0 6px rgba(0,0,0,.4)}
+.cbig::-moz-range-thumb{width:5px !important;height:22px !important;border-radius:3px !important;background:#fff !important}
+
+/* Listen */
+.list{display:grid;gap:8px}
+.item{padding:10px 14px;border-radius:16px;background:#262628}
+.irow{display:flex;align-items:center;gap:13px}
+.itxt{flex:1;min-width:0}
+.in{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.is{font-size:11.5px;color:#9a9a9a;margin-top:1px}
+.tg{position:relative;width:46px;height:27px;flex:none;border:none;border-radius:14px;background:#4a4a4e;padding:0;transition:background .25s}
+.tg span{position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:transform .25s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.tg.on{background:#5b8def}
+.tg.on span{transform:translateX(19px)}
+.tg:disabled{opacity:.45;cursor:default}
+.mini{display:flex;gap:6px}
+.mini button{width:32px;height:32px;border:none;border-radius:50%;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;--mdc-icon-size:18px}
+
+/* Slider */
+input[type=range]{-webkit-appearance:none;appearance:none;height:8px;border-radius:4px;margin:0;outline:none;cursor:pointer;
+  background:linear-gradient(90deg,var(--f1),var(--f2)) 0/var(--p) 100% no-repeat,var(--tr)}
+.bri{width:100%;margin-top:10px !important;--f1:#f6dca6;--f2:#f3c77b;--tr:#3a3a3d}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:14px;border-radius:2px;background:rgba(255,255,255,.0)}
+input[type=range]::-moz-range-thumb{width:4px;height:14px;border:none;border-radius:2px;background:rgba(255,255,255,0)}
+
+.wide{width:100%;height:48px;border-radius:24px;border:1px solid rgba(255,255,255,.16);background:transparent;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;--mdc-icon-size:17px}
+.warn{padding:14px;border-radius:16px;background:#3a2626;color:#f3b4b4;font-size:13px}
+
+/* Lampen-Pop-up */
+.ic.tap{cursor:pointer;transition:transform .15s}
+.ic.tap:hover{transform:scale(1.08)}
+.lp{display:flex;flex-direction:column;align-items:center;padding:4px 0 4px}
+.lpct{font-size:40px;font-weight:700;letter-spacing:-1px;margin-bottom:14px;min-height:48px}
+.lpct small{font-size:18px;color:#a5a5a5;font-weight:600}
+.vs{position:relative;width:118px;height:min(300px,42vh);border-radius:34px;background:#2f2f33;overflow:hidden;cursor:pointer;touch-action:none;
+  border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 2px 10px rgba(0,0,0,.35)}
+.vs.dis{opacity:.4;cursor:default}
+.vf{position:absolute;left:0;right:0;bottom:0;background:var(--c);transition:height .12s ease-out;
+  box-shadow:0 0 30px var(--c);background-image:linear-gradient(180deg,rgba(255,255,255,.18),rgba(0,0,0,.08))}
+.vf i{position:absolute;top:12px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:rgba(255,255,255,.85)}
+.bigpw{width:140px;height:140px;border-radius:50%;border:1px solid rgba(255,255,255,.08);background:#2f2f33;display:flex;align-items:center;justify-content:center;--mdc-icon-size:48px}
+.bigpw.on{background:var(--c);color:#1b1b1b;box-shadow:0 0 40px var(--c)}
+.lctl{display:flex;gap:10px;margin:18px 0 6px;padding:6px;border-radius:26px;background:#2a2a2d}
+.sw{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 16px;margin-top:14px;width:100%;padding:14px 10px;border-radius:22px;background:#2a2a2d}
+.swb{display:flex;flex-direction:column;align-items:center;gap:6px;border:none;background:none;padding:0;cursor:pointer;width:52px}
+.swb span{position:relative;width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.12),0 4px 12px rgba(0,0,0,.4);transition:transform .15s;overflow:hidden}
+.swb:hover span{transform:scale(1.08)}
+.swb:active span{transform:scale(.94)}
+.swb em{font-style:normal;font-size:11px;color:#b5b5b5;white-space:nowrap}
+.wheel{background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+.wheel input{position:absolute;inset:-8px;width:60px;height:60px;opacity:0;cursor:pointer;border:none;padding:0}
+
+/* Ebene 2: Thermostat */
+.l2{position:absolute;inset:0;display:none}
+.l2.open{display:block}
+.l2 .backdrop{background:rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.tdlg{width:min(520px,calc(100vw - 20px))}
+.dialrow{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;justify-items:center;margin:6px 0 4px}
+.dial{position:relative;width:min(290px,62vw);aspect-ratio:1;touch-action:none}
+.dial svg{width:100%;height:100%;overflow:visible;cursor:grab}
+.dial .cen .big{font-size:54px;letter-spacing:-1.5px}
+.dial .cen .soll{font-size:13px}
+.tick{stroke:rgba(255,255,255,.22);stroke-width:1.4}
+.tick.l{stroke:rgba(255,255,255,.4)}
+.knob{fill:#fff;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+.pm{width:48px;height:48px;border-radius:50%;border:none;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;--mdc-icon-size:22px}
+.pm:active{transform:scale(.92)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;padding:8px;border-radius:24px;background:#2a2a2d}
+.chip{border:none;background:transparent;padding:6px 12px;border-radius:15px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;--mdc-icon-size:15px;transition:.2s}
+.chip.on{background:#f1ede4;color:#222}
+.card{padding:12px 16px;border-radius:16px;background:#2a2a2d;border:1px solid rgba(255,255,255,.06)}
+.roomnow{display:flex;align-items:center;gap:14px;--mdc-icon-size:18px;color:#aaa}
+.roomnow .v{font-size:15px;font-weight:700;color:#f2f2f2}
+.roomnow .l{font-size:11.5px;color:#9a9a9a}
+.chart{cursor:pointer;padding-bottom:10px}
+.chart.big{cursor:default}
+.chart .ch{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#a5a5a5;margin-bottom:10px;min-height:22px}
+.chart .chr{display:flex;align-items:center;gap:8px;color:#cfcfcf;font-weight:600}
+.chart .cb{border:none;background:rgba(255,255,255,.08);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:15px}
+.plotw{display:flex;gap:8px}
+.ylw{position:relative;width:26px;flex:none}
+.yl{position:absolute;right:0;transform:translateY(-50%);font-size:10.5px;color:#8a8a8a;white-space:nowrap}
+.plot{position:relative;flex:1;touch-action:pan-y}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.cur{display:none;position:absolute;top:0;bottom:0;pointer-events:none}
+.cur .vl{position:absolute;top:0;bottom:0;left:0;width:1px;background:rgba(255,255,255,.35)}
+.cur .dt{position:absolute;left:0;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#f0a55a;box-shadow:0 0 0 3px rgba(240,165,90,.25)}
+.cur .tip{position:absolute;top:-4px;left:8px;padding:6px 9px;border-radius:10px;background:#f1ede4;color:#222;font-size:11.5px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.cur .tip.left{left:auto;right:8px}
+.cur .tip b{font-size:13px}
+.cur .tip span{color:#666;margin-left:4px}
+.cur .tip div{color:#555;margin-top:1px}
+.xlw{position:relative;height:16px;margin:6px 0 0 34px}
+.xlb{position:absolute;transform:translateX(-50%);font-size:10.5px;color:#8a8a8a;white-space:nowrap}
+.xlb.end{right:0;transform:none}
+.leg{display:flex;gap:14px;align-items:center;font-size:11px;color:#8f8f8f;margin:8px 0 0 34px}
+.leg span{display:flex;align-items:center;gap:6px}
+.leg i{display:inline-block;width:14px;height:0;border-top:2px solid #f0a55a}
+.leg i.ls{border-top:1.5px dashed rgba(255,255,255,.6)}
+.leg .more{margin-left:auto;color:#a5a5a5}
+.rng{margin-top:12px}
+.nodata{display:flex;align-items:center;justify-content:center;font-size:12px;color:#777}
+@media (max-width:480px){.dlg{padding:16px 14px 16px}.thermo{gap:12px;padding:14px}.ring{width:116px;height:116px}.big{font-size:26px}
+  .toprow{grid-template-columns:1fr 118px}.act .s{display:none}.rtile{padding:14px}}
+`;
+
+/* =====================================================================
+ *  Kachel
+ * ===================================================================== */
+class RaumKarte extends HTMLElement {
+  static getConfigElement() {
+    return document.createElement("raum-karte-editor");
+  }
+
+  static getStubConfig() {
+    return { name: "Wohnzimmer", icon: "mdi:texture-box", lights: [], switches: [], covers: [] };
+  }
+
+  setConfig(config) {
+    this._config = {
+      name: "Raum",
+      icon: "mdi:texture-box",
+      ...config,
+      lights: asList(config.lights),
+      switches: asList(config.switches),
+      covers: asList(config.covers),
+    };
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: "open" });
+      this.shadowRoot.addEventListener("click", (e) => this._onClick(e));
+    }
+    this._sig = null;
+    if (this._popup) this._popup.config = this._config;
+    this._render();
+  }
+
+  set hass(h) {
+    this._hass = h;
+    const sig = this._signature();
+    if (sig !== this._sig) {
+      this._sig = sig;
+      this._render();
+    }
+    if (this._popup) this._popup.hass = h;
+  }
+
+  getCardSize() {
+    return 4;
+  }
+  getGridOptions() {
+    return { columns: 6, rows: 4, min_rows: 1, min_columns: 1 };
+  }
+
+  _ids() {
+    const c = this._config;
+    return [...c.lights, ...c.switches, ...c.covers, c.climate, c.temperature_sensor].filter(Boolean);
+  }
+  _signature() {
+    if (!this._hass || !this._config) return "";
+    return this._ids()
+      .map((id) => {
+        const s = this._hass.states[id];
+        return s ? s.state + s.last_updated : "-";
+      })
+      .join("|");
+  }
+
+  _render() {
+    if (!this.shadowRoot || !this._config) return;
+    const c = this._config;
+    const h = this._hass;
+    if (!h) {
+      this.shadowRoot.innerHTML = `<style>${TILE_CSS}</style><ha-card></ha-card>`;
+      return;
+    }
+    const lights = c.lights.map((id) => h.states[id]);
+    const lOn = lights.filter((s) => s?.state === "on").length;
+    const sOn = c.switches.filter((id) => h.states[id]?.state === "on").length;
+    const ci = c.climate ? climateInfo(h, c) : null;
+    const pos = c.covers.length ? coverPos(h, c.covers) : null;
+    const any = lOn + sOn > 0;
+
+    let sub;
+    if (!any) sub = "Alles aus";
+    else {
+      const parts = [];
+      if (c.lights.length) parts.push(`${lOn} von ${c.lights.length} an`);
+      if (sOn) parts.push(`${sOn} Schalter`);
+      sub = parts.join(" · ");
+    }
+
+    const meta = [];
+    if (pos != null) meta.push(`<span><ha-icon icon="mdi:window-shutter"></ha-icon>${pos} %</span>`);
+    if (ci && ci.target != null) meta.push(`<span>${fmtShort(ci.target)}°</span>`);
+
+    this.shadowRoot.innerHTML = `
+      <style>${TILE_CSS}</style>
+      <ha-card class="${this._bgClass()}" style="${this._bgStyle()}">
+        <div class="top">
+          <div class="ico ${lOn ? "on" : ""}"><ha-icon icon="${esc(c.icon)}"></ha-icon></div>
+          <div class="meta">${meta.join("")}</div>
+        </div>
+        <div class="bottom">
+          <div>
+            <div class="name">${esc(c.name)}</div>
+            <div class="sub ${any ? "on" : ""}">${esc(sub)}</div>
+            ${
+              c.lights.length
+                ? `<div class="dashes">${lights.map((s) => `<i class="${s?.state === "on" ? "on" : ""}"></i>`).join("")}</div>`
+                : ""
+            }
+          </div>
+          <div class="btns">
+            ${
+              c.lights.length
+                ? `<button class="rb power ${lOn ? "on" : ""}" data-act="power" title="Alle Lichter an/aus"><ha-icon icon="mdi:power"></ha-icon></button>`
+                : ""
+            }
+          </div>
+        </div>
+      </ha-card>`;
+  }
+
+  _bgStyle() {
+    const c = this._config;
+    const dim = Math.min(90, Math.max(0, Number(c.background_dim ?? 35))) / 100;
+    if (c.background_type === "color" && Array.isArray(c.background_color)) {
+      const [R, G, B] = c.background_color;
+      return `background:linear-gradient(165deg,rgba(255,255,255,.07),rgba(0,0,0,.14)),rgb(${R},${G},${B})`;
+    }
+    if (c.background_type === "image" && c.background_image) {
+      const url = encodeURI(String(c.background_image).trim()).replace(/['"()\\]/g, (m) => "%" + m.charCodeAt(0).toString(16));
+      return `background:linear-gradient(180deg,rgba(0,0,0,${(dim * 0.55).toFixed(2)}) 0%,rgba(0,0,0,${dim.toFixed(2)}) 55%,rgba(0,0,0,${Math.min(0.92, dim + 0.25).toFixed(2)}) 100%),url('${url}') center/cover no-repeat`;
+    }
+    return "";
+  }
+
+  _bgClass() {
+    const c = this._config;
+    if (c.background_type === "color" && Array.isArray(c.background_color)) {
+      const [R, G, B] = c.background_color.map((v) => v / 255);
+      const lum = 0.2126 * R + 0.7152 * G + 0.0722 * B;
+      if (lum > 0.62) return "lightbg";
+    }
+    if (c.background_type === "image" && c.background_image) return "imgbg";
+    return "";
+  }
+
+  _onClick(e) {
+    if (e.target.closest('[data-act="power"]')) {
+      e.stopPropagation();
+      this._toggleLights();
+      return;
+    }
+    this._open();
+  }
+
+  _toggleLights() {
+    const h = this._hass;
+    const ids = this._config.lights.filter((id) => h.states[id] && !UNAVAIL.includes(h.states[id].state));
+    if (!ids.length) return;
+    const anyOn = ids.some((id) => h.states[id].state === "on");
+    h.callService("homeassistant", anyOn ? "turn_off" : "turn_on", {}, { entity_id: ids });
+  }
+
+  _open() {
+    if (this._popup) return;
+    const p = document.createElement("raum-karte-popup");
+    p.card = this;
+    p.config = this._config;
+    p.hass = this._hass;
+    document.body.appendChild(p);
+    this._popup = p;
+  }
+
+  _popupClosed() {
+    this._popup = null;
+  }
+
+  moreInfo(entityId) {
+    const ev = new Event("hass-more-info", { bubbles: true, composed: true });
+    ev.detail = { entityId };
+    this.dispatchEvent(ev);
+  }
+
+  disconnectedCallback() {
+    if (this._popup) this._popup.close();
+  }
+}
+
+/* =====================================================================
+ *  Pop-up
+ * ===================================================================== */
+class RaumKartePopup extends HTMLElement {
+  constructor() {
+    super();
+    this._exp = { lights: false, switches: false };
+    this._l2mode = null;
+    this._dragging = false;
+    this._history = null;
+    this.attachShadow({ mode: "open" });
+  }
+
+  set hass(h) {
+    this._hass = h;
+    if (!this._dlg) return;
+    const sig = this._signature();
+    if (sig !== this._sig) {
+      this._sig = sig;
+      this._render();
+    }
+  }
+  get hass() {
+    return this._hass;
+  }
+
+  _signature() {
+    const c = this.config;
+    const ids = [...c.lights, ...c.switches, ...c.covers, c.climate, c.temperature_sensor].filter(Boolean);
+    return ids
+      .map((id) => {
+        const s = this._hass.states[id];
+        return s ? s.state + s.last_updated : "-";
+      })
+      .join("|");
+  }
+
+  _nm(id, st) {
+    const n = this.config.names && this.config.names[id];
+    return n && String(n).trim() ? n : fname(st, id);
+  }
+
+  connectedCallback() {
+    const r = this.shadowRoot;
+    r.innerHTML = `<style>${POPUP_CSS}</style>
+      <div class="backdrop" data-act="close"></div>
+      <div class="dlg" role="dialog" aria-modal="true"></div>
+      <div class="l2"><div class="backdrop" data-act="close-l2"></div><div class="dlg tdlg" role="dialog" aria-modal="true"></div></div>`;
+    this._dlg = r.querySelector(".dlg");
+    this._l2 = r.querySelector(".l2");
+    this._tdlg = r.querySelector(".tdlg");
+    if (this.config.popup_width) this.style.setProperty("--rk-w", this.config.popup_width);
+
+    r.addEventListener("click", (e) => this._onClick(e));
+    r.addEventListener("input", (e) => this._onInput(e));
+    r.addEventListener("change", (e) => this._onChange(e));
+    r.addEventListener("pointerdown", (e) => this._onPointerDown(e));
+    r.addEventListener("pointermove", (e) => {
+      if (e.target.closest && e.target.closest(".plot")) this._scrub(e);
+    });
+    r.addEventListener("pointerout", (e) => {
+      const from = e.target.closest && e.target.closest(".plot");
+      if (from && !(e.relatedTarget && from.contains(e.relatedTarget))) this._unscrub();
+    });
+    this._l2.addEventListener("pointermove", (e) => this._onPointerMove(e));
+    this._l2.addEventListener("pointerup", (e) => this._onPointerUp(e));
+    this._l2.addEventListener("pointercancel", (e) => this._onPointerUp(e));
+
+    this._key = (e) => {
+      if (e.key === "Escape") this._l2mode ? this._closeL2() : this.close();
+    };
+    window.addEventListener("keydown", this._key);
+    this._timer = setInterval(() => this._render(true), 30000);
+    this._sig = this._signature();
+    this._render(true);
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener("keydown", this._key);
+    clearInterval(this._timer);
+    clearTimeout(this._tempTimer);
+  }
+
+  close() {
+    if (this.card) this.card._popupClosed();
+    this.remove();
+  }
+
+  /* ---------- Rendering ---------- */
+  _render(force) {
+    if (!this._dlg || !this._hass) return;
+    if (this._dragging && !force) return;
+    this._renderMain();
+    this._renderL2();
+  }
+
+  _renderL2() {
+    if (this._l2mode === "thermo") this._renderThermo();
+    else if (this._l2mode === "covers") this._renderCovers();
+    else if (this._l2mode === "light") this._renderLight();
+  }
+
+  _renderMain() {
+    const c = this.config;
+    let html = `<div class="head"><div class="title">${esc(c.name)}</div>
+      <button class="x" data-act="close" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
+
+    const th = c.climate ? this._thermoCard() : "";
+    const ct = c.covers.length ? this._coverTile() : "";
+    if (th && ct) html += `<div class="toprow">${th}${ct}</div>`;
+    else html += th + ct;
+
+    const lt = c.lights.length ? this._lightTile() : "";
+    html += lt;
+    if (lt && this._exp.lights) html += `<div class="list">${c.lights.map((id) => this._lightRow(id)).join("")}</div>`;
+
+    if (c.switches.length) {
+      html += this._switchTile();
+      if (this._exp.switches) html += `<div class="list">${c.switches.map((id) => this._switchRow(id)).join("")}</div>`;
+    }
+
+
+    this._dlg.innerHTML = html;
+  }
+
+  _ringSvg(ci, size, r, sw, gid, extra = "") {
+    const cx = size / 2;
+    const cy = size / 2;
+    const t = this._dragT ?? ci.target ?? ci.min;
+    const aT = START + SWEEP * frac(t, ci.min, ci.max);
+    return `<svg viewBox="0 0 ${size} ${size}">
+      <defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="${size}" x2="0" y2="0">
+        <stop offset="0" stop-color="#7cc7ea"/><stop offset=".45" stop-color="#a6d6c4"/>
+        <stop offset=".75" stop-color="#f4c56e"/><stop offset="1" stop-color="#f08a3c"/></linearGradient></defs>
+      <path class="trk" style="stroke-width:${sw}" d="${arc(cx, cy, r, START, START + SWEEP)}"/>
+      ${extra}
+      <path class="val" style="stroke-width:${sw}" stroke="url(#${gid})" d="${arc(cx, cy, r, START, aT)}"/>
+    </svg>`;
+  }
+
+  _thermoCard() {
+    const ci = climateInfo(this._hass, this.config);
+    if (!ci) return `<div class="warn">Heizung nicht gefunden: ${esc(this.config.climate)}</div>`;
+    const t = ci.target ?? ci.min;
+    const [kx, ky] = polar(70, 70, 54, START + SWEEP * frac(t, ci.min, ci.max));
+    const act = ACTIONS[ci.action] || (ci.mode === "off" ? ACTIONS.off : ACTIONS.idle);
+    const svg = this._ringSvg(ci, 140, 54, 9, "rk-gs", "").replace(
+      "</svg>",
+      `<circle cx="${kx}" cy="${ky}" r="6" fill="#fff" stroke="#2a2a2d" stroke-width="2"/></svg>`
+    );
+    return `<div class="thermo ${ci.action === "heating" ? "heat" : ""}" data-act="thermo">
+      <div class="ring">${svg}
+        <div class="cen"><div class="big">${fmt(ci.current)}°</div><div class="soll">Soll ${fmt(ci.target)}°</div></div>
+      </div>
+      <div class="act"><ha-icon icon="${act.icon}"></ha-icon>
+        <div><div class="t">${act.label}</div><div class="s">Ring antippen zum Einstellen</div></div></div>
+    </div>`;
+  }
+
+  _lightTile() {
+    const h = this._hass;
+    const ids = this.config.lights;
+    const on = ids.map((i) => h.states[i]).filter((s) => s?.state === "on");
+    const br = on.map((s) => s.attributes.brightness).filter((b) => b != null);
+    const avg = br.length ? Math.round(br.reduce((a, b) => a + b, 0) / br.length / 2.55) : null;
+    const sub = on.length ? `${on.length}/${ids.length}${avg != null ? ` · ${avg} %` : ""}` : "Aus";
+    return `<div class="tile ${on.length ? "lit" : ""}" data-act="exp" data-k="lights">
+      <div class="hrow"><div class="ic ${on.length ? "orange" : ""}"><ha-icon icon="mdi:ceiling-light-multiple-outline"></ha-icon></div>
+        <div class="grow"><div class="tn">Licht</div><div class="ts">${sub}</div></div>
+        <button class="pw ${on.length ? "on" : ""}" data-act="lights-power" aria-label="Alle Lichter"><ha-icon icon="mdi:power"></ha-icon></button>
+        <ha-icon class="chev ${this._exp.lights ? "open" : ""}" icon="mdi:chevron-down"></ha-icon></div>
+    </div>`;
+  }
+
+  _toggleBtn(id, on, disabled) {
+    return `<button class="tg ${on ? "on" : ""}" ${disabled ? "disabled" : ""} data-act="toggle" data-id="${esc(id)}"><span></span></button>`;
+  }
+
+  _lightRow(id) {
+    const s = this._hass.states[id];
+    if (!s) return `<div class="item"><div class="irow"><div class="itxt"><div class="in">${esc(id)}</div><div class="is">Nicht gefunden</div></div></div></div>`;
+    const un = UNAVAIL.includes(s.state);
+    const on = s.state === "on";
+    const a = s.attributes;
+    const pct = a.brightness != null ? Math.max(1, Math.round(a.brightness / 2.55)) : null;
+    const modes = a.supported_color_modes || [];
+    const dimmable = id.startsWith("light.") && (modes.some((m) => m !== "onoff") || a.brightness != null);
+    let col = "#e8541e";
+    if (on && Array.isArray(a.rgb_color) && a.color_mode && !["color_temp", "brightness", "onoff"].includes(a.color_mode))
+      col = `rgb(${a.rgb_color.join(",")})`;
+    else if (on && a.color_mode === "color_temp" && num(a.color_temp_kelvin) > 4800) col = "#f4f4f4";
+    const status = un ? "Nicht verfügbar" : on ? `${pct != null ? pct + " %" : "An"} · ${ago(s.last_changed)}` : `Aus · ${ago(s.last_changed)}`;
+    return `<div class="item">
+      <div class="irow">
+        <div class="ic sm ${on ? "glow" : ""} ${id.startsWith("light.") && !un ? "tap" : ""}" style="--c:${col}" ${id.startsWith("light.") && !un ? `data-act="light-pop" data-id="${esc(id)}"` : ""}><ha-icon icon="${on ? "mdi:lightbulb-on" : "mdi:lightbulb-outline"}"></ha-icon></div>
+        <div class="itxt"><div class="in">${esc(this._nm(id, s))}</div><div class="is">${status}</div></div>
+        ${this._toggleBtn(id, on, un)}
+      </div>
+      ${on && dimmable ? `<input type="range" class="bri" min="1" max="100" value="${pct ?? 100}" style="--p:${pct ?? 100}%" data-id="${esc(id)}">` : ""}
+    </div>`;
+  }
+
+  _switchTile() {
+    const h = this._hass;
+    const ids = this.config.switches;
+    const on = ids.filter((i) => h.states[i]?.state === "on").length;
+    return `<div class="tile" data-act="exp" data-k="switches">
+      <div class="hrow"><div class="ic ${on ? "yellow" : ""}"><ha-icon icon="mdi:power-socket-de"></ha-icon></div>
+        <div class="grow"><div class="tn">Schalter</div><div class="ts">${on ? `${on} von ${ids.length} an` : "Aus"}</div></div>
+        <ha-icon class="chev ${this._exp.switches ? "open" : ""}" icon="mdi:chevron-down"></ha-icon></div>
+    </div>`;
+  }
+
+  _switchRow(id) {
+    const s = this._hass.states[id];
+    if (!s) return `<div class="item"><div class="irow"><div class="itxt"><div class="in">${esc(id)}</div><div class="is">Nicht gefunden</div></div></div></div>`;
+    const un = UNAVAIL.includes(s.state);
+    const on = s.state === "on";
+    const icon = s.attributes.icon || DOMAIN_ICON[id.split(".")[0]] || "mdi:toggle-switch-outline";
+    const status = un ? "Nicht verfügbar" : `${on ? "Ein" : "Aus"} · ${ago(s.last_changed)}`;
+    return `<div class="item"><div class="irow">
+      <div class="ic sm ${on ? "yellow" : ""}"><ha-icon icon="${esc(icon)}"></ha-icon></div>
+      <div class="itxt"><div class="in">${esc(this._nm(id, s))}</div><div class="is">${status}</div></div>
+      ${this._toggleBtn(id, on, un)}
+    </div></div>`;
+  }
+
+  _coverTile() {
+    const pos = coverPos(this._hass, this.config.covers);
+    const p = pos ?? 0;
+    let txt = "Nicht verfügbar";
+    if (pos != null) txt = pos === 0 ? "Geschlossen" : pos === 100 ? "Geöffnet" : `${pos} % offen`;
+    return `<div class="tile rtile" data-act="covers">
+      <div class="rtop">
+        <div class="win"><div class="sl" style="height:${100 - p}%"></div></div>
+        <ha-icon class="chev" icon="mdi:chevron-right"></ha-icon>
+      </div>
+      <div>
+        <div class="tn">Rollos</div>
+        <div class="ts">${txt}</div>
+      </div>
+      <div class="rbar"><i style="width:${p}%"></i></div>
+    </div>`;
+  }
+
+  /* ---------- Rollo-Pop-up ---------- */
+  _coverStatus(s, p) {
+    if (!s || UNAVAIL.includes(s.state)) return "Nicht verfügbar";
+    const map = { opening: "Öffnet", closing: "Schließt", open: "Geöffnet", closed: "Geschlossen" };
+    let t = map[s.state] || s.state;
+    if (p != null) t += ` · ${p} %`;
+    return `${t} · ${ago(s.last_changed)}`;
+  }
+
+  _coverCard(id, label, p, status, all) {
+    const presets = asList(this.config.cover_presets).length ? asList(this.config.cover_presets) : [5, 50, 75, 100];
+    const pv = p ?? 0;
+    return `<div class="ccard ${all ? "all" : ""}">
+      <div class="chd">
+        <div class="win"><div class="sl" style="height:${100 - pv}%"></div></div>
+        <div class="itxt"><div class="in">${esc(label)}</div><div class="is">${esc(status)}</div></div>
+        <div class="pct">${p != null ? `${p}<small> %</small>` : "–"}</div>
+      </div>
+      <div class="seg">${presets
+        .map((v) => `<button class="${p === Number(v) ? "on" : ""}" data-act="cpreset" data-id="${esc(id)}" data-v="${v}">${v} %</button>`)
+        .join("")}</div>
+      <div class="cbtns">
+        <button data-act="cov" data-svc="open_cover" data-id="${esc(id)}" aria-label="Auf"><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+        <button data-act="cov" data-svc="stop_cover" data-id="${esc(id)}" aria-label="Stopp"><ha-icon icon="mdi:stop"></ha-icon></button>
+        <button data-act="cov" data-svc="close_cover" data-id="${esc(id)}" aria-label="Zu"><ha-icon icon="mdi:arrow-down"></ha-icon></button>
+      </div>
+      <input type="range" class="cbig" min="0" max="100" value="${pv}" style="--p:${pv}%" data-id="${esc(id)}" aria-label="Position">
+    </div>`;
+  }
+
+  _renderCovers() {
+    const h = this._hass;
+    const ids = this.config.covers;
+    let html = `<div class="head" style="margin-bottom:14px"><div><div class="title">Rollos</div><div class="subtitle">${esc(this.config.name)}</div></div>
+      <button class="x" data-act="close-l2" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
+    if (ids.length > 1) {
+      const p = coverPos(h, ids);
+      const moving = ids.some((i) => ["opening", "closing"].includes(h.states[i]?.state));
+      const st =
+        p == null
+          ? "Nicht verfügbar"
+          : `${moving ? "In Bewegung" : p === 0 ? "Alle geschlossen" : p === 100 ? "Alle geöffnet" : "Durchschnitt"} · ${ids.length} Rollos`;
+      html += this._coverCard("__all", "Alle Rollos", p, st, true);
+    }
+    for (const id of ids) {
+      const s = h.states[id];
+      let p = s ? num(s.attributes.current_position) : null;
+      if (s && p == null && !UNAVAIL.includes(s.state)) p = s.state === "open" ? 100 : 0;
+      html += this._coverCard(id, this._nm(id, s), p, s ? this._coverStatus(s, p) : "Nicht gefunden", false);
+    }
+    this._tdlg.innerHTML = html;
+  }
+
+  _coverTargets(id) {
+    const h = this._hass;
+    const ids = id === "__all" ? this.config.covers : [id];
+    return ids.filter((i) => h.states[i] && !UNAVAIL.includes(h.states[i].state));
+  }
+
+  _setCoverPos(id, v) {
+    const h = this._hass;
+    for (const i of this._coverTargets(id)) {
+      const s = h.states[i];
+      if ((s.attributes.supported_features ?? 0) & 4) h.callService("cover", "set_cover_position", { entity_id: i, position: v });
+      else h.callService("cover", v > 50 ? "open_cover" : "close_cover", { entity_id: i });
+    }
+  }
+
+  /* ---------- Lampen-Pop-up ---------- */
+  _lightPresets(st) {
+    const list = [
+      "warm_white",
+      "cold_white",
+      { name: "Rot", rgb: [255, 0, 0], color: "#ff2a2a" },
+      { name: "Grün", rgb: [0, 255, 0], color: "#2fe05a" },
+      { name: "Blau", rgb: [0, 0, 255], color: "#2f5bff" },
+    ];
+    const a = st?.attributes || {};
+    const modes = a.supported_color_modes || [];
+    const hasColor = modes.some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m));
+    const out = [];
+    for (const p of list) {
+      const o = typeof p === "string" ? { [p]: true } : p || {};
+      let data = null;
+      let col = o.color;
+      let label = o.name;
+      if (o.warm_white) {
+        label = label || "Warmweiß";
+        col = col || "#ffbe73";
+        if (modes.includes("rgbww")) data = { rgbww_color: [0, 0, 0, 0, 255] };
+        else if (modes.includes("color_temp")) data = { color_temp_kelvin: num(a.min_color_temp_kelvin) || 2700 };
+        else if (modes.includes("rgbw")) data = { rgbw_color: [0, 0, 0, 255] };
+        else if (hasColor) data = { rgb_color: [255, 170, 90] };
+      } else if (o.cold_white) {
+        label = label || "Kaltweiß";
+        col = col || "#eef3ff";
+        if (modes.includes("rgbww")) data = { rgbww_color: [0, 0, 0, 255, 0] };
+        else if (modes.includes("color_temp")) data = { color_temp_kelvin: num(a.max_color_temp_kelvin) || 6500 };
+        else if (modes.includes("rgbw")) data = { rgbw_color: [0, 0, 0, 255] };
+        else if (hasColor) data = { rgb_color: [255, 255, 255] };
+      } else if (o.kelvin) {
+        label = label || `${o.kelvin} K`;
+        const k = Number(o.kelvin);
+        col = col || (k < 3200 ? "#ffbe73" : k < 4800 ? "#ffe2b8" : "#eef3ff");
+        if (modes.includes("color_temp")) data = { color_temp_kelvin: k };
+      } else if (o.rgbww) {
+        label = label || "RGBWW";
+        col = col || "#ffd9a0";
+        if (modes.includes("rgbww")) data = { rgbww_color: o.rgbww };
+      } else if (o.rgbw) {
+        label = label || "RGBW";
+        col = col || "#ffe2b8";
+        if (modes.includes("rgbw")) data = { rgbw_color: o.rgbw };
+      } else if (o.rgb) {
+        label = label || "Farbe";
+        col = col || `rgb(${o.rgb.join(",")})`;
+        if (modes.includes("rgbww")) data = { rgbww_color: [...o.rgb, 0, 0] };
+        else if (modes.includes("rgbw")) data = { rgbw_color: [...o.rgb, 0] };
+        else if (hasColor) data = { rgb_color: o.rgb };
+      }
+      if (data) out.push({ data, col, label });
+    }
+    return out;
+  }
+
+  _lightCol(st) {
+    const a = st?.attributes || {};
+    if (st?.state !== "on") return "#4a4a4e";
+    if (Array.isArray(a.rgb_color)) return `rgb(${a.rgb_color.join(",")})`;
+    return "#f3c77b";
+  }
+
+  _renderLight() {
+    const id = this._lightId;
+    const st = this._hass.states[id];
+    if (!st) {
+      this._tdlg.innerHTML = `<div class="warn">Lampe nicht gefunden: ${esc(id)}</div>`;
+      return;
+    }
+    const a = st.attributes;
+    const on = st.state === "on";
+    const un = UNAVAIL.includes(st.state);
+    const pct = this._dragB ?? (on ? (a.brightness != null ? Math.max(1, Math.round(a.brightness / 2.55)) : 100) : 0);
+    const modes = a.supported_color_modes || [];
+    const dimmable = modes.some((m) => m !== "onoff") || a.brightness != null;
+    const col = this._lightCol(st);
+    const presets = this._lightPresets(st);
+    const hasColor = modes.some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m));
+    const sub = un ? "Nicht verfügbar" : `${on ? (dimmable ? `${pct} %` : "An") : "Aus"} · ${ago(st.last_changed)}`;
+    const hex = Array.isArray(a.rgb_color) ? "#" + a.rgb_color.map((v) => v.toString(16).padStart(2, "0")).join("") : "#ffffff";
+
+    this._tdlg.innerHTML = `
+      <div class="head" style="margin-bottom:8px"><div><div class="title">${esc(this._nm(id, st))}</div><div class="subtitle">${esc(sub)}</div></div>
+        <button class="x" data-act="close-l2" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
+      <div class="lp">
+        <div class="lpct">${on || this._dragB != null ? `${pct}<small> %</small>` : "Aus"}</div>
+        ${
+          dimmable
+            ? `<div class="vs ${un ? "dis" : ""}" style="--c:${col}" data-id="${esc(id)}">
+                 <div class="vf" style="height:${pct}%"><i></i></div>
+               </div>`
+            : `<button class="bigpw ${on ? "on" : ""}" data-act="toggle" data-id="${esc(id)}" style="--c:${col}"><ha-icon icon="mdi:power"></ha-icon></button>`
+        }
+        <div class="lctl">
+          <button class="pw ${on ? "on" : ""}" data-act="toggle" data-id="${esc(id)}" aria-label="An/Aus"><ha-icon icon="mdi:power"></ha-icon></button>
+        </div>
+        ${
+          presets.length
+            ? `<div class="sw">
+                 ${presets
+                   .map(
+                     (p, i) =>
+                       `<button class="swb" data-act="lpreset" data-i="${i}" title="${esc(p.label)}"><span style="background:${p.col}"></span><em>${esc(p.label)}</em></button>`
+                   )
+                   .join("")}
+                 ${
+                   hasColor
+                     ? `<label class="swb" title="Eigene Farbe"><span class="wheel"><input type="color" class="lcolor" value="${hex}" data-id="${esc(id)}"></span><em>Farbe</em></label>`
+                     : ""
+                 }
+               </div>`
+            : ""
+        }
+      </div>`;
+  }
+
+  /* ---------- Thermostat-Pop-up ---------- */
+  _renderThermo() {
+    const ci = climateInfo(this._hass, this.config);
+    if (!ci) {
+      this._tdlg.innerHTML = `<div class="warn">Heizung nicht gefunden</div>`;
+      return;
+    }
+    if (this._pendingT != null && ci.target === this._pendingT) this._pendingT = null;
+    const t = this._dragT ?? this._pendingT ?? ci.target ?? ci.min;
+    const S = 300;
+    const C = 150;
+    const R = 122;
+
+    // Ticks
+    let ticks = "";
+    for (let i = 0; i <= 54; i++) {
+      const a = START + (SWEEP * i) / 54;
+      const long = i % 6 === 0;
+      const [x0, y0] = polar(C, C, 102, a);
+      const [x1, y1] = polar(C, C, long ? 92 : 96, a);
+      ticks += `<line class="tick ${long ? "l" : ""}" x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}"/>`;
+    }
+    let curDot = "";
+    if (ci.current != null) {
+      const [dx, dy] = polar(C, C, R, START + SWEEP * frac(ci.current, ci.min, ci.max));
+      curDot = `<circle cx="${dx}" cy="${dy}" r="5" fill="#c9c9c9"/>`;
+    }
+    const aT = START + SWEEP * frac(t, ci.min, ci.max);
+    const [kx, ky] = polar(C, C, R, aT);
+    const svg = `<svg viewBox="0 0 ${S} ${S}" data-act="dial">
+      <defs>
+        <linearGradient id="rk-gb" gradientUnits="userSpaceOnUse" x1="0" y1="${S}" x2="0" y2="0">
+          <stop offset="0" stop-color="#7cc7ea"/><stop offset=".45" stop-color="#a6d6c4"/>
+          <stop offset=".75" stop-color="#f4c56e"/><stop offset="1" stop-color="#f08a3c"/></linearGradient>
+        <filter id="rk-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+      </defs>
+      ${ticks}
+      <path class="trk" style="stroke-width:16;stroke:rgba(255,255,255,.1)" d="${arc(C, C, R, START, START + SWEEP)}"/>
+      ${curDot}
+      <path fill="none" stroke="url(#rk-gb)" stroke-width="16" stroke-linecap="round" opacity=".6" filter="url(#rk-glow)" d="${arc(C, C, R, START, aT)}"/>
+      <path fill="none" stroke="url(#rk-gb)" stroke-width="16" stroke-linecap="round" d="${arc(C, C, R, START, aT)}"/>
+      <circle class="knob" cx="${kx}" cy="${ky}" r="17"/>
+    </svg>`;
+
+    // Chips
+    const modes = (ci.a.hvac_modes || []).filter((m) => m !== "off" || this.config.show_off_mode);
+    const presets = ci.a.preset_modes || [];
+    const chips =
+      modes
+        .map((m) => {
+          const i = HVAC[m] || { label: m, icon: "mdi:thermostat" };
+          return `<button class="chip ${ci.mode === m ? "on" : ""}" data-act="hvac" data-v="${esc(m)}"><ha-icon icon="${i.icon}"></ha-icon>${esc(i.label)}</button>`;
+        })
+        .join("") +
+      presets
+        .map((p) => {
+          const i = presetInfo(p);
+          return `<button class="chip ${ci.a.preset_mode === p ? "on" : ""}" data-act="preset" data-v="${esc(p)}"><ha-icon icon="${i.icon}"></ha-icon>${esc(i.label)}</button>`;
+        })
+        .join("");
+
+    const st = ci.st;
+    const area = this.config.name;
+    this._tdlg.innerHTML = `
+      <div class="head" style="margin-bottom:6px"><div><div class="title">${esc(this._nm(this.config.climate, st))}</div><div class="subtitle">${esc(area)}</div></div>
+        <button class="x" data-act="close-l2" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
+      <div class="dialrow">
+        <button class="pm" data-act="temp" data-d="-1" aria-label="Kälter"><ha-icon icon="mdi:minus"></ha-icon></button>
+        <div class="dial">${svg}
+          <div class="cen"><div class="big">${fmt(t)}°</div><div class="soll">jetzt ${fmt(ci.current)}°</div></div></div>
+        <button class="pm" data-act="temp" data-d="1" aria-label="Wärmer"><ha-icon icon="mdi:plus"></ha-icon></button>
+      </div>
+      ${chips ? `<div class="chips">${chips}</div>` : ""}
+      <div class="card roomnow"><ha-icon icon="mdi:thermometer"></ha-icon><div><div class="v">${fmt(ci.current)}°</div><div class="l">Raum jetzt</div></div></div>
+      <div class="card chart ${this._chartBig ? "big" : ""}" ${this._chartBig ? "" : 'data-act="chart-big"'}>${this._chart(ci)}</div>`;
+  }
+
+  _chartTitle() {
+    const h = this._histH || 24;
+    return h === 6 ? "Letzte 6 Stunden" : h === 168 ? "Letzte 7 Tage" : "Letzte 24 Stunden";
+  }
+
+  _chart(ci) {
+    const big = !!this._chartBig;
+    const H = big ? 190 : 96;
+    const hours = this._histH || 24;
+    const head = (right) => `<div class="ch"><span>${this._chartTitle()}</span><span class="chr">${right}${
+      big ? `<button class="cb" data-act="chart-small" aria-label="Verkleinern"><ha-icon icon="mdi:arrow-collapse"></ha-icon></button>` : ""
+    }</span></div>`;
+    const ranges = big
+      ? `<div class="seg rng">${[
+          [6, "6 Std."],
+          [24, "24 Std."],
+          [168, "7 Tage"],
+        ]
+          .map(([v, l]) => `<button class="${hours === v ? "on" : ""}" data-act="range" data-h="${v}">${l}</button>`)
+          .join("")}</div>`
+      : "";
+    const data = this._history;
+    if (!data) return `${head("")}<div class="nodata" style="height:${H}px">Lade Verlauf …</div>${ranges}`;
+    const pts = data.temp;
+    if (pts.length < 2) return `${head("")}<div class="nodata" style="height:${H}px">Keine Daten</div>${ranges}`;
+
+    const W = 440;
+    const t1 = Date.now();
+    const t0 = t1 - hours * 3600e3;
+    const sp = data.sp.length ? data.sp : ci.target != null ? [{ t: t0, v: ci.target }] : [];
+    const vis = pts.filter((p) => p.t >= t0);
+    const vv = (vis.length ? vis : pts.slice(-1)).map((p) => p.v);
+    const spVis = sp.filter((p, i) => p.t >= t0 || i === sp.length - 1 || (sp[i + 1] && sp[i + 1].t > t0));
+    const vals = vv.concat(spVis.map((p) => p.v));
+    const vmin = Math.min(...vv);
+    const vmax = Math.max(...vv);
+    // schöne Achse
+    let lo = Math.floor(Math.min(...vals) - 0.2);
+    let hi = Math.ceil(Math.max(...vals) + 0.2);
+    if (hi - lo < 2) hi = lo + 2;
+    const span = hi - lo;
+    const step = span <= 4 ? 1 : span <= 10 ? 2 : span <= 25 ? 5 : 10;
+    lo = Math.floor(lo / step) * step;
+    hi = Math.ceil(hi / step) * step;
+    const yf = (v) => 1 - (v - lo) / (hi - lo); // 0..1 von oben
+    const xf = (t) => (Math.min(Math.max(t, t0), t1) - t0) / (t1 - t0);
+    const Y = (v) => (yf(v) * H).toFixed(1);
+    const X = (t) => (xf(t) * W).toFixed(1);
+
+    // Linie (für 7 Tage ausdünnen)
+    const p2 = pts.filter((p) => p.t >= t0 - 3600e3);
+    const stepN = Math.max(1, Math.floor(p2.length / 500));
+    const pp = p2.filter((_, i) => i % stepN === 0 || i === p2.length - 1);
+    let d = `M 0 ${Y(pp[0].v)}`;
+    for (const p of pp) d += ` L ${X(p.t)} ${Y(p.v)}`;
+    const area = `${d} L ${W} ${Y(pp[pp.length - 1].v)} L ${W} ${H} L 0 ${H} Z`;
+
+    // Soll-Verlauf (Stufenlinie)
+    let spd = "";
+    if (sp.length) {
+      const s2 = sp.filter((p) => p.t >= t0);
+      const before = sp.filter((p) => p.t < t0).pop();
+      const seq = before ? [{ t: t0, v: before.v }, ...s2] : s2.length ? [{ t: t0, v: s2[0].v }, ...s2] : [];
+      if (seq.length) {
+        spd = `M 0 ${Y(seq[0].v)}`;
+        for (let i = 1; i < seq.length; i++) spd += ` L ${X(seq[i].t)} ${Y(seq[i - 1].v)} L ${X(seq[i].t)} ${Y(seq[i].v)}`;
+        spd += ` L ${W} ${Y(seq[seq.length - 1].v)}`;
+      }
+    }
+
+    // Gitter + Y-Beschriftung
+    let grid = "";
+    let ylab = "";
+    for (let v = lo; v <= hi + 1e-9; v += step) {
+      const yy = yf(v) * 100;
+      grid += `<line x1="0" x2="${W}" y1="${(yf(v) * H).toFixed(1)}" y2="${(yf(v) * H).toFixed(1)}" stroke="rgba(255,255,255,.07)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+      ylab += `<div class="yl" style="top:${yy}%">${v}°</div>`;
+    }
+
+    // X-Beschriftung
+    let xlab = "";
+    const dayN = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+    if (hours === 168) {
+      const dd = new Date(t0);
+      dd.setHours(24, 0, 0, 0);
+      for (let t = dd.getTime(); t < t1; t += 86400e3) {
+        const f = xf(t);
+        if (f > 0.03 && f < 0.97) xlab += `<div class="xlb" style="left:${f * 100}%">${dayN[new Date(t).getDay()]}</div>`;
+      }
+    } else {
+      const stepH = hours === 6 ? 1 : big ? 3 : 6;
+      const dd = new Date(t0);
+      dd.setMinutes(0, 0, 0);
+      dd.setHours(Math.ceil((dd.getHours() + 1) / stepH) * stepH);
+      for (let t = dd.getTime(); t < t1; t += stepH * 3600e3) {
+        const f = xf(t);
+        if (f > 0.04 && f < 0.93) xlab += `<div class="xlb" style="left:${f * 100}%">${String(new Date(t).getHours()).padStart(2, "0")}:00</div>`;
+      }
+    }
+    xlab += `<div class="xlb end">jetzt</div>`;
+
+    this._cd = { pts: p2, sp, t0, t1, lo, hi, hours };
+
+    return `${head(`↓ ${fmt(vmin)}° &nbsp;↑ ${fmt(vmax)}°`)}
+      <div class="plotw">
+        <div class="ylw">${ylab}</div>
+        <div class="plot" style="height:${H}px">
+          <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+            ${grid}
+            <path d="${area}" fill="url(#rk-ga)"/>
+            <defs><linearGradient id="rk-ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(240,165,90,.45)"/><stop offset="1" stop-color="rgba(240,165,90,.06)"/></linearGradient></defs>
+            ${spd ? `<path d="${spd}" fill="none" stroke="rgba(255,255,255,.5)" stroke-dasharray="4 4" stroke-width="1.2" vector-effect="non-scaling-stroke"/>` : ""}
+            <path d="${d}" fill="none" stroke="#f0a55a" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+          </svg>
+          <div class="cur"><div class="vl"></div><div class="dt"></div><div class="tip"></div></div>
+        </div>
+      </div>
+      <div class="xlw">${xlab}</div>
+      <div class="leg"><span><i class="lt"></i>Raum</span>${spd ? `<span><i class="ls"></i>Soll</span>` : ""}${
+        big ? "" : `<span class="more">Antippen für Details</span>`
+      }</div>
+      ${ranges}`;
+  }
+
+  _valAt(arr, t, step) {
+    if (!arr.length) return null;
+    let i = arr.findIndex((p) => p.t > t);
+    if (i === -1) return arr[arr.length - 1].v;
+    if (i === 0) return arr[0].v;
+    const a = arr[i - 1];
+    const b = arr[i];
+    if (step) return a.v;
+    return a.v + ((b.v - a.v) * (t - a.t)) / (b.t - a.t || 1);
+  }
+
+  _scrub(e) {
+    const plot = e.target.closest(".plot");
+    const cd = this._cd;
+    if (!plot || !cd) return;
+    const r = plot.getBoundingClientRect();
+    const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    const t = cd.t0 + f * (cd.t1 - cd.t0);
+    const v = this._valAt(cd.pts, t, false);
+    if (v == null) return;
+    const s = this._valAt(cd.sp, t, true);
+    const dt = new Date(t);
+    const hhmm = `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+    const day = cd.hours === 168 || dt.toDateString() !== new Date().toDateString()
+      ? `${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][dt.getDay()]} ` : "";
+    const cur = plot.querySelector(".cur");
+    cur.style.display = "block";
+    cur.style.left = `${f * 100}%`;
+    const yy = (1 - (v - cd.lo) / (cd.hi - cd.lo)) * 100;
+    cur.querySelector(".dt").style.top = `${yy}%`;
+    const tip = cur.querySelector(".tip");
+    tip.innerHTML = `<b>${fmt(v)}°</b>${s != null ? ` <span>Soll ${fmt(s)}°</span>` : ""}<div>${day}${hhmm} Uhr</div>`;
+    tip.classList.toggle("left", f > 0.6);
+  }
+
+  _unscrub() {
+    const cur = this._tdlg.querySelector(".plot .cur");
+    if (cur) cur.style.display = "none";
+  }
+
+  async _loadHistory() {
+    const c = this.config;
+    const hours = this._histH || 24;
+    const ids = [c.climate];
+    if (c.temperature_sensor) ids.push(c.temperature_sensor);
+    const req = (this._histReq = (this._histReq || 0) + 1);
+    try {
+      const res = await this._hass.callWS({
+        type: "history/history_during_period",
+        start_time: new Date(Date.now() - hours * 3600e3 - 3600e3).toISOString(),
+        entity_ids: ids,
+        minimal_response: false,
+        no_attributes: false,
+        significant_changes_only: false,
+      });
+      if (req !== this._histReq) return;
+      const tOf = (r) => (r.lu ?? r.lc ?? 0) * 1000;
+      const cl = res?.[c.climate] || [];
+      let temp;
+      if (c.temperature_sensor) {
+        temp = (res?.[c.temperature_sensor] || []).map((r) => ({ t: tOf(r), v: num(r.s) }));
+      } else {
+        temp = cl.map((r) => ({ t: tOf(r), v: num(r.a?.current_temperature) }));
+      }
+      temp = temp.filter((p) => p.v != null && p.t > 0);
+      const sp = [];
+      for (const r of cl) {
+        const v = num(r.a?.temperature);
+        if (v == null) continue;
+        if (!sp.length || sp[sp.length - 1].v !== v) sp.push({ t: tOf(r), v });
+      }
+      const ci = climateInfo(this._hass, c);
+      if (ci?.current != null) temp.push({ t: Date.now(), v: ci.current });
+      this._history = { temp, sp };
+    } catch (err) {
+      console.warn("raum-karte: Verlauf konnte nicht geladen werden", err);
+      this._history = { temp: [], sp: [] };
+    }
+    if (this._l2mode === "thermo") this._renderThermo();
+  }
+
+  _openL2(mode) {
+    this._l2mode = mode;
+    this._l2.classList.add("open");
+    this._tdlg.scrollTop = 0;
+    this._renderL2();
+    if (mode === "thermo") this._loadHistory();
+  }
+  _closeL2() {
+    this._dragB = null;
+    if (this._l2mode === "thermo") {
+      this._chartBig = false;
+      this._histH = 24;
+      this._history = null;
+    }
+    this._l2mode = null;
+    this._dragT = null;
+    this._l2.classList.remove("open");
+  }
+
+  _setTemp(v) {
+    const ci = climateInfo(this._hass, this.config);
+    if (!ci) return;
+    v = Math.min(ci.max, Math.max(ci.min, Math.round(v / ci.step) * ci.step));
+    v = Math.round(v * 10) / 10;
+    this._pendingT = v;
+    this._hass.callService("climate", "set_temperature", { entity_id: this.config.climate, temperature: v });
+    clearTimeout(this._pendTimer);
+    this._pendTimer = setTimeout(() => {
+      this._pendingT = null;
+      if (this._l2mode === "thermo") this._renderThermo();
+    }, 5000);
+  }
+
+  _angleToTemp(e) {
+    const svg = this._tdlg.querySelector(".dial svg");
+    const ci = climateInfo(this._hass, this.config);
+    if (!svg || !ci) return null;
+    const r = svg.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dy = e.clientY - (r.top + r.height / 2);
+    const deg = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
+    let rel = (deg - START + 360) % 360;
+    if (rel > SWEEP) rel = rel > SWEEP + (360 - SWEEP) / 2 ? 0 : SWEEP;
+    const v = ci.min + (rel / SWEEP) * (ci.max - ci.min);
+    return Math.round(Math.round(v / ci.step) * ci.step * 10) / 10;
+  }
+
+  /* ---------- Events ---------- */
+  _briFromEvent(e) {
+    const vs = this._tdlg.querySelector(".vs");
+    if (!vs) return null;
+    const r = vs.getBoundingClientRect();
+    const f = 1 - (e.clientY - r.top) / r.height;
+    return Math.round(Math.min(100, Math.max(0, f * 100)));
+  }
+  _showBri(v) {
+    const vf = this._tdlg.querySelector(".vf");
+    const lp = this._tdlg.querySelector(".lpct");
+    if (vf) vf.style.height = `${v}%`;
+    if (lp) lp.innerHTML = v > 0 ? `${v}<small> %</small>` : "Aus";
+  }
+
+  _onPointerDown(e) {
+    if (e.target.closest(".plot")) {
+      this._scrub(e);
+      return;
+    }
+    const vs = e.target.closest(".vs");
+    if (vs && !vs.classList.contains("dis")) {
+      e.preventDefault();
+      this._dragging = "bri";
+      this._l2.setPointerCapture(e.pointerId);
+      this._dragB = this._briFromEvent(e);
+      this._showBri(this._dragB);
+      return;
+    }
+    if (!e.target.closest(".dial svg")) return;
+    e.preventDefault();
+    this._dragging = true;
+    this._l2.setPointerCapture(e.pointerId);
+    const v = this._angleToTemp(e);
+    if (v != null) {
+      this._dragT = v;
+      this._renderThermo();
+    }
+  }
+  _onPointerMove(e) {
+    if (!this._dragging) return;
+    if (this._dragging === "bri") {
+      const v = this._briFromEvent(e);
+      if (v != null && v !== this._dragB) {
+        this._dragB = v;
+        this._showBri(v);
+      }
+      return;
+    }
+    const v = this._angleToTemp(e);
+    if (v != null && v !== this._dragT) {
+      this._dragT = v;
+      this._renderThermo();
+    }
+  }
+  _onPointerUp(e) {
+    if (!this._dragging) return;
+    const kind = this._dragging;
+    this._dragging = false;
+    try {
+      this._l2.releasePointerCapture(e.pointerId);
+    } catch (_) {}
+    if (kind === "bri") {
+      const v = this._dragB;
+      if (v != null) {
+        if (v <= 0) this._hass.callService("light", "turn_off", { entity_id: this._lightId });
+        else this._hass.callService("light", "turn_on", { entity_id: this._lightId, brightness_pct: v });
+      }
+      clearTimeout(this._briTimer);
+      this._briTimer = setTimeout(() => {
+        this._dragB = null;
+        this._render(true);
+      }, 1500);
+      return;
+    }
+    if (this._dragT != null) this._setTemp(this._dragT);
+    this._dragT = null;
+    this._render(true);
+  }
+
+  _onInput(e) {
+    const el = e.target;
+    if (el.type !== "range") return;
+    this._dragging = true;
+    el.style.setProperty("--p", `${el.value}%`);
+  }
+
+  _onChange(e) {
+    const el = e.target;
+    if (el.type === "color") {
+      const hx = el.value.replace("#", "");
+      const rgb = [0, 2, 4].map((i) => parseInt(hx.substr(i, 2), 16));
+      const modes = this._hass.states[el.dataset.id]?.attributes?.supported_color_modes || [];
+      const data = modes.includes("rgbww")
+        ? { rgbww_color: [...rgb, 0, 0] }
+        : modes.includes("rgbw")
+          ? { rgbw_color: [...rgb, 0] }
+          : { rgb_color: rgb };
+      this._hass.callService("light", "turn_on", { entity_id: el.dataset.id, ...data });
+      return;
+    }
+    if (el.type !== "range") return;
+    this._dragging = false;
+    const v = Number(el.value);
+    if (el.classList.contains("bri")) {
+      this._hass.callService("light", "turn_on", { entity_id: el.dataset.id, brightness_pct: v });
+    } else if (el.classList.contains("cbig")) {
+      this._setCoverPos(el.dataset.id, v);
+    }
+  }
+
+  _onClick(e) {
+    const el = e.target.closest("[data-act]");
+    if (!el) return;
+    const act = el.dataset.act;
+    const h = this._hass;
+    const id = el.dataset.id;
+    switch (act) {
+      case "close":
+        this.close();
+        break;
+      case "close-l2":
+        this._closeL2();
+        break;
+      case "thermo":
+        this._openL2("thermo");
+        break;
+      case "covers":
+        this._openL2("covers");
+        break;
+      case "cpreset":
+        this._setCoverPos(id, Number(el.dataset.v));
+        break;
+      case "exp":
+        {
+          const k = el.dataset.k;
+          const wasOpen = this._exp[k];
+          Object.keys(this._exp).forEach((x) => (this._exp[x] = false));
+          this._exp[k] = !wasOpen;
+        }
+        this._renderMain();
+        break;
+      case "lights-power":
+        e.stopPropagation();
+        this.card._toggleLights();
+        break;
+      case "toggle": {
+        const s = h.states[id];
+        if (!s) break;
+        const dom = id.split(".")[0];
+        const svc = s.state === "on" ? "turn_off" : "turn_on";
+        if (["light", "switch", "input_boolean", "fan", "automation"].includes(dom)) h.callService(dom, svc, { entity_id: id });
+        else h.callService("homeassistant", svc, { entity_id: id });
+        break;
+      }
+      case "cov": {
+        const t = this._coverTargets(id);
+        if (t.length) h.callService("cover", el.dataset.svc, { entity_id: t });
+        break;
+      }
+      case "temp": {
+        const ci = climateInfo(h, this.config);
+        if (!ci) break;
+        const base = this._pendingT ?? ci.target ?? ci.min;
+        const v = base + Number(el.dataset.d) * ci.step;
+        this._pendingT = Math.min(ci.max, Math.max(ci.min, Math.round(v * 10) / 10));
+        this._renderThermo();
+        clearTimeout(this._tempTimer);
+        this._tempTimer = setTimeout(() => this._setTemp(this._pendingT), 600);
+        break;
+      }
+      case "light-pop":
+        this._lightId = id;
+        this._openL2("light");
+        break;
+      case "lpreset": {
+        const st = h.states[this._lightId];
+        const p = this._lightPresets(st)[Number(el.dataset.i)];
+        if (p) h.callService("light", "turn_on", { entity_id: this._lightId, ...p.data });
+        break;
+      }
+      case "chart-big":
+        this._chartBig = true;
+        this._renderThermo();
+        break;
+      case "chart-small":
+        e.stopPropagation();
+        this._chartBig = false;
+        if (this._histH !== 24) {
+          this._histH = 24;
+          this._history = null;
+          this._loadHistory();
+        }
+        this._renderThermo();
+        break;
+      case "range": {
+        const hh = Number(el.dataset.h);
+        if (hh !== this._histH) {
+          this._histH = hh;
+          this._history = null;
+          this._renderThermo();
+          this._loadHistory();
+        }
+        break;
+      }
+      case "hvac":
+        h.callService("climate", "set_hvac_mode", { entity_id: this.config.climate, hvac_mode: el.dataset.v });
+        break;
+      case "preset":
+        h.callService("climate", "set_preset_mode", { entity_id: this.config.climate, preset_mode: el.dataset.v });
+        break;
+      case "more": {
+        const card = this.card;
+        this.close();
+        card.moreInfo(id);
+        break;
+      }
+      default:
+        break;
+    }
+  }
+}
+
+/* =====================================================================
+ *  Editor (mit Sortieren per Ziehen oder Pfeilen)
+ * ===================================================================== */
+const EDITOR_CSS = `
+:host{display:block}
+.sec{margin-top:20px}
+.sec h3{margin:0 0 8px;font-size:15px;font-weight:500;color:var(--primary-text-color)}
+.hint{font-size:12px;color:var(--secondary-text-color);margin:-4px 0 8px}
+.list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.row{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 6px;border-radius:10px;
+  background:var(--secondary-background-color,#2a2a2a);border:1px solid var(--divider-color,rgba(255,255,255,.08));transition:background .15s}
+.row.drag{opacity:.4}
+.row.over{outline:2px dashed var(--primary-color);outline-offset:1px}
+.handle{cursor:grab;color:var(--secondary-text-color);--mdc-icon-size:20px;padding:4px;touch-action:none}
+.ent{--mdc-icon-size:20px;color:var(--state-icon-color,var(--secondary-text-color))}
+.txt{flex:1;min-width:0}
+.nm{width:100%;box-sizing:border-box;font:inherit;font-size:14px;color:var(--primary-text-color);background:transparent;border:none;border-bottom:1px solid transparent;padding:2px 0;outline:none}
+.nm:hover{border-bottom-color:var(--divider-color,rgba(255,255,255,.2))}
+.nm:focus{border-bottom-color:var(--primary-color)}
+.nm::placeholder{color:var(--primary-text-color);opacity:.85}
+.id{font-size:11.5px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b{border:none;background:none;color:var(--secondary-text-color);cursor:pointer;padding:4px;display:flex;border-radius:50%;--mdc-icon-size:20px}
+.b:hover{background:rgba(127,127,127,.15);color:var(--primary-text-color)}
+.b[disabled]{opacity:.25;cursor:default;background:none}
+.empty{font-size:13px;color:var(--secondary-text-color);padding:6px 2px}
+`;
+
+class RaumKarteEditor extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+  }
+
+  setConfig(config) {
+    const next = {
+      ...config,
+      lights: asList(config.lights),
+      switches: asList(config.switches),
+      covers: asList(config.covers),
+    };
+    if (this._config && JSON.stringify(next) === JSON.stringify(this._config)) return;
+    this._config = next;
+    this._render();
+  }
+
+  set hass(h) {
+    this._hass = h;
+    this.shadowRoot.querySelectorAll("ha-form").forEach((f) => (f.hass = h));
+    if (!this._built && this._config) this._render();
+    else this._updateNames();
+  }
+
+  _emit() {
+    const ev = new Event("config-changed", { bubbles: true, composed: true });
+    const cfg = { ...this._config };
+    ["lights", "switches", "covers"].forEach((k) => {
+      if (!cfg[k].length) delete cfg[k];
+    });
+    ev.detail = { config: cfg };
+    this.dispatchEvent(ev);
+  }
+
+  _form(schema, data, onChange) {
+    const f = document.createElement("ha-form");
+    f.hass = this._hass;
+    f.schema = schema;
+    f.data = data;
+    f.computeLabel = (s) => s.label || s.name;
+    f.addEventListener("value-changed", (e) => {
+      e.stopPropagation();
+      onChange(e.detail.value, f);
+    });
+    return f;
+  }
+
+  _render() {
+    if (!this._config || !this._hass) return;
+    this._built = true;
+    const r = this.shadowRoot;
+    r.innerHTML = `<style>${EDITOR_CSS}</style><div class="base"></div>`;
+
+    const baseSchema = [
+      { name: "name", label: "Name", selector: { text: {} } },
+      { name: "icon", label: "Icon", selector: { icon: {} } },
+      { name: "climate", label: "Heizung (Thermostat)", selector: { entity: { domain: "climate" } } },
+      {
+        name: "temperature_sensor",
+        label: "Temperatursensor (optional)",
+        selector: { entity: { domain: "sensor", device_class: "temperature" } },
+      },
+      { name: "popup_width", label: "Breite Pop-up (z. B. 540px)", selector: { text: {} } },
+      {
+        name: "background_type",
+        label: "Hintergrund der Kachel",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: [
+              { value: "standard", label: "Standard (grau)" },
+              { value: "color", label: "Farbe" },
+              { value: "image", label: "Bild" },
+            ],
+          },
+        },
+      },
+    ];
+    if (this._config.background_type === "color")
+      baseSchema.push({ name: "background_color", label: "Hintergrundfarbe", selector: { color_rgb: {} } });
+    if (this._config.background_type === "image")
+      baseSchema.push(
+        { name: "background_image", label: "Bild-URL (z. B. /local/bilder/wohnzimmer.jpg)", selector: { text: {} } },
+        {
+          name: "background_dim",
+          label: "Bild abdunkeln (%)",
+          selector: { number: { min: 0, max: 90, step: 5, mode: "slider", unit_of_measurement: "%" } },
+        }
+      );
+    const baseData = {};
+    baseSchema.forEach((s) => {
+      if (this._config[s.name] != null) baseData[s.name] = this._config[s.name];
+    });
+    if (!baseData.background_type) baseData.background_type = "standard";
+    if (this._config.background_type === "image" && baseData.background_dim == null) baseData.background_dim = 35;
+    r.querySelector(".base").appendChild(
+      this._form(baseSchema, baseData, (v) => {
+        const typeBefore = this._config.background_type;
+        baseSchema.forEach((s) => {
+          if (v[s.name] === undefined || v[s.name] === "") delete this._config[s.name];
+          else this._config[s.name] = v[s.name];
+        });
+        if (this._config.background_type === "standard") delete this._config.background_type;
+        this._emit();
+        if (this._config.background_type !== typeBefore) this._render();
+      })
+    );
+
+    const sections = [
+      { k: "lights", title: "Lichter", domains: TOGGLE_DOMAINS },
+      { k: "switches", title: "Schalter", domains: TOGGLE_DOMAINS },
+      { k: "covers", title: "Rollos", domains: ["cover"] },
+    ];
+    for (const sec of sections) {
+      const wrap = document.createElement("div");
+      wrap.className = "sec";
+      wrap.innerHTML = `<h3>${sec.title}</h3><div class="hint">Name antippen zum Umbenennen · am Griff ziehen oder Pfeile zum Sortieren</div><div class="list" data-k="${sec.k}"></div>`;
+      const list = wrap.querySelector(".list");
+      this._fillList(list, sec.k);
+      const add = this._form(
+        [{ name: "add", label: "Entität hinzufügen", selector: { entity: { domain: sec.domains } } }],
+        {},
+        (v, f) => {
+          if (!v.add) return;
+          if (!this._config[sec.k].includes(v.add)) {
+            this._config[sec.k] = [...this._config[sec.k], v.add];
+            this._fillList(list, sec.k);
+            this._emit();
+          }
+          f.data = {};
+        }
+      );
+      wrap.appendChild(add);
+      r.appendChild(wrap);
+    }
+  }
+
+  _fillList(list, k) {
+    const ids = this._config[k];
+    if (!ids.length) {
+      list.innerHTML = `<div class="empty">Noch nichts ausgewählt</div>`;
+      return;
+    }
+    list.innerHTML = ids
+      .map((id, i) => {
+        const st = this._hass?.states[id];
+        const icon = st?.attributes?.icon || DOMAIN_ICON[id.split(".")[0]] || (id.startsWith("cover.") ? "mdi:window-shutter" : "mdi:help-circle-outline");
+        return `<div class="row" draggable="true" data-i="${i}">
+          <ha-icon class="handle" icon="mdi:drag"></ha-icon>
+          <ha-icon class="ent" icon="${esc(icon)}"></ha-icon>
+          <div class="txt"><input class="nm" data-id="${esc(id)}" value="${esc((this._config.names || {})[id] || "")}" placeholder="${esc(fname(st, id))}" title="Eigener Name (leer = Standardname)"><div class="id">${esc(id)}</div></div>
+          <button class="b" data-mv="-1" ${i === 0 ? "disabled" : ""} title="Nach oben"><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+          <button class="b" data-mv="1" ${i === ids.length - 1 ? "disabled" : ""} title="Nach unten"><ha-icon icon="mdi:arrow-down"></ha-icon></button>
+          <button class="b" data-rm="1" title="Entfernen"><ha-icon icon="mdi:close"></ha-icon></button>
+        </div>`;
+      })
+      .join("");
+
+    const move = (from, to) => {
+      if (to < 0 || to >= ids.length || from === to) return;
+      const arr = [...this._config[k]];
+      const [it] = arr.splice(from, 1);
+      arr.splice(to, 0, it);
+      this._config[k] = arr;
+      this._fillList(list, k);
+      this._emit();
+    };
+
+    list.querySelectorAll(".row").forEach((row) => {
+      const i = Number(row.dataset.i);
+      row.querySelector('[data-mv="-1"]').onclick = () => move(i, i - 1);
+      row.querySelector('[data-mv="1"]').onclick = () => move(i, i + 1);
+      const inp = row.querySelector(".nm");
+      inp.addEventListener("input", () => {
+        const names = { ...(this._config.names || {}) };
+        const v = inp.value.trim();
+        if (v) names[inp.dataset.id] = v;
+        else delete names[inp.dataset.id];
+        if (Object.keys(names).length) this._config.names = names;
+        else delete this._config.names;
+        this._emit();
+      });
+      ["mousedown", "touchstart", "pointerdown", "dragstart"].forEach((ev) => inp.addEventListener(ev, (e) => e.stopPropagation()));
+      inp.addEventListener("focus", () => (row.draggable = false));
+      inp.addEventListener("blur", () => (row.draggable = true));
+      row.querySelector("[data-rm]").onclick = () => {
+        const gone = this._config[k][i];
+        this._config[k] = this._config[k].filter((_, j) => j !== i);
+        if (this._config.names && this._config.names[gone] && !["lights", "switches", "covers"].some((x) => this._config[x].includes(gone))) {
+          const names = { ...this._config.names };
+          delete names[gone];
+          if (Object.keys(names).length) this._config.names = names;
+          else delete this._config.names;
+        }
+        this._fillList(list, k);
+        this._emit();
+      };
+      // Maus: HTML-Drag & Drop
+      row.addEventListener("dragstart", (e) => {
+        this._drag = { k, i };
+        row.classList.add("drag");
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", String(i));
+      });
+      row.addEventListener("dragend", () => {
+        row.classList.remove("drag");
+        list.querySelectorAll(".over").forEach((x) => x.classList.remove("over"));
+      });
+      row.addEventListener("dragover", (e) => {
+        if (!this._drag || this._drag.k !== k) return;
+        e.preventDefault();
+        row.classList.add("over");
+      });
+      row.addEventListener("dragleave", () => row.classList.remove("over"));
+      row.addEventListener("drop", (e) => {
+        e.preventDefault();
+        row.classList.remove("over");
+        if (this._drag && this._drag.k === k) move(this._drag.i, i);
+        this._drag = null;
+      });
+      // Touch: am Griff ziehen
+      const handle = row.querySelector(".handle");
+      handle.addEventListener("touchstart", (e) => {
+        this._touch = { i, k };
+        row.classList.add("drag");
+        e.preventDefault();
+      }, { passive: false });
+      handle.addEventListener("touchmove", (e) => {
+        if (!this._touch) return;
+        e.preventDefault();
+        const t = e.touches[0];
+        const el = this.shadowRoot.elementFromPoint(t.clientX, t.clientY)?.closest(".row");
+        list.querySelectorAll(".over").forEach((x) => x.classList.remove("over"));
+        if (el && el.parentElement === list) {
+          el.classList.add("over");
+          this._touch.to = Number(el.dataset.i);
+        }
+      }, { passive: false });
+      handle.addEventListener("touchend", () => {
+        const t = this._touch;
+        this._touch = null;
+        row.classList.remove("drag");
+        if (t && t.to != null) move(t.i, t.to);
+      });
+    });
+  }
+
+  _updateNames() {
+    this.shadowRoot.querySelectorAll(".nm[data-id]").forEach((el) => {
+      el.placeholder = fname(this._hass?.states[el.dataset.id], el.dataset.id);
+    });
+  }
+
+}
+
+customElements.get("raum-karte") || customElements.define("raum-karte", RaumKarte);
+customElements.get("raum-karte-popup") || customElements.define("raum-karte-popup", RaumKartePopup);
+customElements.get("raum-karte-editor") || customElements.define("raum-karte-editor", RaumKarteEditor);
+
+window.customCards = window.customCards || [];
+if (!window.customCards.some((c) => c.type === "raum-karte"))
+  window.customCards.push({
+    type: "raum-karte",
+    name: "Raum-Karte",
+    description: "Raumkachel mit Pop-up für Heizung, Licht, Schalter und Rollos",
+    preview: false,
+  });
+
+console.info(`%c RAUM-KARTE %c v${RK_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
