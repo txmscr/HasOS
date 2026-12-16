@@ -5,6 +5,31 @@ Die Kachel zeigt den laufenden Druck. Ein Klick darauf öffnet ein breites Pop-u
 
 **Aktuelle Version:** 1.5.0
 
+## Schnellstart
+
+Über HACS installiert (oder manuell, siehe unten)? Dann Dashboard → **Stift** → **+ Karte hinzufügen** → „Drucker-Karte“ suchen **oder** **Manuell** wählen und diesen Basis-Code einfügen. Entity-IDs durch deine eigenen ersetzen. Alle weiteren Optionen stehen weiter unten bzw. lassen sich im visuellen Editor einstellen.
+
+```yaml
+type: custom:drucker-karte
+name: 3D-Drucker
+icon: mdi:printer-3d
+fortschritt: sensor.drucker_druckfortschritt
+restzeit: sensor.drucker_verbleibende_zeit
+status: sensor.drucker_druckstatus
+titelbild: image.drucker_titelbild
+bloecke:
+  - typ: fortschritt
+    titel: Aktueller Druck
+    breite: 2
+    hoehe: 1
+  - typ: kamera
+    titel: Live-Kamera
+    breite: 2
+    hoehe: 2
+    entity: camera.drucker_kamera
+    modus: live
+```
+
 ## Funktionen
 
 - **Kachel**

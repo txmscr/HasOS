@@ -4,6 +4,23 @@ Eine eigene Home-Assistant-Karte für einen Serverraum. Die Kachel zeigt den Zus
 
 **Aktuelle Version:** 1.3.0
 
+## Schnellstart
+
+Über HACS installiert (oder manuell, siehe unten)? Dann Dashboard → **Stift** → **+ Karte hinzufügen** → „Server-Karte“ suchen **oder** **Manuell** wählen und diesen Basis-Code einfügen. Entity-IDs durch deine eigenen ersetzen. Alle weiteren Optionen stehen weiter unten bzw. lassen sich im visuellen Editor einstellen.
+
+```yaml
+type: custom:server-karte
+name: Serverraum
+light: light.serverraum
+server:
+  - name: Server 01
+    switch: switch.server_01
+    power: sensor.server_01_leistung
+  - name: Server 02
+    switch: switch.server_02
+    power: sensor.server_02_leistung
+```
+
 ## Funktionen
 
 - **Kachel**

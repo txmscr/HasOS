@@ -4,6 +4,24 @@ Eigene Home-Assistant-Karte (`custom:raum-karte`) für einen Raum: eine Kachel m
 
 **Aktuelle Version: 1.9.1**
 
+## Schnellstart
+
+Über HACS installiert (oder manuell, siehe unten)? Dann Dashboard → **Stift** → **+ Karte hinzufügen** → „Raum-Karte“ suchen **oder** **Manuell** wählen und diesen Basis-Code einfügen. Entity-IDs durch deine eigenen ersetzen. Alle weiteren Optionen stehen weiter unten bzw. lassen sich im visuellen Editor einstellen.
+
+```yaml
+type: custom:raum-karte
+name: Wohnzimmer
+icon: mdi:sofa
+climate: climate.wohnzimmer
+lights:
+  - light.deckenlampe
+  - light.stehlampe
+switches:
+  - switch.steckdose_tv
+covers:
+  - cover.rollo_wohnzimmer
+```
+
 ## Funktionen
 
 **Kachel (Dashboard)**

@@ -4,6 +4,34 @@ Ein eigener **Ansichtstyp** für Home-Assistant-Dashboards. Du fügst Karten wie
 
 **Aktuelle Version:** 3.5.0
 
+## Schnellstart
+
+1. Dashboard öffnen → **Stift** (Bearbeiten) → Stift an der Ansicht (oder **+** für eine neue Ansicht).
+2. **⋮ → Im YAML-Editor bearbeiten**.
+3. Ganz oben `type: custom:frei-raster-ansicht` eintragen bzw. den folgenden Code einfügen und **Speichern**.
+4. Karten danach wie gewohnt über **+ Karte hinzufügen** einfügen und im Bearbeitungsmodus frei verschieben.
+
+Code für die Ansicht (im YAML-Editor der Ansicht ohne die Zeilen `views:` und `- `):
+
+```yaml
+type: custom:frei-raster-ansicht
+title: Home
+path: home
+icon: mdi:home
+cards: []
+```
+
+Oder im **Rohkonfigurations-Editor** des ganzen Dashboards (⋮ → Rohkonfigurations-Editor) als neue Ansicht:
+
+```yaml
+views:
+  - type: custom:frei-raster-ansicht
+    title: Home
+    path: home
+    icon: mdi:home
+    cards: []
+```
+
 ## Funktionen
 
 - Karten wie gewohnt hinzufügen über „+“ und die normale Kartenauswahl
