@@ -6,6 +6,7 @@ Eigene Karten, Ansichten und ESPHome-Projekte für Home Assistant. Jedes Projekt
 |---|---|---|---|
 | server-karte | Serverraum-Kachel mit Verbrauch je Server, schaltbarem Licht, Pop-up mit Ausschalt-Bestätigung und Verlaufsgraphen | 1.3.0 | [server-karte/](server-karte/) |
 | claude-nutzung-karte | Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown, Farbverlauf und Verlaufs-Pop-ups | 1.3.0 | [claude-nutzung-karte/](claude-nutzung-karte/) |
+| frei-raster-ansicht | Ansichtstyp mit freiem Raster: Karten frei verschieben und skalieren, feste Größen, mittig ausgerichtet, Handy-Layout | 3.5.0 | [frei-raster-ansicht/](frei-raster-ansicht/) |
 
 ## Allgemeine Installation von Karten
 
