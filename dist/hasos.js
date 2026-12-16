@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v1.0.1)
+/*! HasOS – Home Assistant Karten (Paket v1.0.2)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: claude-nutzung-karte, drucker-karte, energie-fluss-karte, frei-raster-ansicht, kamera-karte, raum-karte, server-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -8,7 +8,7 @@ const __hasosDefine = (name, klasse) => {
 };
 const __hasosKarten = [];
 
-/* ===== claude-nutzung-karte v? ===== */
+/* ===== claude-nutzung-karte v1.3.0 ===== */
 try {
 /*
  * custom:claude-nutzung-karte
@@ -1353,12 +1353,12 @@ if (!window.customCards.some((c) => c.type === 'claude-nutzung-karte')) {
 
 console.info(`%c CLAUDE-NUTZUNG-KARTE %c v${CNK_VERSION} `, 'background:#d97757;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 3px 3px 0;padding:2px 4px');
 
-  __hasosKarten.push("claude-nutzung-karte ?");
+  __hasosKarten.push("claude-nutzung-karte 1.3.0");
 } catch (e) {
   console.error("HasOS: claude-nutzung-karte konnte nicht geladen werden", e);
 }
 
-/* ===== drucker-karte v? ===== */
+/* ===== drucker-karte v1.5.0 ===== */
 try {
 /*
  * drucker-karte.js  –  custom:drucker-karte  v1.5.0
@@ -3472,12 +3472,12 @@ if (!window.customCards.some((c) => c.type === "drucker-karte")) {
 
 console.info(`%c DRUCKER-KARTE %c v${DK_VERSION} `, "background:#ff8a3d;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("drucker-karte ?");
+  __hasosKarten.push("drucker-karte 1.5.0");
 } catch (e) {
   console.error("HasOS: drucker-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-fluss-karte v? ===== */
+/* ===== energie-fluss-karte v2.6.0 ===== */
 try {
 /*
  * Energie-Fluss-Karte (custom:energie-fluss-karte)
@@ -6552,12 +6552,12 @@ console.info(
   "color:#ff5722;background:#1c1c1c;border-radius:0 4px 4px 0"
 );
 
-  __hasosKarten.push("energie-fluss-karte ?");
+  __hasosKarten.push("energie-fluss-karte 2.6.0");
 } catch (e) {
   console.error("HasOS: energie-fluss-karte konnte nicht geladen werden", e);
 }
 
-/* ===== frei-raster-ansicht v? ===== */
+/* ===== frei-raster-ansicht v3.5.0 ===== */
 try {
 /*
  * frei-raster-ansicht.js  –  eigener Ansichtstyp für Home Assistant
@@ -7189,12 +7189,12 @@ console.info(
   "background:#03a9f4;color:#fff", "background:#333;color:#fff"
 );
 
-  __hasosKarten.push("frei-raster-ansicht ?");
+  __hasosKarten.push("frei-raster-ansicht 3.5.0");
 } catch (e) {
   console.error("HasOS: frei-raster-ansicht konnte nicht geladen werden", e);
 }
 
-/* ===== kamera-karte v? ===== */
+/* ===== kamera-karte v1.3.0 ===== */
 try {
 /*
  * kamera-karte.js – Home Assistant Custom Card
@@ -8857,12 +8857,12 @@ if (!window.customCards.some((c) => c.type === 'kamera-karte')) {
 
 console.info(`%c KAMERA-KARTE %c v${KK_VERSION} `, 'background:#e6c463;color:#3b3220;font-weight:700', 'background:#333;color:#fff');
 
-  __hasosKarten.push("kamera-karte ?");
+  __hasosKarten.push("kamera-karte 1.3.0");
 } catch (e) {
   console.error("HasOS: kamera-karte konnte nicht geladen werden", e);
 }
 
-/* ===== raum-karte v? ===== */
+/* ===== raum-karte v1.9.1 ===== */
 try {
 /*
  * Raum-Karte für Home Assistant – v1.9.1
@@ -10701,7 +10701,7 @@ if (!window.customCards.some((c) => c.type === "raum-karte"))
 
 console.info(`%c RAUM-KARTE %c v${RK_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
 
-  __hasosKarten.push("raum-karte ?");
+  __hasosKarten.push("raum-karte 1.9.1");
 } catch (e) {
   console.error("HasOS: raum-karte konnte nicht geladen werden", e);
 }
@@ -11730,7 +11730,7 @@ try {
   console.error("HasOS: server-karte konnte nicht geladen werden", e);
 }
 
-/* ===== wetter-popup-karte v? ===== */
+/* ===== wetter-popup-karte v1.1.0 ===== */
 try {
 /*
  * Wetter Pop-up Karte – custom:wetter-popup-karte
@@ -13648,13 +13648,13 @@ if (!window.customCards.some((c) => c.type === WPK_TAG)) {
 
 console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#5089a6;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 
-  __hasosKarten.push("wetter-popup-karte ?");
+  __hasosKarten.push("wetter-popup-karte 1.1.0");
 } catch (e) {
   console.error("HasOS: wetter-popup-karte konnte nicht geladen werden", e);
 }
 
 console.info(
-  "%c HasOS %c v1.0.1 ",
+  "%c HasOS %c v1.0.2 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
