@@ -1,7 +1,7 @@
 name: Paket bauen und veröffentlichen
 
-# Läuft automatisch, sobald eine Karte (z. B. raum-karte/raum-karte.js) auf main
-# geändert wird: baut dist/hasos.js neu, erhöht die Version und erstellt ein
+# Läuft automatisch, sobald eine Karte (z. B. raum-karte/raum-karte.js) oder eine
+# Anleitung (README.md) auf main geändert wird: baut dist/hasos.js neu, erhöht die Version und erstellt ein
 # GitHub-Release. HACS zeigt das dann allen Nutzern als Update an.
 
 on:
@@ -10,6 +10,10 @@ on:
     paths:
       - "*/*.js"
       - "scripts/**"
+      - "README.md"
+      - "*/README.md"
+      - "hacs.json"
+      - ".github/workflows/release.yml"
       - "!dist/**"
   workflow_dispatch:
 
