@@ -1,0 +1,163 @@
+# Wetter Pop-up Karte (`custom:wetter-popup-karte`)
+
+**Version:** 1.1.0
+
+Eine Wetterkarte für Home Assistant mit großer Uhr, aktueller Temperatur und animiertem Wettersymbol. Ein Klick öffnet ein Pop-up mit Stundenverlauf, Regen, den nächsten Tagen und Detailwerten. Fast jeder Wert ist anklickbar und öffnet einen Verlaufsgraphen oder eine Detailansicht.
+
+## Funktionen
+
+**Kachel**
+- Große Uhrzeit (24 h oder 12 h, optional mit Sekunden) und Datum
+- Aktuelle Temperatur mit animiertem Wettersymbol (Sonne, Mond, Wolken, Regen, Schnee, Gewitter, Nebel, Wind)
+- Hintergrund mit Farbverlauf je nach Wetterlage und Tageszeit, mit Effekten wie Regentropfen, Schneeflocken, Sonnenschein oder Sternen
+- Infozeile mit Höchst- und Tiefstwert, Regenwahrscheinlichkeit und Wind
+- **Passt sich automatisch an die Kartengröße an:** Schriften und Symbol werden kleiner, dann werden Infozeile, Datum und Wettertext ausgeblendet. Ist die Karte schmal und hoch, werden die Inhalte untereinander angeordnet.
+
+**Pop-up**
+- Kopfbereich mit Symbol, Temperatur, gefühlter Temperatur, Höchst- und Tiefstwert und Uhr
+- Stündlich: Temperaturkurve mit Farbverlauf, Regenwahrscheinlichkeit oder Regenmenge als Balken, Symbole pro Stunde. Scrollen mit Mausrad oder durch Ziehen.
+- Nächste Tage: Temperaturbalken, Regen, Symbol, Markierung der aktuellen Temperatur
+- Details: gefühlte Temperatur, Luftfeuchte, Wind mit Kompass, Böen, Luftdruck, UV-Index, Sichtweite, Taupunkt, Bewölkung, Regenmenge heute, Sonnenbogen mit Auf- und Untergang
+- Am Handy öffnet sich das Pop-up als Sheet von unten
+
+**Alles anklickbar**
+
+| Element | Aktion |
+|---|---|
+| Kachel: Temperatur | Verlaufsgraph Temperatur |
+| Kachel: Höchst/Tiefst-Chip, Regen-Chip | Detailansicht heute |
+| Kachel: Wind-Chip | Verlaufsgraph Wind |
+| Kachel: restliche Fläche | Pop-up öffnen |
+| Pop-up: Temperatur, „Gefühlt“ | Verlaufsgraph |
+| Pop-up: Symbol, Höchst/Tiefst | Detailansicht heute |
+| Stunde im Stundenverlauf | Stunden-Detail (mit ‹ › blättern) |
+| Tag in „Nächste Tage“ | Tagesansicht mit Stundenverlauf (mit ‹ › blättern) |
+| Detail-Kacheln | Verlaufsgraph (24 Std. / 48 Std. / 7 Tage, Min/Max/Ø, Wert beim Darüberfahren) |
+| Sonne | Infofenster von Home Assistant |
+
+Die Verlaufsgraphen nutzen den Recorder von Home Assistant. Sind eigene Sensoren eingetragen, zeigt die Karte deren Werte und Verlauf, sonst die Attribute der Wetter-Entität.
+
+Alle Einstellungen sind im visuellen Editor verfügbar.
+
+## Installation
+
+1. **Datei kopieren:** Lege `wetter-popup-karte.js` in den Ordner `/config/www/` deiner Home-Assistant-Installation (z. B. über den File Editor, Samba oder Studio Code Server). Gibt es den Ordner `www` noch nicht, lege ihn an und starte Home Assistant einmal neu.
+2. **Ressource einbinden:** Öffne **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
+   - URL: `/local/wetter-popup-karte.js?v=1.1.0`
+   - Ressourcentyp: **JavaScript-Modul**
+3. **Browser-Cache leeren:** Lade die Seite mit **Strg+F5** neu (Mac: Cmd+Shift+R). In der Companion-App: Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen.
+4. **Karte hinzufügen:** Dashboard bearbeiten → Karte hinzufügen → „Wetter Pop-up Karte“ suchen.
+
+**Update:** Datei in `/config/www/` ersetzen und in der Ressource die Versionsnummer erhöhen (z. B. `?v=1.1.0` → `?v=1.2.0`), dann den Browser-Cache leeren.
+
+## YAML-Beispiel (alle Optionen)
+
+```yaml
+type: custom:wetter-popup-karte
+entity: weather.forecast_home
+name: Zuhause
+temperatur_sensor: sensor.aussen_temperatur
+luftfeuchte_sensor: sensor.aussen_luftfeuchte
+wind_sensor: sensor.wind_geschwindigkeit
+luftdruck_sensor: sensor.luftdruck
+sonnen_entitaet: sun.sun
+zeitformat: "24"
+sekunden: false
+datum_anzeigen: true
+kachel_layout: standard
+kachel_infos: true
+hintergrund: dynamisch
+partikel: true
+animationen: true
+auto_anpassen: true
+kachel_hoehe: 180
+uhr_groesse: 64
+icon_groesse: 84
+nachkommastellen: 0
+popup_breite: 880
+popup_bereiche:
+  - kopf
+  - stunden
+  - tage
+  - details
+stunden: 24
+stunden_regen: auto
+tage: 7
+verlauf_zeitraum: "24"
+details:
+  - gefuehlt
+  - luftfeuchte
+  - wind
+  - luftdruck
+  - uv
+  - sichtweite
+  - taupunkt
+  - sonne
+```
+
+Minimal reicht:
+
+```yaml
+type: custom:wetter-popup-karte
+entity: weather.forecast_home
+```
+
+## Optionen
+
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `entity` | string | – (Pflicht) | Wetter-Entität (`weather.*`) |
+| `name` | string | Name der Entität | Ort/Name im Pop-up und als Chip auf der Kachel |
+| `temperatur_sensor` | string | – | Eigener Temperatursensor statt Wert der Wetter-Entität (Anzeige und Verlauf) |
+| `luftfeuchte_sensor` | string | – | Eigener Luftfeuchte-Sensor |
+| `wind_sensor` | string | – | Eigener Wind-Sensor |
+| `luftdruck_sensor` | string | – | Eigener Luftdruck-Sensor |
+| `sonnen_entitaet` | string | `sun.sun` | Sonnen-Entität für Tag/Nacht und Sonnenbogen |
+| `zeitformat` | `"24"` / `"12"` | `"24"` | 24-Stunden- oder 12-Stunden-Anzeige (AM/PM) |
+| `sekunden` | boolean | `false` | Sekunden auf der Kachel anzeigen |
+| `datum_anzeigen` | boolean | `true` | Datum unter der Uhr anzeigen |
+| `kachel_layout` | `standard` / `zentriert` | `standard` | Uhr links und Wetter rechts, oder alles zentriert untereinander |
+| `kachel_infos` | boolean | `true` | Infozeile mit Höchst/Tiefst, Regen und Wind |
+| `hintergrund` | `dynamisch` / `karte` / `transparent` | `dynamisch` | Farbverlauf je nach Wetter, Theme-Hintergrund oder transparent |
+| `partikel` | boolean | `true` | Wettereffekte im Hintergrund (nur bei `dynamisch`) |
+| `animationen` | boolean | `true` | Animierte Wettersymbole |
+| `auto_anpassen` | boolean | `true` | Inhalte automatisch an die Kartengröße anpassen |
+| `kachel_hoehe` | number (px) | `180` | Mindesthöhe der Kachel (bei kleinerem Rasterplatz passt sie sich an) |
+| `uhr_groesse` | number (px) | `64` | Maximale Schriftgröße der Uhr |
+| `icon_groesse` | number (px) | `84` | Maximale Größe des Wettersymbols |
+| `nachkommastellen` | number | `0` | Nachkommastellen der aktuellen Temperatur (0 oder 1) |
+| `popup_breite` | number (px) | `880` | Breite des Pop-ups am PC |
+| `popup_bereiche` | Liste | `[kopf, stunden, tage, details]` | Welche Bereiche im Pop-up erscheinen, in dieser Reihenfolge |
+| `stunden` | number | `24` | Anzahl Stunden im Stundenverlauf |
+| `stunden_regen` | `auto` / `wahrscheinlichkeit` / `menge` | `auto` | Regenanzeige pro Stunde (auto: Wahrscheinlichkeit, wenn vorhanden, sonst Menge) |
+| `tage` | number | `7` | Anzahl Tage in „Nächste Tage“ |
+| `verlauf_zeitraum` | `"24"` / `"48"` / `"168"` | `"24"` | Standard-Zeitraum der Verlaufsgraphen in Stunden |
+| `details` | Liste | `[gefuehlt, luftfeuchte, wind, luftdruck, uv, sichtweite, taupunkt, sonne]` | Detail-Kacheln und Reihenfolge. Möglich: `gefuehlt`, `luftfeuchte`, `wind`, `boeen`, `luftdruck`, `uv`, `sichtweite`, `taupunkt`, `bewoelkung`, `niederschlag`, `sonne` |
+
+**Hinweis zum Regen:** Die Regenwahrscheinlichkeit pro Stunde liefern nur manche Integrationen (z. B. DWD, OpenWeatherMap). Met.no (Standard in Home Assistant) liefert nur die Regenmenge. Dann zeigt die Karte automatisch Millimeter an.
+
+## Vorschau
+
+**Kachel**
+
+![Kachel](images/kachel.png)
+
+**Pop-up**
+
+![Pop-up](images/popup.png)
+
+## Changelog
+
+### 1.1.0
+- Alles anklickbar: Temperatur, Chips, Detail-Kacheln, Stunden und Tage öffnen Verlaufsgraphen bzw. Detailansichten
+- Verlaufs-Pop-up mit 24 Std. / 48 Std. / 7 Tage, Min/Max/Durchschnitt und Wertanzeige beim Darüberfahren
+- Stunden- und Tagesansicht mit Blättern (‹ ›) und „Zurück“-Navigation
+- Automatische Anpassung der Kachel an die Kartengröße (Verkleinern, Ausblenden, schmales Layout)
+- Eigene Sensoren für Luftfeuchte, Wind und Luftdruck
+- Neue Optionen: `auto_anpassen`, `verlauf_zeitraum`, `luftfeuchte_sensor`, `wind_sensor`, `luftdruck_sensor`
+
+### 1.0.0
+- Erste Version: Kachel mit großer Uhr, Temperatur und animiertem Wettersymbol
+- Pop-up mit Kopfbereich, Stundenverlauf (Temperatur und Regen), nächsten Tagen und Details
+- Dynamischer Hintergrund mit Wettereffekten
+- Visueller Editor mit allen Optionen
