@@ -5,6 +5,7 @@ Eigene Karten, Ansichten und ESPHome-Projekte für Home Assistant. Jedes Projekt
 | Name | Kurzbeschreibung | Version | Link |
 |---|---|---|---|
 | server-karte | Serverraum-Kachel mit Verbrauch je Server, schaltbarem Licht, Pop-up mit Ausschalt-Bestätigung und Verlaufsgraphen | 1.3.0 | [server-karte/](server-karte/) |
+| claude-nutzung-karte | Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown, Farbverlauf und Verlaufs-Pop-ups | 1.3.0 | [claude-nutzung-karte/](claude-nutzung-karte/) |
 
 ## Allgemeine Installation von Karten
 
