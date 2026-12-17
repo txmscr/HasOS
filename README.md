@@ -38,7 +38,7 @@ Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [p
 | raum-karte | Raum-Kachel mit Status und Alle-Lichter-Knopf, Pop-up mit Heizung (Thermostat + Verlauf), Rollos, Licht (inkl. Lampen-Pop-up) und Schaltern | 1.10.1 | [raum-karte/](https://github.com/txmscr/HasOS/tree/main/raum-karte) |
 | server-karte | Serverraum-Kachel mit Verbrauch je Server, schaltbarem Licht, Pop-up mit Ausschalt-Bestätigung und Verlaufsgraphen | 1.4.1 | [server-karte/](https://github.com/txmscr/HasOS/tree/main/server-karte) |
 | energie-fluss-karte | Energie-Kachel (Netz, PV, Stockwerke) mit Pop-up-Übersicht aller Stockwerke, Räume und Geräte, Fluss-Diagramm und Verlaufs-Pop-ups für jeden Wert | 2.8.1 | [energie-fluss-karte/](https://github.com/txmscr/HasOS/tree/main/energie-fluss-karte) |
-| wetter-popup-karte | Große Uhr mit aktuellem Wetter, Pop-up mit Stundenverlauf, Regen, nächsten Tagen, Details und Verlaufsgraphen | 1.2.1 | [wetter-popup-karte/](https://github.com/txmscr/HasOS/tree/main/wetter-popup-karte) |
+| wetter-popup-karte | Große Uhr mit aktuellem Wetter, Pop-up mit Stundenverlauf, Regen, nächsten Tagen, Details und Verlaufsgraphen | 1.3.0 | [wetter-popup-karte/](https://github.com/txmscr/HasOS/tree/main/wetter-popup-karte) |
 | kamera-karte | Kamera-Kachel mit Live-Hintergrund und Pop-up aller Kameras (frei anpassbare Anordnung), dazu ein unsichtbares Bewegungs-Pop-up | 1.4.1 | [kamera-karte/](https://github.com/txmscr/HasOS/tree/main/kamera-karte) |
 | drucker-karte | 3D-Drucker-Kachel (Bambu H2D) mit Titelbild, Fortschritt und Restzeit; Pop-up mit Kamera, AMS, Temperaturen, Lüftern und Detail-Pop-ups mit Verlauf | 1.6.1 | [drucker-karte/](https://github.com/txmscr/HasOS/tree/main/drucker-karte) |
 | claude-nutzung-karte | Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown, Farbverlauf und Verlaufs-Pop-ups | 1.4.1 | [claude-nutzung-karte/](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-karte) |
@@ -159,12 +159,17 @@ gruppen:
 
 <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/wetter-popup-karte/images/kachel.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/wetter-popup-karte/images/popup.png" width="260">
 
-Große Uhr mit Wetter, Pop-up mit Stunden- und Tagesvorschau.
+Große Uhr mit Wetter, Pop-up mit Stunden- und Tagesvorschau. Farben (Kachel, Verlauf, Blöcke, Akzent) im Editor unter **Farben** einstellbar.
 
 ```yaml
 type: custom:wetter-popup-karte
 entity: weather.forecast_home
 name: Zuhause
+hintergrund: farbe            # dynamisch | karte | farbe | transparent
+kachel_farbe: [30, 50, 80]
+gradient_strength: 30         # Schein oben rechts, 30 = wie die anderen Karten
+akzent: farbe
+akzent_farbe: [241, 237, 228]
 ```
 
 ### Kamera-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/kamera-karte)
