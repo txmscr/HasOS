@@ -84,6 +84,9 @@ async def test_a_new_entry_is_not_migrated(hass):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "pakete"}
+    )
     with patch(SETUP, return_value=True):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_POSTCODE: "10115", CONF_KEEP_DELIVERED_DAYS: 3}

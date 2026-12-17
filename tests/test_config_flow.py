@@ -37,6 +37,9 @@ async def test_user_flow_with_valid_key(hass):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "pakete"}
+    )
     assert result["type"] is FlowResultType.FORM
     with patch(VALIDATE, return_value=True), patch(SETUP, return_value=True):
         result = await hass.config_entries.flow.async_configure(
@@ -53,6 +56,9 @@ async def test_user_flow_invalid_key(hass):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "pakete"}
+    )
     with patch(VALIDATE, return_value=False):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
@@ -64,6 +70,9 @@ async def test_user_flow_invalid_key(hass):
 async def test_user_flow_without_key_and_bad_postcode(hass):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "pakete"}
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_POSTCODE: "5380", CONF_KEEP_DELIVERED_DAYS: 3}
@@ -82,6 +91,9 @@ async def test_user_flow_postcode_is_optional(hass):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "pakete"}
+    )
     with patch(SETUP, return_value=True):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_POSTCODE: "", CONF_KEEP_DELIVERED_DAYS: 3}
@@ -91,13 +103,26 @@ async def test_user_flow_postcode_is_optional(hass):
     assert result["data"][CONF_POSTCODE] == ""
 
 
+ORTE = "custom_components.hasos.config_flow.ZawClient.orte"
+
+
 async def test_single_instance(hass):
+    """With parcel tracking set up, "add" goes on to the waste calendar."""
     MockConfigEntry(domain=DOMAIN, data={}).add_to_hass(hass)
+    with patch(ORTE, return_value=[{"id": "90", "name": "Dieburg", "area_id": "0"}]):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "abfall"
+
+
+async def test_menu_offers_parcels_and_waste(hass):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "single_instance_allowed"
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["pakete", "abfall"]
 
 
 async def test_reauth(hass):
@@ -204,6 +229,9 @@ async def test_user_flow_strips_key(hass):
     """A key with surrounding whitespace is saved stripped."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "pakete"}
     )
     with patch(VALIDATE, return_value=True), patch(SETUP, return_value=True):
         result = await hass.config_entries.flow.async_configure(

@@ -109,8 +109,8 @@ def test_track17_service_translations_present():
 
 
 def test_postcode_note_names_dhl_and_gls():
-    english = _load("strings.json")["config"]["step"]["user"]["description"]
-    german = _load("translations/de.json")["config"]["step"]["user"]["description"]
+    english = _load("strings.json")["config"]["step"]["pakete"]["description"]
+    german = _load("translations/de.json")["config"]["step"]["pakete"]["description"]
     assert english.endswith("lets DHL return more details and GLS the tracking history.")
     assert german.endswith("liefert DHL zusätzliche Details und GLS den Sendungsverlauf.")
 
@@ -201,7 +201,7 @@ def test_country_translations_present():
     for name, (label, options) in labels.items():
         strings = _load(name)
         assert strings["selector"]["country"]["options"] == options
-        for step in (strings["config"]["step"]["user"], strings["options"]["step"]["settings"]):
+        for step in (strings["config"]["step"]["pakete"], strings["options"]["step"]["settings"]):
             assert step["data"]["country"] == label
             assert list(step["data"]).index("country") + 1 == list(step["data"]).index("postcode")
             assert "country" in step["data_description"]
@@ -272,7 +272,7 @@ def test_hide_names_translations_present():
         privacy = _load(name)["options"]["step"]["settings"]["sections"]["privacy"]
         assert privacy["data"]["hide_names"] == label
         assert privacy["data_description"]["hide_names"]
-        assert "hide_names" not in _load(name)["config"]["step"]["user"]["data"]
+        assert "hide_names" not in _load(name)["config"]["step"]["pakete"]["data"]
     text = _load("translations/de.json")["options"]["step"]["settings"]["sections"][
         "privacy"
     ]["data_description"]["hide_names"]

@@ -11,6 +11,8 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import ParcelConfigEntry
+from .abfall_entities import async_setup_calendar
+from .const import is_abfall
 from .coordinator import ParcelCoordinator
 from .models import CLOSED_STATUSES, Parcel
 
@@ -20,6 +22,9 @@ async def async_setup_entry(
     entry: ParcelConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
+    if is_abfall(entry):
+        await async_setup_calendar(entry, async_add_entities)
+        return
     async_add_entities([ParcelCalendar(entry.runtime_data)])
 
 

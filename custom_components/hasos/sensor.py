@@ -13,8 +13,9 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 
 from . import ParcelConfigEntry
+from .abfall_entities import async_setup_sensors
 from .carriers.track17 import ENRICH_LOCATION
-from .const import CARRIER_OTHER, TRACK17_SOURCE, VERSION
+from .const import CARRIER_OTHER, TRACK17_SOURCE, VERSION, is_abfall
 from .coordinator import ParcelCoordinator
 from .links import tracking_url
 from .models import PROGRESS_STEP, Parcel, ParcelStatus
@@ -65,6 +66,9 @@ async def async_setup_entry(
     entry: ParcelConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
+    if is_abfall(entry):
+        await async_setup_sensors(entry, async_add_entities)
+        return
     coordinator = entry.runtime_data
     known: dict[str, ParcelSensor] = {}
     _remove_ghost_entities(hass, entry.entry_id, coordinator.store.parcels)

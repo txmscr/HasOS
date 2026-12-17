@@ -1,19 +1,19 @@
 # HasOS – Home Assistant Projekte
 
-Eigene Karten, Ansichten, eine Integration für Paketverfolgung und ESPHome-Projekte für Home Assistant. Jedes Projekt liegt in einem eigenen Ordner mit Code, Anleitung (README) und Beispielbildern.
+Eigene Karten, Ansichten, eine Integration für Paketverfolgung und Abfallkalender und ESPHome-Projekte für Home Assistant. Jedes Projekt liegt in einem eigenen Ordner mit Code, Anleitung (README) und Beispielbildern.
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 [![Release](https://img.shields.io/github/v/release/txmscr/HasOS)](https://github.com/txmscr/HasOS/releases)
 
 ## Installation über HACS (empfohlen)
 
-HasOS ist **eine Integration**, die alle Karten, die Frei-Raster-Ansicht und die Paketverfolgung (E-Mail-Import) mitbringt. Einmal installieren, und alles ist verfügbar. Updates erscheinen automatisch in HACS.
+HasOS ist **eine Integration**, die alle Karten, die Frei-Raster-Ansicht, die Paketverfolgung (E-Mail-Import) und den Abfallkalender (ZAW Darmstadt-Dieburg) mitbringt. Einmal installieren, und alles ist verfügbar. Updates erscheinen automatisch in HACS.
 
 1. **HACS** öffnen → oben rechts **⋮** → **Benutzerdefinierte Repositories**.
 2. Repository: `https://github.com/txmscr/HasOS` · Typ: **Integration** → **Hinzufügen**.
 3. In HACS nach **HasOS** suchen → **Herunterladen**.
 4. **Home Assistant neu starten** (Einstellungen → System → Neustart).
-5. **Einstellungen → Geräte & Dienste → Integration hinzufügen** → „HasOS“ → **Absenden**. Alle Felder sind optional.
+5. **Einstellungen → Geräte & Dienste → Integration hinzufügen** → „HasOS“ → **Paketverfolgung** wählen → **Absenden** (alle Felder optional). Den **Abfallkalender** fügst du genauso hinzu, siehe unten.
 6. Browser neu laden (Strg + F5) bzw. in der App den Frontend-Cache zurücksetzen.
 
 Die Integration trägt die Ressource (`/hasos/hasos-pakete-card.js`) selbst ein und lädt darüber alle Karten. Danach kannst du die Karten wie gewohnt über **+ Karte hinzufügen** auswählen (z. B. „Raum-Karte“, „Server-Karte“). Nach jedem Update: Home Assistant neu starten und Strg + F5.
@@ -44,6 +44,7 @@ Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [p
 | claude-nutzung-karte | Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown, Farbverlauf und Verlaufs-Pop-ups | 1.3.0 | [claude-nutzung-karte/](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-karte) |
 | kalender-karte | Kalender-Kachel mit anstehenden Terminen (z. B. Google Kalender), Pop-up mit Monatsansicht, Tagesliste, Termin-Details und neuem Termin | 1.0.0 | [kalender-karte/](https://github.com/txmscr/HasOS/tree/main/kalender-karte) |
 | paket-karte | Paket-Kachel mit frei wählbaren Zählern (Versendet, In Zustellung, Zugestellt …), Pop-up mit allen Sendungen, Liefertag, Fortschritt und Verlauf; Pakete kommen per E-Mail-Import der HasOS-Integration | 1.4.0 | [paket-karte/](https://github.com/txmscr/HasOS/tree/main/paket-karte) |
+| abfallkalender | Abfuhrtermine des ZAW Darmstadt-Dieburg als Kalender `calendar.abfall` und Sensoren (nächste Abholung, je Tonne), eingerichtet über Ort und Straße in der HasOS-Integration; Anzeige mit der Kalender-Karte | 1.0.0 | [abfallkalender/](https://github.com/txmscr/HasOS/tree/main/abfallkalender) |
 
 ## Einbinden im Dashboard (Basis-Code)
 
@@ -260,6 +261,21 @@ zaehler:          # optional: shipped, delivery, pickup, delivered, problem, unt
   - delivery
 ```
 
+### Abfallkalender (ZAW Darmstadt-Dieburg) · [Anleitung](https://github.com/txmscr/HasOS/tree/main/abfallkalender)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/abfallkalender/images/kachel.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/abfallkalender/images/popup.png" width="420">
+
+Teil der HasOS-Integration: **Einstellungen → Geräte & Dienste → Integration hinzufügen → HasOS → Abfallkalender**, Ort und Straße wählen. Danach gibt es `calendar.abfall`, `sensor.abfall_nachste_abholung` und je Tonne einen Sensor (z. B. `sensor.abfall_biotonne`). Angezeigt wird der Kalender mit der Kalender-Karte:
+
+```yaml
+type: custom:kalender-karte
+name: Abfall
+icon: mdi:trash-can-outline
+kalender:
+  - entity: calendar.abfall
+    farbe: "#7bc67e"
+```
+
 ## Vorschau
 
 In derselben Reihenfolge wie oben. Mehr Bilder, alle Optionen und den Changelog findest du in der Anleitung der jeweiligen Karte.
@@ -271,6 +287,8 @@ In derselben Reihenfolge wie oben. Mehr Bilder, alle Optionen und den Changelog 
 | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/energie-fluss-karte/images/popup-uebersicht.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/wetter-popup-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/drucker-karte/images/popup.png" width="260"> |
 | **Claude-Nutzung-Karte** | **Kalender-Karte** | **Paket-Karte** |
 | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/claude-nutzung-karte/images/kachel.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/kalender-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/paket-karte/images/popup.png" width="260"> |
+| **Abfallkalender** | | |
+| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/abfallkalender/images/popup.png" width="260"> | | |
 
 ## Manuelle Installation (ohne HACS)
 

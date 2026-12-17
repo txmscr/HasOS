@@ -118,4 +118,4 @@ def test_remove_texts_are_in_the_options_settings_step(name):
     for part in ("data", "data_description"):
         for key in ("dhl_api_key_remove", "track17_api_key_remove"):
             assert key in settings[part], (name, part, key)
-    assert "dhl_api_key_remove" not in texts["config"]["step"]["user"]["data"]
+    assert "dhl_api_key_remove" not in texts["config"]["step"]["pakete"]["data"]

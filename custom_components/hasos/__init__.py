@@ -16,6 +16,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
+from .abfall import AbfallCoordinator
 from .card_install import BUNDLED_CARD, KARTEN, card_hash, card_url, remove_old_copy
 from .carriers import build_carriers
 from .carriers.base import AuthError, CarrierError
@@ -52,6 +53,8 @@ from .const import (
     LEGACY_NOTIFY_EVENTS,
     SELECTABLE_CARRIERS,
     entry_country,
+    is_abfall,
+    parcel_entries,
 )
 from .coordinator import ParcelCoordinator
 from .detect import UnsupportedNumber
@@ -66,6 +69,7 @@ from .websocket import async_register_websocket
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.CALENDAR, Platform.SWITCH]
+ABFALL_PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.CALENDAR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 type ParcelConfigEntry = ConfigEntry[ParcelCoordinator]
@@ -74,7 +78,7 @@ TRACK17_ISSUES = ("track17_auth", "track17_quota_low", "track17_quota_exhausted"
 
 
 def _coordinator(hass: HomeAssistant) -> ParcelCoordinator:
-    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    entries = parcel_entries(hass)
     if not entries:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_tracked")
     return entries[0].runtime_data
@@ -387,6 +391,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ParcelConfigEntry) -> bool:
     """Set up from a config entry."""
+    if is_abfall(entry):
+        abfall = AbfallCoordinator(hass, entry)
+        await abfall.async_config_entry_first_refresh()
+        entry.runtime_data = abfall
+        await hass.config_entries.async_forward_entry_setups(entry, ABFALL_PLATFORMS)
+        entry.async_on_unload(entry.add_update_listener(_reload))
+        return True
     _migrate_legacy_imap_host(hass, entry)
     store = ParcelStore(hass)
     await store.async_load()
@@ -477,4 +488,5 @@ async def _reload(hass: HomeAssistant, entry: ParcelConfigEntry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ParcelConfigEntry) -> bool:
     """Unload."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    platforms = ABFALL_PLATFORMS if is_abfall(entry) else PLATFORMS
+    return await hass.config_entries.async_unload_platforms(entry, platforms)

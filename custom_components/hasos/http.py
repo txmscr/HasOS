@@ -7,7 +7,7 @@ from http import HTTPStatus
 from aiohttp import web
 from homeassistant.components.http import KEY_HASS, HomeAssistantView
 
-from .const import DOMAIN
+from .const import parcel_entries
 
 
 class ImportMailView(HomeAssistantView):
@@ -34,7 +34,7 @@ class ImportMailView(HomeAssistantView):
         raw = (await request.read()).removeprefix(b"\xef\xbb\xbf").lstrip()
         if not raw:
             return self.json_message("The request body is empty.", HTTPStatus.BAD_REQUEST)
-        entries = hass.config_entries.async_loaded_entries(DOMAIN)
+        entries = parcel_entries(hass)
         result = await entries[0].runtime_data.async_import_raw_mail(raw) if entries else None
         if result is None:
             return self.json_message(

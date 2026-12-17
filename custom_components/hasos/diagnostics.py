@@ -42,6 +42,7 @@ from .const import (
     NOTIFY_SERVICE_PREFIX,
     VERSION,
     entry_country,
+    is_abfall,
     known_country,
 )
 from .coordinator import ParcelCoordinator
@@ -223,6 +224,19 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostics for the config entry."""
+    if is_abfall(entry):
+        # Ohne Ort und Straße: nur, ob und wie viel der ZAW liefert.
+        abfall = entry.runtime_data
+        daten = abfall.data
+        return {
+            "integration_version": VERSION,
+            "home_assistant_version": HA_VERSION,
+            "typ": "abfall",
+            "last_update_success": abfall.last_update_success,
+            "arten": sorted(daten.arten) if daten else [],
+            "termine": len(daten.termine) if daten else 0,
+            "gewaehlt": sorted(abfall.entry.options.get("arten") or []),
+        }
     coordinator: ParcelCoordinator = entry.runtime_data
     state = coordinator.diagnostics()
     budget = coordinator.store.ups_budget
