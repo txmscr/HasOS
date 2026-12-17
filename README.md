@@ -18,7 +18,7 @@ HasOS ist **eine Integration**, die alle Karten, die Frei-Raster-Ansicht und die
 
 Die Integration trägt die Ressource (`/hasos/hasos-pakete-card.js`) selbst ein und lädt darüber alle Karten. Danach kannst du die Karten wie gewohnt über **+ Karte hinzufügen** auswählen (z. B. „Raum-Karte“, „Server-Karte“). Nach jedem Update: Home Assistant neu starten und Strg + F5.
 
-Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [paket-karte/](paket-karte/).
+Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [paket-karte/](https://github.com/txmscr/HasOS/tree/main/paket-karte).
 
 ### Umstieg von der alten Installation (HasOS Karten als Dashboard + HasOS Pakete)
 
@@ -34,22 +34,24 @@ Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [p
 
 | Name | Kurzbeschreibung | Version | Link |
 |---|---|---|---|
-| drucker-karte | 3D-Drucker-Kachel (Bambu H2D) mit Titelbild, Fortschritt und Restzeit; Pop-up mit Kamera, AMS, Temperaturen, Lüftern und Detail-Pop-ups mit Verlauf | 1.6.0 | [drucker-karte/](drucker-karte/) |
-| server-karte | Serverraum-Kachel mit Verbrauch je Server, schaltbarem Licht, Pop-up mit Ausschalt-Bestätigung und Verlaufsgraphen | 1.3.0 | [server-karte/](server-karte/) |
-| claude-nutzung-karte | Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown, Farbverlauf und Verlaufs-Pop-ups | 1.3.0 | [claude-nutzung-karte/](claude-nutzung-karte/) |
-| frei-raster-ansicht | Ansichtstyp mit freiem Raster: Karten frei verschieben und skalieren, feste Größen, mittig ausgerichtet, Handy-Layout | 3.5.0 | [frei-raster-ansicht/](frei-raster-ansicht/) |
-| wetter-popup-karte | Große Uhr mit aktuellem Wetter, Pop-up mit Stundenverlauf, Regen, nächsten Tagen, Details und Verlaufsgraphen | 1.1.0 | [wetter-popup-karte/](wetter-popup-karte/) |
-| raum-karte | Raum-Kachel mit Status und Alle-Lichter-Knopf, Pop-up mit Heizung (Thermostat + Verlauf), Rollos, Licht (inkl. Lampen-Pop-up) und Schaltern | 1.9.1 | [raum-karte/](raum-karte/) |
-| energie-fluss-karte | Energie-Kachel (Netz, PV, Stockwerke) mit Pop-up-Übersicht aller Stockwerke, Räume und Geräte, Fluss-Diagramm und Verlaufs-Pop-ups für jeden Wert | 2.7.0 | [energie-fluss-karte/](energie-fluss-karte/) |
-| kamera-karte | Kamera-Kachel mit Live-Hintergrund und Pop-up aller Kameras (frei anpassbare Anordnung), dazu ein unsichtbares Bewegungs-Pop-up | 1.3.0 | [kamera-karte/](kamera-karte/) |
-| kalender-karte | Kalender-Kachel mit anstehenden Terminen (z. B. Google Kalender), Pop-up mit Monatsansicht, Tagesliste, Termin-Details und neuem Termin | 1.0.0 | [kalender-karte/](kalender-karte/) |
-| paket-karte | Paket-Kachel mit „Versendet“ und „In Zustellung“, Pop-up mit allen Sendungen, Liefertag, Fortschritt und Verlauf; Pakete kommen per E-Mail-Import der HasOS-Integration | 1.3.0 | [paket-karte/](paket-karte/) |
+| drucker-karte | 3D-Drucker-Kachel (Bambu H2D) mit Titelbild, Fortschritt und Restzeit; Pop-up mit Kamera, AMS, Temperaturen, Lüftern und Detail-Pop-ups mit Verlauf | 1.6.0 | [drucker-karte/](https://github.com/txmscr/HasOS/tree/main/drucker-karte) |
+| server-karte | Serverraum-Kachel mit Verbrauch je Server, schaltbarem Licht, Pop-up mit Ausschalt-Bestätigung und Verlaufsgraphen | 1.3.0 | [server-karte/](https://github.com/txmscr/HasOS/tree/main/server-karte) |
+| claude-nutzung-karte | Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown, Farbverlauf und Verlaufs-Pop-ups | 1.3.0 | [claude-nutzung-karte/](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-karte) |
+| frei-raster-ansicht | Ansichtstyp mit freiem Raster: Karten frei verschieben und skalieren, feste Größen, mittig ausgerichtet, Handy-Layout | 3.5.0 | [frei-raster-ansicht/](https://github.com/txmscr/HasOS/tree/main/frei-raster-ansicht) |
+| wetter-popup-karte | Große Uhr mit aktuellem Wetter, Pop-up mit Stundenverlauf, Regen, nächsten Tagen, Details und Verlaufsgraphen | 1.1.0 | [wetter-popup-karte/](https://github.com/txmscr/HasOS/tree/main/wetter-popup-karte) |
+| raum-karte | Raum-Kachel mit Status und Alle-Lichter-Knopf, Pop-up mit Heizung (Thermostat + Verlauf), Rollos, Licht (inkl. Lampen-Pop-up) und Schaltern | 1.9.1 | [raum-karte/](https://github.com/txmscr/HasOS/tree/main/raum-karte) |
+| energie-fluss-karte | Energie-Kachel (Netz, PV, Stockwerke) mit Pop-up-Übersicht aller Stockwerke, Räume und Geräte, Fluss-Diagramm und Verlaufs-Pop-ups für jeden Wert | 2.7.0 | [energie-fluss-karte/](https://github.com/txmscr/HasOS/tree/main/energie-fluss-karte) |
+| kamera-karte | Kamera-Kachel mit Live-Hintergrund und Pop-up aller Kameras (frei anpassbare Anordnung), dazu ein unsichtbares Bewegungs-Pop-up | 1.3.0 | [kamera-karte/](https://github.com/txmscr/HasOS/tree/main/kamera-karte) |
+| kalender-karte | Kalender-Kachel mit anstehenden Terminen (z. B. Google Kalender), Pop-up mit Monatsansicht, Tagesliste, Termin-Details und neuem Termin | 1.0.0 | [kalender-karte/](https://github.com/txmscr/HasOS/tree/main/kalender-karte) |
+| paket-karte | Paket-Kachel mit „Versendet“ und „In Zustellung“, Pop-up mit allen Sendungen, Liefertag, Fortschritt und Verlauf; Pakete kommen per E-Mail-Import der HasOS-Integration | 1.3.0 | [paket-karte/](https://github.com/txmscr/HasOS/tree/main/paket-karte) |
 
 ## Einbinden im Dashboard (Basis-Code)
 
 So fügst du eine Karte ein: Dashboard → **Stift** (Bearbeiten) → **+ Karte hinzufügen** → nach dem Kartennamen suchen (z. B. „Raum-Karte“) **oder** ganz unten **Manuell** wählen und den Basis-Code einfügen. Entity-IDs durch deine eigenen ersetzen. Alle weiteren Optionen stehen weiter unten bzw. lassen sich im visuellen Editor einstellen.
 
 ### Frei-Raster-Ansicht (Dashboard-Layout)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/frei-raster-ansicht/images/vorschau-ansicht.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/frei-raster-ansicht/images/vorschau-bearbeiten.png" width="260">
 
 Die Raster-Ansicht ist keine Karte, sondern ein **Ansichtstyp**. Er lässt sich nicht im Dialog „Ansicht anpassen“ auswählen, sondern wird einmal per YAML gesetzt:
 
@@ -79,7 +81,9 @@ views:
     cards: []
 ```
 
-### Raum-Karte · [Anleitung](raum-karte/)
+### Raum-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/raum-karte)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/raum-karte/images/kacheln.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/raum-karte/images/popup.png" width="260">
 
 Raum-Kachel mit Pop-up (Heizung, Rollos, Licht, Schalter).
 
@@ -97,7 +101,9 @@ covers:
   - cover.rollo_wohnzimmer
 ```
 
-### Server-Karte · [Anleitung](server-karte/)
+### Server-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/server-karte)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/server-karte/images/kachel.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/server-karte/images/popup.png" width="260">
 
 Server mit Verbrauch, Pop-up mit Ausschalt-Bestätigung und Graphen.
 
@@ -114,7 +120,9 @@ server:
     power: sensor.server_02_leistung
 ```
 
-### Energie-Fluss-Karte · [Anleitung](energie-fluss-karte/)
+### Energie-Fluss-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/energie-fluss-karte)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/energie-fluss-karte/images/kachel.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/energie-fluss-karte/images/popup-uebersicht.png" width="260">
 
 Energie-Kachel (Netz, PV, Verbraucher) mit Pop-up und Fluss-Diagramm.
 
@@ -146,7 +154,9 @@ gruppen:
         name: Kühlschrank
 ```
 
-### Wetter-Pop-up-Karte · [Anleitung](wetter-popup-karte/)
+### Wetter-Pop-up-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/wetter-popup-karte)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/wetter-popup-karte/images/kachel.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/wetter-popup-karte/images/popup.png" width="260">
 
 Große Uhr mit Wetter, Pop-up mit Stunden- und Tagesvorschau.
 
@@ -156,7 +166,7 @@ entity: weather.forecast_home
 name: Zuhause
 ```
 
-### Kamera-Karte · [Anleitung](kamera-karte/)
+### Kamera-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/kamera-karte)
 
 Kamera-Kachel mit Live-Hintergrund und Pop-up aller Kameras.
 
@@ -180,7 +190,9 @@ bewegung:
 dauer: 20
 ```
 
-### Drucker-Karte · [Anleitung](drucker-karte/)
+### Drucker-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/drucker-karte)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/drucker-karte/images/popup.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/drucker-karte/images/popup-druck.png" width="260">
 
 3D-Drucker-Kachel mit Fortschritt, Restzeit und Pop-up (Kamera, Temperaturen).
 
@@ -205,7 +217,9 @@ bloecke:
     modus: live
 ```
 
-### Claude-Nutzung-Karte · [Anleitung](claude-nutzung-karte/)
+### Claude-Nutzung-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-karte)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/claude-nutzung-karte/images/kachel.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/claude-nutzung-karte/images/popup.png" width="260">
 
 Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose und Reset-Countdown.
 
@@ -218,6 +232,31 @@ week_entity: sensor.claude_usage_week_usage
 week_reset_entity: sensor.claude_usage_weekly_reset_time
 ```
 
+### Kalender-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/kalender-karte)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/kalender-karte/images/kachel.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/kalender-karte/images/popup.png" width="260">
+
+Kalender-Kachel mit anstehenden Terminen, Pop-up mit Monatsansicht und neuem Termin. Liest jede `calendar.*`-Entität (z. B. Google Kalender).
+
+```yaml
+type: custom:kalender-karte
+name: Kalender
+kalender:
+  - entity: calendar.privat
+    farbe: "#4f9dff"
+```
+
+### Paket-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/paket-karte)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/paket-karte/images/kachel.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/paket-karte/images/popup.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/paket-karte/images/paket.png" width="260">
+
+Pakete „Versendet“ und „In Zustellung“, Pop-up mit allen Sendungen. Die Pakete kommen aus dem E-Mail-Import der HasOS-Integration (Einstellungen → Geräte & Dienste → HasOS → Konfigurieren). Entitäten musst du nicht eintragen.
+
+```yaml
+type: custom:paket-karte
+name: Pakete
+```
+
 ## Vorschau
 
 | Raum-Karte | Energie-Fluss-Karte | Server-Karte |
@@ -226,15 +265,19 @@ week_reset_entity: sensor.claude_usage_weekly_reset_time
 | **Wetter-Pop-up-Karte** | **Drucker-Karte** | **Claude-Nutzung-Karte** |
 | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/wetter-popup-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/drucker-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/claude-nutzung-karte/images/kachel.png" width="260"> |
 
+| **Kalender-Karte** | **Paket-Karte** | **Frei-Raster-Ansicht** |
+| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/kalender-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/paket-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/frei-raster-ansicht/images/vorschau-ansicht.png" width="260"> |
+
 Weitere Bilder in den Projektordnern.
 
-## Manuelle Installation einzelner Karten (ohne HACS)
+## Manuelle Installation (ohne HACS)
 
-1. Die `.js`-Datei nach `/config/www/` kopieren.
-2. **Einstellungen → Dashboards → ⋮ → Ressourcen** öffnen und `/local/DATEI.js?v=VERSION` als **JavaScript-Modul** hinzufügen.
-3. Browser-Cache leeren (Strg + F5 bzw. in der App den Frontend-Cache zurücksetzen).
+1. Den Ordner `custom_components/hasos` aus diesem Repository nach `/config/custom_components/hasos` kopieren.
+2. Home Assistant neu starten.
+3. **Einstellungen → Geräte & Dienste → Integration hinzufügen** → „HasOS“.
+4. Browser-Cache leeren (Strg + F5 bzw. in der App den Frontend-Cache zurücksetzen).
 
-Die genauen Schritte und alle Optionen stehen in der README des jeweiligen Projektordners.
+Die genauen Optionen jeder Karte stehen in der README des jeweiligen Projektordners.
 
 ## Wie Updates entstehen
 
