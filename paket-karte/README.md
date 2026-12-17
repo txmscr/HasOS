@@ -41,7 +41,7 @@ Entitäten musst du nicht eintragen. Die Karte findet alle `sensor.paket_…` vo
 
 ## Paketverfolgung in der HasOS-Integration
 
-- Liest **ungelesene** Mails aus einem IMAP-Ordner (Standard `INBOX`) und erkennt Versand-, Zustell- und Abholmails
+- Liest neue Mails aus einem IMAP-Ordner (Standard `INBOX`) und erkennt Versand-, Zustell- und Abholmails. Auf Wunsch bleiben die Mails dabei ungelesen.
 - Ein Sensor pro Paket (`sensor.paket_…`) mit Status, Liefertag, Zeitfenster, Standort, Abholpunkt, Zoll und Sendungsverlauf
 - Sammel-Sensoren `sensor.pakete_heute` und `sensor.pakete_unterwegs`
 - Live-Abfrage bei DPD, GLS, Hermes und UPS; DHL optional mit kostenlosem API-Key
@@ -63,13 +63,14 @@ Entitäten musst du nicht eintragen. Die Karte findet alle `sensor.paket_…` vo
 | Benutzername | deine Gmail-Adresse |
 | Passwort | das App-Passwort, **ohne Leerzeichen** |
 | Ordner | `INBOX` |
+| Mails ungelesen lassen | an (empfohlen für das Hauptpostfach) |
 | Verarbeitete Mails in Ordner verschieben | aus (Mails bleiben im Posteingang) |
 | Postfach abfragen alle | `5` Minuten |
 
 Gut zu wissen:
 
-- Gelesen werden nur **ungelesene** Mails. Eine schon geöffnete Versandmail wird übersprungen. Dann einfach wieder als ungelesen markieren.
-- Gelesene Mails sind danach in Gmail als gelesen markiert. Verschoben oder gelöscht wird nichts, solange „Verschieben“ aus ist.
+- **Mails ungelesen lassen an:** HasOS markiert nichts und verschiebt nichts. Neue Mails erkennt es an ihrer Nummer im Postfach, auch wenn du sie vorher schon geöffnet hast. Jede Mail wird nur einmal ausgewertet. Beim ersten Mal liest es die Mails der letzten 7 Tage.
+- **Mails ungelesen lassen aus:** Gelesen werden nur **ungelesene** Mails, danach sind sie in Gmail als gelesen markiert. Eine schon geöffnete Versandmail wird übersprungen.
 - **„Der Mailserver ist nicht erreichbar“**, obwohl Server und Port stimmen: fast immer ist IMAP in Gmail aus oder es steht das normale Passwort statt des App-Passworts drin.
 
 ## Installation
@@ -183,6 +184,10 @@ akzent_farbe: "#f1ede4"
 Die Vorschaubilder sind mit Testpaketen erzeugt.
 
 ## Changelog
+
+### Integration (HasOS 2.6.1)
+
+- Neu im E-Mail-Import: **Mails ungelesen lassen**. HasOS liest neue Mails, ohne sie als gelesen zu markieren oder zu verschieben.
 
 ### 1.6.0
 - Einheitlicher Editor-Abschnitt **Farben** wie bei allen HasOS-Karten: Kachel (Standard, Farbe, Bild), Farbverlauf (Farbe, Stärke, Position), Pop-up-Hintergrund, Blöcke im Pop-up und Akzentfarbe. Neue Schlüssel `kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`. `bg_*` und `gradient_*` funktionieren weiter, die Statusfarben stehen jetzt unter „Statusfarben“

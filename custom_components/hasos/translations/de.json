@@ -145,6 +145,7 @@
               "imap_user": "Benutzername",
               "imap_password": "Passwort",
               "imap_folder": "Ordner",
+              "keep_unseen": "Mails ungelesen lassen",
               "move_processed": "Verarbeitete Mails in Ordner verschieben",
               "delete_processed_days": "Erkannte Mails löschen nach (Tagen)",
               "mail_interval": "Postfach abfragen alle (Minuten)"
@@ -156,6 +157,7 @@
               "imap_user": "Leer lassen behält den gespeicherten Benutzernamen.",
               "imap_password": "Leer lassen behält das gespeicherte Passwort.",
               "imap_folder": "Welcher Ordner des Postfachs gelesen wird – nur dieser eine. Lass „INBOX“ für das eigene Paket-Postfach stehen. Ein Ordner deines Hauptpostfachs geht auch, dann kennt Home Assistant aber das Passwort des ganzen Postfachs. Leer lassen behält den gespeicherten Ordner.",
+              "keep_unseen": "HasOS liest neue Mails, ohne sie als gelesen zu markieren oder zu verschieben. Neue Mails erkennt es an ihrer Nummer im Postfach, auch wenn du sie schon geöffnet hast. Beim ersten Mal liest es die Mails der letzten 7 Tage. Mit dieser Option wird nichts verschoben.",
               "move_processed": "Ordner Paket-Tracker-Verarbeitet und Paket-Tracker-Nicht-erkannt.",
               "delete_processed_days": "Löscht Mails im Ordner Paket-Tracker-Verarbeitet endgültig, sobald sie so viele Tage alt sind (Eingangsdatum), höchstens einmal am Tag. Nur dieser Ordner, nie der gelesene und nie Paket-Tracker-Nicht-erkannt. Wirkt nur mit „Verarbeitete Mails in Ordner verschieben“. 0 = aus."
             }

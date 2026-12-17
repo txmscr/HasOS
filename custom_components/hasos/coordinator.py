@@ -58,6 +58,7 @@ from .const import (
     CONF_GIFT_VIEWERS,
     CONF_HIDE_NAMES,
     CONF_KEEP_DELIVERED_DAYS,
+    CONF_KEEP_UNSEEN,
     CONF_MAIL_INTERVAL,
     CONF_MOVE_PROCESSED,
     CONF_NOTIFY_EVENTS,
@@ -69,6 +70,7 @@ from .const import (
     DEFAULT_GIFT_VIEWERS,
     DEFAULT_HIDE_NAMES,
     DEFAULT_KEEP_DELIVERED_DAYS,
+    DEFAULT_KEEP_UNSEEN,
     DEFAULT_MAIL_INTERVAL,
     DEFAULT_MOVE_PROCESSED,
     DEFAULT_NOTIFY_EVENTS,
@@ -546,7 +548,14 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
 
     @property
     def _move_processed(self) -> bool:
+        # „Mails ungelesen lassen“ fasst nichts an, also wird auch nichts verschoben.
+        if self._keep_unseen:
+            return False
         return self.entry.options.get(CONF_MOVE_PROCESSED, DEFAULT_MOVE_PROCESSED)
+
+    @property
+    def _keep_unseen(self) -> bool:
+        return bool(self.entry.options.get(CONF_KEEP_UNSEEN, DEFAULT_KEEP_UNSEEN))
 
     @property
     def _delete_processed_days(self) -> int:
@@ -965,12 +974,25 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
         )
 
     async def _import_mail(self, mailbox: MailboxClient, now: datetime) -> None:
-        mails = await self.hass.async_add_executor_job(mailbox.fetch_unseen)
+        keep_unseen = self._keep_unseen
+        cursor = None
+        if keep_unseen:
+            mails, cursor = await self.hass.async_add_executor_job(
+                mailbox.fetch_new, self.store.mail_cursor, dt_util.now().date()
+            )
+        else:
+            mails = await self.hass.async_add_executor_job(mailbox.fetch_unseen)
         ir.async_delete_issue(self.hass, DOMAIN, "imap_auth")
         self._mail_streak = 0
         self._mail_error = self._mail_error_kind = None
         self._mail_told.clear()
         self._unavailable_streak = 0
+        if keep_unseen and cursor != self.store.mail_cursor:
+            # Saved with the parcels below; without mails right away.
+            self.store.mail_cursor = cursor
+            if not mails:
+                async with self._lock:
+                    await self.store.async_save()
         if not mails:
             return
         parsed = await self.hass.async_add_executor_job(
@@ -995,6 +1017,9 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
             # Like the HTTP import and add_parcel: the sensors know the parcel first.
             self.async_set_updated_data(dict(self.store.parcels))
             self._fire_added_all(added)
+        if keep_unseen:
+            # Nothing is marked or moved: the read state stays as the user left it.
+            return
         try:
             await self.hass.async_add_executor_job(
                 mailbox.finish, dispositions, self._move_processed
