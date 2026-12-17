@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v1.0.5)
+/*! HasOS – Home Assistant Karten (Paket v1.0.6)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: claude-nutzung-karte, drucker-karte, energie-fluss-karte, frei-raster-ansicht, kamera-karte, paket-karte, raum-karte, server-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -9050,13 +9050,14 @@ console.info(`%c KAMERA-KARTE %c v${KK_VERSION} `, 'background:#e6c463;color:#3b
   console.error("HasOS: kamera-karte konnte nicht geladen werden", e);
 }
 
-/* ===== paket-karte v1.1.0 ===== */
+/* ===== paket-karte v1.2.0 ===== */
 try {
 /*
- * paket-karte.js  –  v1.1.0
+ * paket-karte.js  –  v1.2.0
  * Home Assistant Custom Card: custom:paket-karte
  *
- * Datenquelle: Integration „Paket Tracker“ (HACS, parcel_tracker)
+ * Datenquelle: Integration „HasOS Pakete“ (HACS, txmscr/HasOS_Mail, hasos_pakete)
+ *              – läuft weiter auch mit „Paket Tracker“ (parcel_tracker)
  *              – liest alle sensor.paket_<nummer> automatisch ein.
  *
  * Kachel:  nur zwei Zahlen: Pakete „Versendet“ und „In Zustellung“.
@@ -9069,7 +9070,7 @@ try {
  *          Aktualisieren, „Erhalten“ (mit Rückfrage).
  */
 (() => {
-  const VERSION = '1.1.0';
+  const VERSION = '1.2.0';
 
   /* ---------- Hilfsfunktionen ---------- */
   const esc = (s) =>
@@ -9923,10 +9924,16 @@ try {
       if (isBg('backdrop')) this._closePopup();
     }
 
+    /* Eigene Integration (hasos_pakete), sonst die alte „Paket Tracker“ (parcel_tracker) */
+    _domain() {
+      const sv = (this._hass && this._hass.services) || {};
+      return sv.hasos_pakete || !sv.parcel_tracker ? 'hasos_pakete' : 'parcel_tracker';
+    }
+
     _service(service, data, okMsg) {
       if (!this._hass) return Promise.resolve();
       return this._hass
-        .callService('parcel_tracker', service, data)
+        .callService(this._domain(), service, data)
         .then(() => { if (okMsg) fire(this, 'hass-notification', { message: okMsg }); })
         .catch((err) => fire(this, 'hass-notification', { message: `Fehler: ${err && err.message ? err.message : err}` }));
     }
@@ -10046,7 +10053,7 @@ try {
       });
       if (!html) {
         const msg = !this._ids || !this._ids.length
-          ? 'Keine Pakete gefunden.<br>Ist die Integration „Paket Tracker“ eingerichtet?'
+          ? 'Keine Pakete gefunden.<br>Ist die Integration „HasOS Pakete“ eingerichtet?'
           : this._filter === 'all' ? 'Gerade ist nichts unterwegs.' : 'In dieser Gruppe ist gerade nichts.';
         html = `<div class="none"><ha-icon icon="mdi:package-variant"></ha-icon>${msg}</div>`;
       }
@@ -10185,7 +10192,7 @@ try {
         const amt = Number(p.customsAmount).toLocaleString('de-DE', { style: 'currency', currency: p.customsCurrency || 'EUR' });
         add('Zoll bei Zustellung', 'mdi:cash', `${esc(amt)}${p.customsCash ? ' · bar' : ''}`, 'warn');
       }
-      if (p.hasCode) add('Zustell-Code', 'mdi:key-outline', 'Vorhanden (in der Paket-Tracker-Karte aufdecken)');
+      if (p.hasCode) add('Zustell-Code', 'mdi:key-outline', 'Vorhanden (in der HasOS-Pakete-Karte aufdecken)');
       if (p.owner && this._hass.states[p.owner]) add('Gehört', 'mdi:account-outline', esc(this._hass.states[p.owner].attributes.friendly_name || p.owner));
       add('Letzte Abfrage', p.stale ? 'mdi:cloud-alert' : 'mdi:update', esc(ago(p.lastUpdate)) + (p.stale ? ' · fehlgeschlagen' : ''), p.stale ? 'warn' : '');
 
@@ -10471,7 +10478,7 @@ try {
     window.customCards.push({
       type: 'paket-karte',
       name: 'Paket-Karte',
-      description: 'Pakete „Versendet“ und „In Zustellung“ auf der Kachel, alle Sendungen mit Liefertag und Verlauf im Pop-up (Paket Tracker)',
+      description: 'Pakete „Versendet“ und „In Zustellung“ auf der Kachel, alle Sendungen mit Liefertag und Verlauf im Pop-up (HasOS Pakete)',
       preview: true,
     });
   }
@@ -10479,7 +10486,7 @@ try {
   console.info(`%c PAKET-KARTE %c v${VERSION} `, 'background:#e8a33d;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("paket-karte 1.1.0");
+  __hasosKarten.push("paket-karte 1.2.0");
 } catch (e) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
@@ -15276,7 +15283,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v1.0.5 ",
+  "%c HasOS %c v1.0.6 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
