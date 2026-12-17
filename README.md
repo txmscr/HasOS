@@ -1,20 +1,32 @@
 # HasOS – Home Assistant Projekte
 
-Eigene Karten, Ansichten und ESPHome-Projekte für Home Assistant. Jedes Projekt liegt in einem eigenen Ordner mit Code, Anleitung (README) und Beispielbildern.
+Eigene Karten, Ansichten, eine Integration für Paketverfolgung und ESPHome-Projekte für Home Assistant. Jedes Projekt liegt in einem eigenen Ordner mit Code, Anleitung (README) und Beispielbildern.
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 [![Release](https://img.shields.io/github/v/release/txmscr/HasOS)](https://github.com/txmscr/HasOS/releases)
 
 ## Installation über HACS (empfohlen)
 
-Alle Karten kommen als **ein Paket** (`hasos.js`). Einmal installieren, und alle Karten und die Frei-Raster-Ansicht sind verfügbar. Updates erscheinen automatisch in HACS.
+HasOS ist **eine Integration**, die alle Karten, die Frei-Raster-Ansicht und die Paketverfolgung (E-Mail-Import) mitbringt. Einmal installieren, und alles ist verfügbar. Updates erscheinen automatisch in HACS.
 
 1. **HACS** öffnen → oben rechts **⋮** → **Benutzerdefinierte Repositories**.
-2. Repository: `https://github.com/txmscr/HasOS` · Typ: **Dashboard** → **Hinzufügen**.
-3. In HACS nach **HasOS Karten** suchen → **Herunterladen**.
-4. Browser neu laden (Strg + F5) bzw. in der App den Frontend-Cache zurücksetzen.
+2. Repository: `https://github.com/txmscr/HasOS` · Typ: **Integration** → **Hinzufügen**.
+3. In HACS nach **HasOS** suchen → **Herunterladen**.
+4. **Home Assistant neu starten** (Einstellungen → System → Neustart).
+5. **Einstellungen → Geräte & Dienste → Integration hinzufügen** → „HasOS“ → **Absenden**. Alle Felder sind optional.
+6. Browser neu laden (Strg + F5) bzw. in der App den Frontend-Cache zurücksetzen.
 
-HACS trägt die Ressource (`/hacsfiles/HasOS/hasos.js`) selbst ein. Danach kannst du die Karten wie gewohnt über **+ Karte hinzufügen** auswählen (z. B. „Raum-Karte“, „Server-Karte“).
+Die Integration trägt die Ressource (`/hasos/hasos-pakete-card.js`) selbst ein und lädt darüber alle Karten. Danach kannst du die Karten wie gewohnt über **+ Karte hinzufügen** auswählen (z. B. „Raum-Karte“, „Server-Karte“). Nach jedem Update: Home Assistant neu starten und Strg + F5.
+
+Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [paket-karte/](paket-karte/).
+
+### Umstieg von der alten Installation (HasOS Karten als Dashboard + HasOS Pakete)
+
+1. **Einstellungen → Geräte & Dienste → HasOS Pakete → ⋮ → Löschen** (falls installiert)
+2. In HACS **HasOS Karten** und **HasOS Pakete** jeweils → **⋮ → Entfernen**
+3. In HACS unter **Benutzerdefinierte Repositories** den alten Eintrag `txmscr/HasOS` (Dashboard) löschen
+4. Unter **Einstellungen → Dashboards → ⋮ → Ressourcen** übrig gebliebene Einträge `/hacsfiles/HasOS/hasos.js` und `/hasos_pakete/…` löschen
+5. Danach wie oben installieren. Deine Dashboards und Karten bleiben unverändert.
 
 > **Wichtig:** Wenn du eine Karte vorher von Hand installiert hast (`/local/raum-karte.js?v=…`), entferne diese Ressource unter **Einstellungen → Dashboards → ⋮ → Ressourcen**. Sonst wird evtl. die alte Version geladen.
 
@@ -31,6 +43,7 @@ HACS trägt die Ressource (`/hacsfiles/HasOS/hasos.js`) selbst ein. Danach kanns
 | energie-fluss-karte | Energie-Kachel (Netz, PV, Stockwerke) mit Pop-up-Übersicht aller Stockwerke, Räume und Geräte, Fluss-Diagramm und Verlaufs-Pop-ups für jeden Wert | 2.7.0 | [energie-fluss-karte/](energie-fluss-karte/) |
 | kamera-karte | Kamera-Kachel mit Live-Hintergrund und Pop-up aller Kameras (frei anpassbare Anordnung), dazu ein unsichtbares Bewegungs-Pop-up | 1.3.0 | [kamera-karte/](kamera-karte/) |
 | kalender-karte | Kalender-Kachel mit anstehenden Terminen (z. B. Google Kalender), Pop-up mit Monatsansicht, Tagesliste, Termin-Details und neuem Termin | 1.0.0 | [kalender-karte/](kalender-karte/) |
+| paket-karte | Paket-Kachel mit „Versendet“ und „In Zustellung“, Pop-up mit allen Sendungen, Liefertag, Fortschritt und Verlauf; Pakete kommen per E-Mail-Import der HasOS-Integration | 1.3.0 | [paket-karte/](paket-karte/) |
 
 ## Einbinden im Dashboard (Basis-Code)
 
@@ -225,6 +238,6 @@ Die genauen Schritte und alle Optionen stehen in der README des jeweiligen Proje
 
 ## Wie Updates entstehen
 
-Die Karten werden in ihren Projektordnern gepflegt. Bei jeder Änderung an einer Karten-Datei auf `main` baut eine GitHub Action automatisch das Paket `dist/hasos.js` neu, erhöht die Paket-Version und erstellt ein Release. HACS zeigt das Update dann allen Nutzern an.
+Die Karten werden in ihren Projektordnern gepflegt, die Integration in `custom_components/hasos`. Bei jeder Änderung auf `main` baut eine GitHub Action automatisch `custom_components/hasos/frontend/hasos.js` neu, setzt die Version in `manifest.json` und erstellt ein Release. HACS zeigt das Update dann allen Nutzern an.
 
-`dist/hasos.js` bitte nicht von Hand bearbeiten. Es wird mit `node scripts/build.mjs` erzeugt.
+`custom_components/hasos/frontend/hasos.js` bitte nicht von Hand bearbeiten. Es wird mit `node scripts/build.mjs` erzeugt.

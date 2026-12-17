@@ -1,0 +1,21 @@
+{
+  "domain": "hasos",
+  "name": "HasOS",
+  "after_dependencies": [
+    "frontend",
+    "lovelace"
+  ],
+  "codeowners": [
+    "@txmscr"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http"
+  ],
+  "documentation": "https://github.com/txmscr/HasOS",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/txmscr/HasOS/issues",
+  "requirements": [],
+  "version": "2.0.0"
+}

@@ -1,8 +1,9 @@
 name: Paket bauen und veröffentlichen
 
-# Läuft automatisch, sobald eine Karte (z. B. raum-karte/raum-karte.js) oder eine
-# Anleitung (README.md) auf main geändert wird: baut dist/hasos.js neu, erhöht die Version und erstellt ein
-# GitHub-Release. HACS zeigt das dann allen Nutzern als Update an.
+# Läuft automatisch, sobald eine Karte (z. B. raum-karte/raum-karte.js), die Integration
+# (custom_components/hasos) oder eine Anleitung auf main geändert wird: baut
+# custom_components/hasos/frontend/hasos.js neu, setzt die Version in manifest.json,
+# erhöht die Version und erstellt ein GitHub-Release. HACS zeigt das dann als Update an.
 
 on:
   push:
@@ -14,7 +15,8 @@ on:
       - "*/README.md"
       - "hacs.json"
       - ".github/workflows/release.yml"
-      - "!dist/**"
+      - "custom_components/**"
+      - "!custom_components/hasos/frontend/hasos.js"
   workflow_dispatch:
 
 permissions:
@@ -48,18 +50,23 @@ jobs:
             NEXT="v${MA}.${MI}.$((PA + 1))"
             RANGE="${LAST}..HEAD"
           fi
+          # Eine höhere Version von Hand in manifest.json (z. B. 2.0.0) hat Vorrang.
+          MAN="v$(python3 -c "import json;print(json.load(open('custom_components/hasos/manifest.json'))['version'])")"
+          if ! git rev-parse "$MAN" >/dev/null 2>&1 && [ "$(printf '%s\n%s\n' "$NEXT" "$MAN" | sort -V | tail -n1)" = "$MAN" ]; then
+            NEXT="$MAN"
+          fi
           echo "last=$LAST" >> "$GITHUB_OUTPUT"
           echo "next=$NEXT" >> "$GITHUB_OUTPUT"
           {
             echo "## Änderungen"
             echo
-            git log $RANGE --no-merges --pretty='- %s' -- . ':!dist' | grep -v '^- Paket ' || echo "- Erste Veröffentlichung"
+            git log $RANGE --no-merges --pretty='- %s' -- . ':!custom_components/hasos/frontend/hasos.js' | grep -v '^- Paket ' || echo "- Erste Veröffentlichung"
             echo
             echo "## Enthaltene Karten"
             echo
             for f in */*.js; do
               d=$(dirname "$f")
-              [ "$d" = "dist" ] || [ "$d" = "scripts" ] && continue
+              [ "$d" = "scripts" ] && continue
               [ "$(basename "$f" .js)" = "$d" ] || continue
               v=$(grep -oE "VERSION\s*=\s*['\"][^'\"]+" "$f" | head -n1 | sed -E "s/.*['\"]//")
               echo "- **$d** v${v:-?}"
@@ -67,14 +74,29 @@ jobs:
           } > notes.md
           cat notes.md
 
-      - name: Paket bauen
-        run: node scripts/build.mjs "${{ steps.ver.outputs.next }}"
+      - name: Paket bauen und Version setzen
+        run: |
+          node scripts/build.mjs "${{ steps.ver.outputs.next }}"
+          V="${{ steps.ver.outputs.next }}"; V="${V#v}"
+          python3 - "$V" <<'PY'
+          import json, re, sys
+          from pathlib import Path
+          v = sys.argv[1]
+          base = Path("custom_components/hasos")
+          m = json.loads((base / "manifest.json").read_text())
+          m["version"] = v
+          (base / "manifest.json").write_text(json.dumps(m, indent=2, ensure_ascii=False) + "\n")
+          c = base / "const.py"
+          c.write_text(re.sub(r'^VERSION = "[^"]*"', f'VERSION = "{v}"', c.read_text(), count=1, flags=re.M))
+          j = base / "frontend" / "hasos-pakete-card.js"
+          j.write_text(re.sub(r'^const CARD_VERSION = "[^"]*";', f'const CARD_VERSION = "{v}";', j.read_text(), count=1, flags=re.M))
+          PY
 
       - name: Paket committen und taggen
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dist/hasos.js
+          git add custom_components/hasos
           git diff --cached --quiet || git commit -m "Paket ${{ steps.ver.outputs.next }} [skip ci]"
           git tag "${{ steps.ver.outputs.next }}"
           git push origin HEAD:main
@@ -84,6 +106,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ steps.ver.outputs.next }}" dist/hasos.js \
+          gh release create "${{ steps.ver.outputs.next }}" \
             --title "HasOS ${{ steps.ver.outputs.next }}" \
             --notes-file notes.md
