@@ -173,5 +173,8 @@ akzent_farbe: "#f1ede4"
 
 ## Changelog
 
+### 1.0.1
+- Farbverlauf der Kachel etwas schwächer, gleich bei allen HasOS-Karten
+
 ### 1.0.0
 - Erste Version: Kachel mit anstehenden Terminen, Pop-up mit Monatsansicht, Tagesliste, Termin-Details, neuem Termin und Kalender-Filter, Farboptionen, visueller Editor

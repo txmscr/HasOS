@@ -4,7 +4,7 @@
  * Stil passend zu raum-karte / server-karte / energie-fluss-karte.
  * Version 1.3.0
  */
-const KK_VERSION = '1.4.0';
+const KK_VERSION = '1.4.1';
 
 const KK_FORMATE = {
   '16:9': '16 / 9',
@@ -172,7 +172,7 @@ const KK_KARTE_CSS = `
     position: relative; height: 100%; min-height: var(--kk-h, 190px);
     overflow: hidden; border-radius: 22px;
     border: 1px solid rgba(255,255,255,0.12);
-    background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 12%, transparent), transparent 60%), var(--ha-card-background, var(--card-background-color, #1c1c1e));
+    background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 8%, transparent), transparent 60%), var(--ha-card-background, var(--card-background-color, #1c1c1e));
     box-shadow: none; cursor: pointer; isolation: isolate; outline: none;
     color: #fff; box-sizing: border-box;
     transition: border-color .2s ease, transform .15s ease;

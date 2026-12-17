@@ -173,6 +173,9 @@ Die Vorschaubilder sind mit Testpaketen erzeugt.
 
 ## Changelog
 
+### 1.5.1
+- Farbverlauf der Kachel etwas schwächer, gleich bei allen HasOS-Karten
+
 ### 1.5.0
 - Kachel-Hintergrund an Kalender- und Drucker-Karte angeglichen: dunkler Grund mit weichem Schein oben rechts, statt des grauen Verlaufs. Ist nichts unterwegs, leuchtet der Schein in der Akzentfarbe. `gradient_strength: 30` entspricht genau dem Look der anderen Karten
 

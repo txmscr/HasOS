@@ -158,6 +158,10 @@ entity: weather.forecast_home
 
 ## Changelog
 
+### 1.2.1
+- Kachel hat jetzt auch bei `hintergrund: dynamisch` genau denselben cremefarbenen Schein oben rechts wie Kalender- und Drucker-Karte (vorher kaum sichtbar in Wetterfarbe)
+- Farbverlauf der Kachel etwas schwächer, gleich bei allen HasOS-Karten
+
 ### 1.2.0
 - Kachel-Hintergrund an Kalender- und Drucker-Karte angeglichen: dunkler Grund mit weichem Schein oben rechts. Bei `hintergrund: dynamisch` hat der Schein die Farbe des Wetters, bei `karte` dieselbe Farbe wie die anderen Karten. Das Pop-up bleibt unverändert
 

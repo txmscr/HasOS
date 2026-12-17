@@ -8,7 +8,7 @@
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.4.0';
+  const VERSION = '1.4.1';
 
   /* ---------- Hilfsfunktionen ---------- */
   const esc = (s) =>
@@ -51,7 +51,7 @@
   };
 
   /* Einheitlicher HasOS-Verlauf (wie Kalender- und Drucker-Karte): weicher Schein oben rechts */
-  const GLOW = 'radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 12%, transparent), transparent 60%)';
+  const GLOW = 'radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 8%, transparent), transparent 60%)';
 
   /* Hintergrund aus der Konfiguration: Standard, Farbe oder Bild */
   const bgStyle = (c) => {

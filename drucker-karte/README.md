@@ -359,6 +359,9 @@ bloecke:
 
 ## Changelog
 
+### 1.6.1
+- Farbverlauf der Kachel etwas schwächer, gleich bei allen HasOS-Karten
+
 ### 1.6.0
 - Neuer Editor-Abschnitt „Farben für alle Blöcke“: eine Block-Farbe mit Deckkraft gilt für alle Blöcke im Pop-up auf einmal
 - Akzentfarbe einstellbar (Fortschrittsbalken, „Druckt“-Status, aktive Geschwindigkeit, aktiver AMS-Slot, heizende Temperaturen), auf Kachel und Pop-up
