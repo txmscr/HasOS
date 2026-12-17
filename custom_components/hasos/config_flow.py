@@ -32,17 +32,32 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import slugify
 from homeassistant.util.ssl import client_context, client_context_no_verify
 
-from .abfall import AbfallError, ZawClient, gewaehlte_arten
+from .abfall import (
+    DEFAULT_ANBIETER,
+    ICAL,
+    JUMOMIND,
+    AbfallError,
+    IcalClient,
+    JumomindClient,
+    anbieter_name,
+    gewaehlte_arten,
+    hausnummern,
+    url_id,
+)
+from .abfall_ical import webcal_zu_https
 from .carriers.base import AuthError, CarrierError, CarrierUnavailable
 from .carriers.dhl import DhlCarrier
 from .carriers.track17 import Track17Client
 from .carriers.ups import ApiBudget, UpsCarrier
 from .const import (
+    CONF_ABFALL_ANBIETER,
     CONF_ABFALL_AREA_ID,
     CONF_ABFALL_ARTEN,
     CONF_ABFALL_CITY_ID,
+    CONF_ABFALL_HAUSNR,
     CONF_ABFALL_ORT,
     CONF_ABFALL_STRASSE,
+    CONF_ABFALL_URL,
     CONF_ADDRESSES,
     CONF_CONFIGURED_PERSON,
     CONF_COUNTRY,
@@ -681,7 +696,10 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle setup."""
 
     VERSION = 1
+    _abfall_anbieter: str = DEFAULT_ANBIETER
+    _abfall_orte: list[dict[str, Any]] | None = None
     _abfall_ort: Mapping[str, Any]
+    _abfall_strasse: Mapping[str, Any]
     # 1.2: the notify events are stored once targets are (see ``async_migrate_entry``).
     MINOR_VERSION = 2
 
@@ -745,19 +763,53 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    # ----- Abfallkalender (ZAW Darmstadt-Dieburg) -----
+    # ----- Abfallkalender (Jumomind-Entsorger oder iCal-Adresse) -----
+
+    def _abfall_client(self) -> JumomindClient:
+        return JumomindClient(async_get_clientsession(self.hass), self._abfall_anbieter)
 
     async def async_step_abfall(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Schritt 1: der Ort."""
+        """Schritt 1: der Entsorger (oder eine eigene iCal-Adresse)."""
+        if user_input is not None:
+            anbieter = user_input[CONF_ABFALL_ANBIETER]
+            if anbieter == ICAL:
+                return await self.async_step_abfall_ical()
+            if anbieter in JUMOMIND:
+                self._abfall_anbieter = anbieter
+                self._abfall_orte = None
+                return await self.async_step_abfall_ort()
+        options = sorted(
+            (SelectOptionDict(value=key, label=name) for key, (name, _) in JUMOMIND.items()),
+            key=lambda o: o["label"].casefold(),
+        )
+        options.append(
+            SelectOptionDict(value=ICAL, label="Anderer Entsorger: eigene iCal-Adresse (.ics)")
+        )
+        return self.async_show_form(
+            step_id="abfall",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_ABFALL_ANBIETER, default=DEFAULT_ANBIETER): SelectSelector(
+                        SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN)
+                    )
+                }
+            ),
+        )
+
+    async def async_step_abfall_ort(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Schritt 2: der Ort."""
         errors: dict[str, str] = {}
-        client = ZawClient(async_get_clientsession(self.hass))
-        try:
-            orte = await client.orte()
-        except AbfallError:
-            orte = []
-            errors["base"] = "abfall_cannot_connect"
+        orte = self._abfall_orte
+        if not orte:
+            try:
+                orte = self._abfall_orte = await self._abfall_client().orte()
+            except AbfallError:
+                orte = []
+                errors["base"] = "abfall_cannot_connect"
         if user_input is not None and orte:
             ort = next((o for o in orte if str(o["id"]) == user_input[CONF_ABFALL_ORT]), None)
             if ort is not None:
@@ -774,32 +826,39 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             if options
             else {}
         )
-        return self.async_show_form(step_id="abfall", data_schema=schema, errors=errors)
+        return self.async_show_form(
+            step_id="abfall_ort",
+            data_schema=schema,
+            description_placeholders={"anbieter": anbieter_name(self._abfall_anbieter)},
+            errors=errors,
+        )
 
     async def async_step_abfall_strasse(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Schritt 2: die Straße (ein Ort ohne Straßen ist ein einziger Bezirk)."""
+        """Schritt 3: die Straße (ein Ort ohne Straßen ist ein einziger Bezirk)."""
         ort = self._abfall_ort
         city_id = str(ort["id"])
         if not ort.get("has_streets", True):
-            return await self._abfall_entry(ort, city_id, str(ort.get("area_id")), None)
+            return await self._abfall_entry(city_id, str(ort.get("area_id")), None)
         errors: dict[str, str] = {}
-        client = ZawClient(async_get_clientsession(self.hass))
         try:
-            strassen = await client.strassen(city_id)
+            strassen = await self._abfall_client().strassen(city_id)
         except AbfallError:
             return self.async_abort(reason="abfall_cannot_connect")
         if not strassen:
-            return await self._abfall_entry(ort, city_id, str(ort.get("area_id")), None)
+            return await self._abfall_entry(city_id, str(ort.get("area_id")), None)
         if user_input is not None:
             strasse = next(
                 (s for s in strassen if str(s.get("id")) == user_input[CONF_ABFALL_STRASSE]),
                 None,
             )
             if strasse is not None:
+                if hausnummern(strasse):
+                    self._abfall_strasse = strasse
+                    return await self.async_step_abfall_hausnummer()
                 return await self._abfall_entry(
-                    ort, city_id, str(strasse.get("area_id")), str(strasse["name"])
+                    city_id, str(strasse.get("area_id")), str(strasse["name"])
                 )
             errors[CONF_ABFALL_STRASSE] = "abfall_unknown"
         options = [
@@ -818,22 +877,96 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def _abfall_entry(
-        self, ort: Mapping[str, Any], city_id: str, area_id: str, strasse: str | None
+    async def async_step_abfall_hausnummer(
+        self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        await self.async_set_unique_id(f"zaw_{city_id}_{area_id}")
+        """Schritt 4, nur wenn die Straße in mehreren Abfuhrbezirken liegt."""
+        strasse = self._abfall_strasse
+        paare = hausnummern(strasse)
+        if user_input is not None:
+            for index, (_, area_id) in enumerate(paare):
+                if str(index) == user_input[CONF_ABFALL_HAUSNR]:
+                    return await self._abfall_entry(
+                        str(self._abfall_ort["id"]), area_id, str(strasse["name"])
+                    )
+        options = [SelectOptionDict(value=str(i), label=nr) for i, (nr, _) in enumerate(paare)]
+        return self.async_show_form(
+            step_id="abfall_hausnummer",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_ABFALL_HAUSNR): SelectSelector(
+                        SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN)
+                    )
+                }
+            ),
+            description_placeholders={"strasse": str(strasse["name"])},
+        )
+
+    async def _abfall_entry(
+        self, city_id: str, area_id: str, strasse: str | None
+    ) -> ConfigFlowResult:
+        anbieter = self._abfall_anbieter
+        await self.async_set_unique_id(f"{anbieter}_{city_id}_{area_id}")
         self._abort_if_unique_id_configured()
-        name = str(ort["name"])
+        name = str(self._abfall_ort["name"])
         return self.async_create_entry(
             title=f"Abfallkalender {name}",
             description="abfall",
             data={
                 CONF_TYP: TYP_ABFALL,
+                CONF_ABFALL_ANBIETER: anbieter,
                 CONF_ABFALL_ORT: name,
                 CONF_ABFALL_STRASSE: strasse or "",
                 CONF_ABFALL_CITY_ID: city_id,
                 CONF_ABFALL_AREA_ID: area_id,
             },
+        )
+
+    async def async_step_abfall_ical(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Eigene iCal-Adresse: wird gleich einmal abgerufen und geprüft."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            url = webcal_zu_https(user_input.get(CONF_ABFALL_URL) or "")
+            name = (user_input.get(CONF_ABFALL_ORT) or "").strip()
+            if not re.match(r"https?://\S+$", url, re.IGNORECASE):
+                errors[CONF_ABFALL_URL] = "abfall_ical_url"
+            else:
+                try:
+                    daten = await IcalClient(async_get_clientsession(self.hass), url).daten()
+                except AbfallError:
+                    errors[CONF_ABFALL_URL] = "abfall_ical_invalid"
+                else:
+                    if not daten.termine:
+                        errors[CONF_ABFALL_URL] = "abfall_ical_empty"
+            if not errors:
+                await self.async_set_unique_id(f"ical_{url_id(url)}")
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title=f"Abfallkalender {name}" if name else "Abfallkalender (iCal)",
+                    description="abfall",
+                    data={
+                        CONF_TYP: TYP_ABFALL,
+                        CONF_ABFALL_ANBIETER: ICAL,
+                        CONF_ABFALL_URL: url,
+                        CONF_ABFALL_ORT: name,
+                        CONF_ABFALL_STRASSE: "",
+                    },
+                )
+        return self.async_show_form(
+            step_id="abfall_ical",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_ABFALL_URL, default=(user_input or {}).get(CONF_ABFALL_URL, "")
+                    ): TextSelector(TextSelectorConfig(type=TextSelectorType.URL)),
+                    vol.Optional(
+                        CONF_ABFALL_ORT, default=(user_input or {}).get(CONF_ABFALL_ORT, "")
+                    ): TextSelector(),
+                }
+            ),
+            errors=errors,
         )
 
     @staticmethod

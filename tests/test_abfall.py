@@ -24,8 +24,9 @@ from custom_components.hasos.const import (
     parcel_entries,
 )
 
-CLIENT = "custom_components.hasos.abfall.ZawClient"
-FLOW_CLIENT = "custom_components.hasos.config_flow.ZawClient"
+CLIENT = "custom_components.hasos.abfall.JumomindClient"
+FLOW_CLIENT = "custom_components.hasos.config_flow.JumomindClient"
+ICAL_DATEN = "custom_components.hasos.config_flow.IcalClient.daten"
 
 # So liefert der ZAW seine Daten (gekürzt, ausgedachte Adresse).
 TRASH = [
@@ -104,6 +105,10 @@ async def test_flow_ort_und_strasse(hass):
             result["flow_id"], {"next_step_id": "abfall"}
         )
         assert result["step_id"] == "abfall"
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"anbieter": "zaw"}
+        )
+        assert result["step_id"] == "abfall_ort"
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {"ort": "1"})
         assert result["step_id"] == "abfall_strasse"
         assert result["description_placeholders"] == {"ort": "Musterstadt"}
@@ -111,7 +116,7 @@ async def test_flow_ort_und_strasse(hass):
             result["flow_id"], {"strasse": "11"}
         )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"] == {CONF_TYP: TYP_ABFALL, "ort": "Musterstadt",
+    assert result["data"] == {CONF_TYP: TYP_ABFALL, "anbieter": "zaw", "ort": "Musterstadt",
                               "strasse": "Musterweg", "city_id": "1", "area_id": "3"}
     assert result["result"].unique_id == "zaw_1_3"
 
@@ -129,10 +134,16 @@ async def test_flow_ort_ohne_strassen_und_doppelt(hass):
                 result["flow_id"], {"next_step_id": "abfall"}
             )
             result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], {"anbieter": "mymuell"}
+            )
+            result = await hass.config_entries.flow.async_configure(
                 result["flow_id"], {"ort": "2"}
             )
             assert result["type"] is expected
     assert result["reason"] == "already_configured"
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert entry.unique_id == "mymuell_2_7"
+    assert entry.data["anbieter"] == "mymuell"
 
 
 async def test_flow_zaw_nicht_erreichbar(hass):
@@ -142,6 +153,9 @@ async def test_flow_zaw_nicht_erreichbar(hass):
         )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": "abfall"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"anbieter": "zaw"}
         )
     assert result["errors"] == {"base": "abfall_cannot_connect"}
 
@@ -227,3 +241,125 @@ async def test_pakete_und_abfall_nebeneinander(hass):
     assert diag["typ"] == "abfall" and diag["termine"] == 4
     assert "Musterweg" not in str(diag)
     assert await hass.config_entries.async_unload(abfall.entry_id)
+
+
+async def _zum_anbieter(hass, anbieter):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "abfall"}
+    )
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"anbieter": anbieter}
+    )
+
+
+async def test_flow_hausnummer_bei_mehreren_bezirken(hass):
+    strassen = [{"name": "Langer Weg", "id": "5", "area_id": "0",
+                 "houseNumbers": [["1", "31"], ["2", "31"], ["40", "32"]]}]
+    with (
+        patch(f"{FLOW_CLIENT}.orte", return_value=ORTE),
+        patch(f"{FLOW_CLIENT}.strassen", return_value=strassen),
+        patch("custom_components.hasos.async_setup_entry", return_value=True),
+    ):
+        result = await _zum_anbieter(hass, "sbm")
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"ort": "1"})
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"strasse": "5"}
+        )
+        assert result["step_id"] == "abfall_hausnummer"
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"hausnummer": "2"}
+        )
+    assert result["data"]["area_id"] == "32"
+    assert result["result"].unique_id == "sbm_1_32"
+
+
+ICS = """BEGIN:VCALENDAR\r
+VERSION:2.0\r
+BEGIN:VEVENT\r
+DTSTART;VALUE=DATE:{a}\r
+SUMMARY:Biotonne\r
+END:VEVENT\r
+BEGIN:VEVENT\r
+DTSTART;VALUE=DATE:{a}\r
+RRULE:FREQ=WEEKLY;INTERVAL=2;COUNT=4\r
+EXDATE;VALUE=DATE:{c}\r
+SUMMARY:Restm\r
+ üll\r
+END:VEVENT\r
+BEGIN:VEVENT\r
+DTSTART:{b}T060000Z\r
+SUMMARY:Gelber Sack\, Wertstoffe\r
+STATUS:CANCELLED\r
+END:VEVENT\r
+END:VCALENDAR\r
+"""
+
+
+def _ics(start):
+    fmt = "%Y%m%d"
+    return ICS.format(
+        a=start.strftime(fmt), b=(start + timedelta(1)).strftime(fmt),
+        c=(start + timedelta(14)).strftime(fmt),
+    )
+
+
+def test_parse_ical():
+    from custom_components.hasos.abfall_ical import parse_ical, webcal_zu_https
+
+    start = dt_util.now().date()
+    termine = parse_ical(_ics(start), start + timedelta(400))
+    restmuell = [tag for tag, titel in termine if titel == "Restmüll"]
+    # alle 2 Wochen, 4-mal, ohne den ausgenommenen Tag
+    assert restmuell == [start, start + timedelta(28), start + timedelta(42)]
+    assert (start, "Biotonne") in termine
+    assert not any(titel.startswith("Gelber") for _, titel in termine)  # abgesagt
+    assert webcal_zu_https("webcal://x.de/a.ics") == "https://x.de/a.ics"
+
+
+async def test_flow_und_kalender_aus_ical(hass, aioclient_mock):
+    url = "https://abfall.example/kalender.ics"
+    aioclient_mock.get(url, text=_ics(dt_util.now().date()))
+    with patch("custom_components.hasos.async_setup_entry", return_value=True):
+        result = await _zum_anbieter(hass, "ical")
+        assert result["step_id"] == "abfall_ical"
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"url": "ftp://nix"}
+        )
+        assert result["errors"] == {"url": "abfall_ical_url"}
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"url": "webcal://abfall.example/kalender.ics", "ort": "Zuhause"}
+        )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Abfallkalender Zuhause"
+    assert result["data"]["url"] == url
+    assert result["data"]["anbieter"] == "ical"
+    entry = result["result"]
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    heute = dt_util.now().date().isoformat()
+    assert hass.states.get("sensor.abfall_biotonne").state == heute
+    assert hass.states.get("sensor.abfall_restmull").state == heute
+    assert hass.states.get("calendar.abfall") is not None
+
+
+async def test_ical_ohne_kalender(hass, aioclient_mock):
+    aioclient_mock.get("https://abfall.example/x", text="<html>nix</html>")
+    result = await _zum_anbieter(hass, "ical")
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"url": "https://abfall.example/x"}
+    )
+    assert result["errors"] == {"url": "abfall_ical_invalid"}
+
+
+def test_namen_und_symbole():
+    from custom_components.hasos.abfall import Abfallart, JumomindClient
+
+    lang = Abfallart("X1", "Restmüll Tonnen und Container 14-täglich", None, False)
+    assert lang.name == "Restmüll" and lang.icon == "mdi:trash-can"
+    kurz = Abfallart("Papier 240 l", "Papier 240 l", None, False)
+    assert kurz.name == "Papier 240 l" and kurz.icon == "mdi:newspaper-variant-outline"
+    assert JumomindClient(None, "mymuell")._url == "https://mymuell.jumomind.com/mmapp/api.php"

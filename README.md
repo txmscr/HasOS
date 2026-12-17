@@ -7,7 +7,7 @@ Eigene Karten, Ansichten, eine Integration für Paketverfolgung und Abfallkalend
 
 ## Installation über HACS (empfohlen)
 
-HasOS ist **eine Integration**, die alle Karten, die Frei-Raster-Ansicht, die Paketverfolgung (E-Mail-Import) und den Abfallkalender (ZAW Darmstadt-Dieburg) mitbringt. Einmal installieren, und alles ist verfügbar. Updates erscheinen automatisch in HACS.
+HasOS ist **eine Integration**, die alle Karten, die Frei-Raster-Ansicht, die Paketverfolgung (E-Mail-Import) und den Abfallkalender (viele Entsorger plus iCal) mitbringt. Einmal installieren, und alles ist verfügbar. Updates erscheinen automatisch in HACS.
 
 1. **HACS** öffnen → oben rechts **⋮** → **Benutzerdefinierte Repositories**.
 2. Repository: `https://github.com/txmscr/HasOS` · Typ: **Integration** → **Hinzufügen**.
@@ -44,7 +44,7 @@ Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [p
 | claude-nutzung-karte | Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown, Farbverlauf und Verlaufs-Pop-ups | 1.3.0 | [claude-nutzung-karte/](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-karte) |
 | kalender-karte | Kalender-Kachel mit anstehenden Terminen (z. B. Google Kalender), Pop-up mit Monatsansicht, Tagesliste, Termin-Details und neuem Termin | 1.0.0 | [kalender-karte/](https://github.com/txmscr/HasOS/tree/main/kalender-karte) |
 | paket-karte | Paket-Kachel mit frei wählbaren Zählern (Versendet, In Zustellung, Zugestellt …), Pop-up mit allen Sendungen, Liefertag, Fortschritt und Verlauf; Pakete kommen per E-Mail-Import der HasOS-Integration | 1.4.0 | [paket-karte/](https://github.com/txmscr/HasOS/tree/main/paket-karte) |
-| abfallkalender | Abfuhrtermine des ZAW Darmstadt-Dieburg als Kalender `calendar.abfall` und Sensoren (nächste Abholung, je Tonne), eingerichtet über Ort und Straße in der HasOS-Integration; Anzeige mit der Kalender-Karte | 1.0.0 | [abfallkalender/](https://github.com/txmscr/HasOS/tree/main/abfallkalender) |
+| abfallkalender | Abfuhrtermine als Kalender `calendar.abfall` und Sensoren (nächste Abholung, je Tonne), eingerichtet in der HasOS-Integration: 22 Entsorger direkt (z. B. ZAW Darmstadt-Dieburg, MyMüll.de), alle anderen per iCal-Adresse; Anzeige mit der Kalender-Karte | 1.1.0 | [abfallkalender/](https://github.com/txmscr/HasOS/tree/main/abfallkalender) |
 
 ## Einbinden im Dashboard (Basis-Code)
 
@@ -261,11 +261,11 @@ zaehler:          # optional: shipped, delivery, pickup, delivered, problem, unt
   - delivery
 ```
 
-### Abfallkalender (ZAW Darmstadt-Dieburg) · [Anleitung](https://github.com/txmscr/HasOS/tree/main/abfallkalender)
+### Abfallkalender · [Anleitung](https://github.com/txmscr/HasOS/tree/main/abfallkalender)
 
 <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/abfallkalender/images/kachel.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/abfallkalender/images/popup.png" width="420">
 
-Teil der HasOS-Integration: **Einstellungen → Geräte & Dienste → Integration hinzufügen → HasOS → Abfallkalender**, Ort und Straße wählen. Danach gibt es `calendar.abfall`, `sensor.abfall_nachste_abholung` und je Tonne einen Sensor (z. B. `sensor.abfall_biotonne`). Angezeigt wird der Kalender mit der Kalender-Karte:
+Teil der HasOS-Integration: **Einstellungen → Geräte & Dienste → Integration hinzufügen → HasOS → Abfallkalender**, Entsorger wählen, dann Ort und Straße. Direkt dabei sind 22 Entsorger (u. a. ZAW Darmstadt-Dieburg und MyMüll.de mit vielen Städten und Kreisen); für alle anderen fügst du den iCal-Link (.ics / webcal://) von der Webseite deines Entsorgers ein. Danach gibt es `calendar.abfall`, `sensor.abfall_nachste_abholung` und je Tonne einen Sensor (z. B. `sensor.abfall_biotonne`). Angezeigt wird der Kalender mit der Kalender-Karte:
 
 ```yaml
 type: custom:kalender-karte

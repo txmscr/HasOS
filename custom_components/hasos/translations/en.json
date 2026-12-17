@@ -6,7 +6,7 @@
         "description": "What do you want to set up?",
         "menu_options": {
           "pakete": "Parcel tracking",
-          "abfall": "Waste calendar (ZAW Darmstadt-Dieburg)"
+          "abfall": "Waste calendar (collection dates)"
         }
       },
       "pakete": {
@@ -25,8 +25,15 @@
         }
       },
       "abfall": {
+        "title": "Waste calendar: provider",
+        "description": "Pick your waste collection provider. Not in the list? Choose “Other provider: own iCal address” and paste the calendar link (.ics) from your provider's website.",
+        "data": {
+          "anbieter": "Provider"
+        }
+      },
+      "abfall_ort": {
         "title": "Waste calendar: town",
-        "description": "Collection dates of the ZAW Darmstadt-Dieburg. Pick your town; the street comes next. The address stays in Home Assistant.",
+        "description": "Town at {anbieter}. The street comes next. The address stays in Home Assistant.",
         "data": {
           "ort": "Town"
         }
@@ -36,6 +43,21 @@
         "description": "Street in {ort}.",
         "data": {
           "strasse": "Street"
+        }
+      },
+      "abfall_hausnummer": {
+        "title": "Waste calendar: house number",
+        "description": "{strasse} lies in several collection areas.",
+        "data": {
+          "hausnummer": "House number"
+        }
+      },
+      "abfall_ical": {
+        "title": "Waste calendar: iCal address",
+        "description": "Most providers offer their collection calendar as an iCal or “calendar subscription” link on their website (ends in .ics or starts with webcal://). Paste it here; it is checked right away and stays in Home Assistant.",
+        "data": {
+          "url": "iCal address",
+          "ort": "Name (optional, e.g. the town)"
         }
       },
       "reauth_confirm": {
@@ -51,13 +73,16 @@
       "cannot_connect": "Couldn't reach DHL. Try again later.",
       "invalid_postcode": "Enter a 5-digit postcode.",
       "invalid_postcode_4": "Enter a 4-digit postcode.",
-      "abfall_cannot_connect": "Couldn't reach the ZAW. Try again later.",
-      "abfall_unknown": "Not found at the ZAW. Pick an entry from the list."
+      "abfall_cannot_connect": "Couldn't reach the provider. Try again later.",
+      "abfall_unknown": "Not found at the provider. Pick an entry from the list.",
+      "abfall_ical_url": "Enter an address starting with https://, http:// or webcal://.",
+      "abfall_ical_invalid": "No calendar could be loaded from this address.",
+      "abfall_ical_empty": "The calendar has no upcoming dates."
     },
     "abort": {
       "single_instance_allowed": "HasOS is already set up.",
       "reauth_successful": "API key updated.",
-      "abfall_cannot_connect": "Couldn't reach the ZAW. Try again later.",
+      "abfall_cannot_connect": "Couldn't reach the provider. Try again later.",
       "already_configured": "This address is already set up."
     },
     "create_entry": {
@@ -238,7 +263,7 @@
       "address_invalid": "An entry is not a mail address."
     },
     "abort": {
-      "abfall_not_loaded": "The waste calendar isn't loaded yet (ZAW not reachable). Try again later."
+      "abfall_not_loaded": "The waste calendar isn't loaded yet (provider not reachable). Try again later."
     }
   },
   "issues": {
