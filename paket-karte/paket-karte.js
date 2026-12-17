@@ -15,7 +15,7 @@
  *          Aktualisieren, „Erhalten“ (mit Rückfrage).
  */
 (() => {
-  const VERSION = '1.4.0';
+  const VERSION = '1.5.0';
 
   /* ---------- Hilfsfunktionen ---------- */
   const esc = (s) =>
@@ -260,7 +260,7 @@
       --s:1;
       position:relative; height:100%; min-height:150px; box-sizing:border-box;
       padding:calc(var(--s) * 14px); border-radius:22px; cursor:pointer; overflow:hidden;
-      background:var(--pk-bg, linear-gradient(160deg,#4a4a4c 0%,#353537 100%));
+      background:var(--pk-bg, var(--ha-card-background, var(--card-background-color, #1c1c1e)));
       border:1px solid rgba(255,255,255,0.06);
       display:flex; flex-direction:column; justify-content:space-between; gap:calc(var(--s) * 10px);
       color:#fff; -webkit-tap-highlight-color:transparent; transition:transform .12s ease, border-color .3s;
@@ -641,7 +641,8 @@
       if (mode === 'akzent') return this._col('accent_color', COLORS.accent);
       if (sum.delivery.length) return this._col('delivery_color', COLORS.delivery);
       if (sum.shipped.length) return this._col('shipped_color', COLORS.shipped);
-      return null;
+      // Nichts unterwegs: Schein in der Akzentfarbe wie bei den anderen HasOS-Karten
+      return 'var(--pk-akzent, #efeae2)';
     }
 
     _glow(sum) {
@@ -651,7 +652,8 @@
       if (!col) return 'none';
       const st = clamp(Number(c.gradient_strength ?? 30), 0, 100);
       const pos = GRADIENT_POS[c.gradient_position] || GRADIENT_POS.oben_rechts;
-      return `radial-gradient(circle at ${pos}, color-mix(in srgb, ${col} ${st}%, transparent) 0%, color-mix(in srgb, ${col} ${Math.round(st * 0.35)}%, transparent) 40%, transparent 80%)`;
+      // Gleicher Verlauf wie bei Kalender- und Drucker-Karte: weicher Schein aus der Ecke
+      return `radial-gradient(120% 90% at ${pos}, color-mix(in srgb, ${col} ${Math.round(st * 0.4)}%, transparent), transparent 60%)`;
     }
 
     _bg() {
@@ -659,7 +661,7 @@
       const type = c.bg_type || 'standard';
       if (type === 'color') {
         const col = toCssColor(c.bg_color);
-        if (col) return `linear-gradient(160deg, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.18) 100%), ${col}`;
+        if (col) return col;
       }
       if (type === 'image' && c.bg_image) {
         const dim = clamp(Number(c.bg_dim ?? 40), 0, 90) / 100;

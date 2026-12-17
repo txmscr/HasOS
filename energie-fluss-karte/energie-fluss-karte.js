@@ -9,7 +9,7 @@
  *   3. Browser neu laden (Strg+F5), Karte "Energie-Fluss-Karte" hinzufügen
  */
 
-const EFK_VERSION = "2.7.0";
+const EFK_VERSION = "2.8.0";
 
 const EFK_DEFAULTS = {
   netzBezug: "#ff5722",
@@ -888,7 +888,7 @@ const efkEsc = (s) =>
 const EFK_TILE_CSS = `
 :host{display:block;height:100%}
 ha-card{height:100%;min-height:170px;box-sizing:border-box;padding:16px 18px 16px;border-radius:26px;
-  background:var(--raum-tile-bg,linear-gradient(165deg,#4b4b4e 0%,#3d3d40 100%));
+  background:var(--raum-tile-bg,radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 12%, transparent), transparent 60%),var(--ha-card-background, var(--card-background-color, #1c1c1e)));
   border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;justify-content:space-between;gap:12px;
   cursor:pointer;color:#f4f4f4;transition:border-color .3s,box-shadow .3s;user-select:none;-webkit-tap-highlight-color:transparent}
 ha-card.direkt{cursor:default;justify-content:flex-start;padding:14px 14px 12px}
@@ -956,11 +956,11 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 function efkBgStyle(c) {
   const h = c.hintergrund || {};
   if (h.art === "farbe" && h.farbe) {
-    // wie bei raum-karte / server-karte: leichter Verlauf über der gewählten Farbe
+    // einheitlicher HasOS-Verlauf (wie Kalender- und Drucker-Karte) über der gewählten Farbe
     const f = Array.isArray(h.farbe)
       ? `rgb(${h.farbe.slice(0, 3).map((x) => Number(x) || 0).join(",")})`
       : String(h.farbe).replace(/[;"'<>]/g, "");
-    return `background:linear-gradient(160deg,rgba(255,255,255,.06) 0%,rgba(0,0,0,.18) 100%),${f};`;
+    return `background:radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 12%, transparent), transparent 60%),${f};`;
   }
   if (h.art === "bild" && h.bild) {
     const url = String(h.bild).replace(/["'\\<>()]/g, (ch) => encodeURIComponent(ch));

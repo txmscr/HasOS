@@ -8,7 +8,7 @@
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.3.0';
+  const VERSION = '1.4.0';
 
   /* ---------- Hilfsfunktionen ---------- */
   const esc = (s) =>
@@ -50,13 +50,16 @@
     return null;
   };
 
+  /* Einheitlicher HasOS-Verlauf (wie Kalender- und Drucker-Karte): weicher Schein oben rechts */
+  const GLOW = 'radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 12%, transparent), transparent 60%)';
+
   /* Hintergrund aus der Konfiguration: Standard, Farbe oder Bild */
   const bgStyle = (c) => {
     const type = c.bg_type || 'standard';
     if (type === 'color') {
       const col = toCssColor(c.bg_color);
       if (!col) return '';
-      return `linear-gradient(160deg, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.18) 100%), ${col}`;
+      return `${GLOW}, ${col}`;
     }
     if (type === 'image' && c.bg_image) {
       const dim = Math.min(90, Math.max(0, Number(c.bg_dim ?? 40))) / 100;
@@ -180,7 +183,7 @@
     ha-card.tile {
       position:relative; height:100%; min-height:165px; box-sizing:border-box;
       padding:14px; border-radius:22px; cursor:pointer; overflow:hidden;
-      background:linear-gradient(160deg,#4a4a4c 0%,#353537 100%);
+      background:${GLOW}, var(--ha-card-background, var(--card-background-color, #1c1c1e));
       border:1px solid rgba(255,255,255,0.06);
       display:flex; flex-direction:column; justify-content:space-between; gap:10px;
       color:#fff; -webkit-tap-highlight-color:transparent;

@@ -29,7 +29,7 @@ covers:
 - Oben rechts: Rollo-Position und eingestellte Soll-Temperatur
 - Power-Knopf: schaltet alle Lichter aus (oder an, wenn alle aus sind)
 - Antippen der Kachel öffnet das Pop-up
-- Hintergrund wählbar: Standard (grau), eigene Farbe oder Bild
+- Hintergrund wählbar: Standard (dunkel mit Schein oben rechts wie alle HasOS-Karten), eigene Farbe oder Bild
 - Lässt sich beliebig schmal/niedrig ziehen, der Inhalt passt sich an
 
 **Pop-up**
@@ -146,6 +146,7 @@ background_dim: 35
 
 | Version | Änderungen |
 |---|---|
+| 1.10.0 | Kachel-Hintergrund an Kalender- und Drucker-Karte angeglichen: dunkler Grund mit weichem Schein oben rechts (auch bei eigener Farbe), statt des grauen Verlaufs |
 | 1.9.1 | Kachel lässt sich beliebig schmal/niedrig ziehen (Mindestgröße 1×1), Inhalt passt sich an die Breite an |
 | 1.9.0 | Kachel-Hintergrund wählbar: Standard, Farbe oder Bild (mit Abdunkelung) |
 | 1.8.5 | Blauer Rahmen der Kachel entfernt |

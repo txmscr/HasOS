@@ -158,6 +158,9 @@ entity: weather.forecast_home
 
 ## Changelog
 
+### 1.2.0
+- Kachel-Hintergrund an Kalender- und Drucker-Karte angeglichen: dunkler Grund mit weichem Schein oben rechts. Bei `hintergrund: dynamisch` hat der Schein die Farbe des Wetters, bei `karte` dieselbe Farbe wie die anderen Karten. Das Pop-up bleibt unverändert
+
 ### 1.1.0
 - Alles anklickbar: Temperatur, Chips, Detail-Kacheln, Stunden und Tage öffnen Verlaufsgraphen bzw. Detailansichten
 - Verlaufs-Pop-up mit 24 Std. / 48 Std. / 7 Tage, Min/Max/Durchschnitt und Wertanzeige beim Darüberfahren

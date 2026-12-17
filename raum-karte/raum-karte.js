@@ -4,7 +4,7 @@
  * Einbinden: /config/www/raum-karte.js  ->  Ressource: /local/raum-karte.js?v=16 (JavaScript-Modul)
  */
 
-const RK_VERSION = "1.9.1";
+const RK_VERSION = "1.10.0";
 
 /* ---------------- Hilfsfunktionen ---------------- */
 const esc = (s) =>
@@ -122,7 +122,7 @@ const DOMAIN_ICON = {
 const TILE_CSS = `
 :host{display:block;height:100%;min-width:0;container-type:inline-size;container-name:rk}
 ha-card{height:100%;min-height:110px;min-width:0;overflow:hidden;box-sizing:border-box;padding:16px 18px 16px;border-radius:26px;
-  background:var(--raum-tile-bg,linear-gradient(165deg,#4b4b4e 0%,#3d3d40 100%));
+  background:var(--raum-tile-bg,radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 12%, transparent), transparent 60%),var(--ha-card-background, var(--card-background-color, #1c1c1e)));
   border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;justify-content:space-between;
   cursor:pointer;color:#f4f4f4;transition:border-color .3s,box-shadow .3s;user-select:none;-webkit-tap-highlight-color:transparent}
 ha-card.active{border-color:rgba(120,160,255,.6);box-shadow:0 0 0 1px rgba(120,160,255,.12),0 0 18px rgba(120,160,255,.08)}
@@ -492,7 +492,7 @@ class RaumKarte extends HTMLElement {
     const dim = Math.min(90, Math.max(0, Number(c.background_dim ?? 35))) / 100;
     if (c.background_type === "color" && Array.isArray(c.background_color)) {
       const [R, G, B] = c.background_color;
-      return `background:linear-gradient(165deg,rgba(255,255,255,.07),rgba(0,0,0,.14)),rgb(${R},${G},${B})`;
+      return `background:radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 12%, transparent), transparent 60%),rgb(${R},${G},${B})`;
     }
     if (c.background_type === "image" && c.background_image) {
       const url = encodeURI(String(c.background_image).trim()).replace(/['"()\\]/g, (m) => "%" + m.charCodeAt(0).toString(16));

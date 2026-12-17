@@ -138,7 +138,7 @@ akzent_farbe: '#4caf50'        # aktiver Filter und „Verfolgen“-Knopf
 | `gradient_mode` | `status` / `akzent` / `eigene` | `status` | Farbe des Verlaufs: nach Status, Symbolfarbe oder eigene Farbe |
 | `gradient_color` | Farbe | – | Eigene Verlaufsfarbe |
 | `gradient_position` | string | `oben_rechts` | Position des Verlaufs |
-| `gradient_strength` | Zahl (0–100, %) | `30` | Stärke des Verlaufs |
+| `gradient_strength` | Zahl (0–100, %) | `30` | Stärke des Verlaufs, 30 = wie die anderen HasOS-Karten |
 | `accent_color` | Farbe | `#e8c766` | Symbolfarbe (Kreis oben links, wenn Pakete unterwegs sind) |
 | `shipped_color` | Farbe | `#5b9bd5` | Farbe „Versendet“ |
 | `delivery_color` | Farbe | `#e8a33d` | Farbe „In Zustellung“ |
@@ -172,6 +172,9 @@ Farben gehen als `'#hex'`, `rgba(…)` oder `[r, g, b]` (so speichert sie der vi
 Die Vorschaubilder sind mit Testpaketen erzeugt.
 
 ## Changelog
+
+### 1.5.0
+- Kachel-Hintergrund an Kalender- und Drucker-Karte angeglichen: dunkler Grund mit weichem Schein oben rechts, statt des grauen Verlaufs. Ist nichts unterwegs, leuchtet der Schein in der Akzentfarbe. `gradient_strength: 30` entspricht genau dem Look der anderen Karten
 
 ### 1.4.0
 

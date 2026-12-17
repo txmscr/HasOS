@@ -193,6 +193,9 @@ _Bild folgt (Platzhalter)._
 
 ## Changelog
 
+### 1.4.0 (2026-12-17)
+- Kachel-Hintergrund an Kalender- und Drucker-Karte angeglichen: dunkler Grund mit weichem Schein oben rechts, sichtbar solange noch kein Kamerabild geladen ist
+
 ### 1.3.0 (2026-12-15)
 - `kamera-bewegung-karte`: Erkennung über ein eigenes Abo auf Zustandsänderungen, damit das Pop-up auch aufgeht, wenn Home Assistant die unsichtbare Karte ausblendet
 - `kamera-bewegung-karte`: Pop-up hängt direkt in der Home-Assistant-Oberfläche und holt sich laufend aktuelle Kameradaten
