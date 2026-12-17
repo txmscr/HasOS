@@ -160,7 +160,7 @@ Passe die Entity-IDs an deine Sensoren an. Am einfachsten wählst du sie im visu
 | `gradient_mode` | string | `status` | `status` (grün/orange/rot), `akzent` (Symbolfarbe) oder `eigene` |
 | `gradient_color` | Farbe | – | Eigene Verlaufsfarbe; nur bei `gradient_mode: eigene` |
 | `gradient_position` | string | `oben_rechts` | `oben_rechts`, `oben_links`, `unten_rechts`, `unten_links`, `oben`, `unten`, `mitte` |
-| `gradient_strength` | number (%) | `30` | Stärke des Verlaufs (0–100) |
+| `gradient_strength` | number (%) | `30` | Stärke des Verlaufs (0–100), 30 = wie die anderen HasOS-Karten |
 | `accent_color` | Farbe | `#d97757` | Farbe des Symbols |
 | `ok_color` | Farbe | `#5fa35a` | Farbe „reicht“ |
 | `warn_color` | Farbe | `#e0a63a` | Farbe „Warnung“ |
@@ -186,6 +186,9 @@ Farben kannst du als RGB-Liste (`[217, 119, 87]`, so speichert es der Editor) od
 > Ein Bild vom Verlaufs-Pop-up (neu in v1.3.0) folgt noch.
 
 ## Changelog
+
+### 1.4.0
+- Farbverlauf an Kalender- und Drucker-Karte angeglichen: gleiche Form und weicher Schein aus der Ecke. `gradient_strength: 30` entspricht jetzt genau dem Look der anderen Karten
 
 ### 1.3.0
 - Fast alles anklickbar: Prozentzahl auf der Kachel, Werte, Balken und Graph im Pop-up

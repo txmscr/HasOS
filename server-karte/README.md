@@ -146,6 +146,9 @@ server:
 
 ## Changelog
 
+### 1.4.0
+- Kachel-Hintergrund an Kalender- und Drucker-Karte angeglichen: dunkler Grund mit weichem Schein oben rechts (auch bei eigener Farbe), statt des grauen Verlaufs
+
 ### 1.3.0
 - Neues Verlaufs-Pop-up beim Klick auf einen Graphen: großer Graph, Min/Max, Verbrauch in kWh/Wh, Zeitraum 6 Std. / 24 Std. / 7 Tage, Link zum Verlauf in Home Assistant
 - Y-Achse bei sehr kleinen Werten (z. B. 0 W) korrigiert

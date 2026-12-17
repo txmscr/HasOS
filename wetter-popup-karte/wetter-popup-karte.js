@@ -6,7 +6,7 @@
  *         alles anklickbar: Verlaufsgraphen, Stunden-Details, Tages-Details
  * Alles über den visuellen Editor anpassbar.
  */
-const WPK_VERSION = '1.1.0';
+const WPK_VERSION = '1.2.0';
 const WPK_TAG = 'wetter-popup-karte';
 
 const WPK_DEFAULTS = {
@@ -147,6 +147,11 @@ function bgFor(cond, night) {
   }
   const [a, b] = WPK_BG[k];
   return `linear-gradient(160deg, ${a} 0%, ${b} 100%)`;
+}
+// Kachel: einheitlicher HasOS-Verlauf (wie Kalender- und Drucker-Karte), Schein in der Wetterfarbe
+function glowFor(cond, night) {
+  const m = bgFor(cond, night).match(/#[0-9a-f]{6}/gi);
+  return m ? m[1] : '#f1ede4';
 }
 
 function smoothPath(p) {
@@ -369,9 +374,9 @@ ha-card.tile{--s:1;position:relative;overflow:hidden;height:100%;min-height:var(
   transition:transform .2s ease,box-shadow .2s ease;-webkit-tap-highlight-color:transparent;user-select:none;outline:none}
 ha-card.tile:active{transform:scale(.985)}
 ha-card.tile:focus-visible{box-shadow:0 0 0 2px var(--primary-color)}
-.bg-dynamisch{background:var(--wbg);color:#fff;border:none}
-.bg-dynamisch::after{content:'';position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.16),transparent 55%),linear-gradient(0deg,rgba(0,0,0,.12),transparent 45%)}
+.bg-dynamisch{background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--wglow,#f1ede4) 30%,transparent),transparent 60%),var(--ha-card-background,var(--card-background-color,#1c1c1e));
+  color:#fff;border:1px solid rgba(255,255,255,.07)}
+.bg-karte{background-image:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,#f1ede4 12%,transparent),transparent 60%)}
 .bg-transparent{background:transparent;box-shadow:none;border:none}
 .clockwrap{grid-area:clock;align-self:center;z-index:1;min-width:0}
 .time{font-size:calc(var(--clock) * var(--s));font-weight:600;line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1618,7 +1623,7 @@ class WetterPopupKarte extends HTMLElement {
 
     this.shadowRoot.innerHTML = `<style>${WPK_ICON_CSS}${WPK_TILE_CSS}</style>
       <ha-card class="tile bg-${esc(c.hintergrund)} lay-${esc(c.kachel_layout)}" role="button" tabindex="0" aria-label="Wetter-Details öffnen"
-        style="--tile-h:${Number(c.kachel_hoehe) || 180}px;--clock:${Number(c.uhr_groesse) || 64}px;--icon:${Number(c.icon_groesse) || 84}px;${dyn ? `--wbg:${bgFor(cond, night)};` : ''}">
+        style="--tile-h:${Number(c.kachel_hoehe) || 180}px;--clock:${Number(c.uhr_groesse) || 64}px;--icon:${Number(c.icon_groesse) || 84}px;${dyn ? `--wglow:${glowFor(cond, night)};` : ''}">
         ${dyn && c.partikel && c.animationen ? particles(cond, night) : ''}
         <div class="clockwrap">
           <div class="time"><span class="hm">${t.hm}</span><span class="sec">${t.sec}</span><span class="ap">${t.ap}</span></div>
