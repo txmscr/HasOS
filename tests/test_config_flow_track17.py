@@ -1,8 +1,10 @@
+
 """Options: 17track API key (checked with getquota, stored in entry.data)."""
 
 from unittest.mock import patch
 
 import pytest
+from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -37,7 +39,12 @@ async def _configure(hass, entry, user_input, **quota):
 
 
 async def test_key_field_only_in_the_options(hass):
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "pakete"}
+    )
     assert CONF_TRACK17_API_KEY not in result["data_schema"].schema
     entry = MockConfigEntry(domain=DOMAIN, data={CONF_POSTCODE: "10115"})
     entry.add_to_hass(hass)

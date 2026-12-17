@@ -32,11 +32,17 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import slugify
 from homeassistant.util.ssl import client_context, client_context_no_verify
 
+from .abfall import AbfallError, ZawClient, gewaehlte_arten
 from .carriers.base import AuthError, CarrierError, CarrierUnavailable
 from .carriers.dhl import DhlCarrier
 from .carriers.track17 import Track17Client
 from .carriers.ups import ApiBudget, UpsCarrier
 from .const import (
+    CONF_ABFALL_AREA_ID,
+    CONF_ABFALL_ARTEN,
+    CONF_ABFALL_CITY_ID,
+    CONF_ABFALL_ORT,
+    CONF_ABFALL_STRASSE,
     CONF_ADDRESSES,
     CONF_CONFIGURED_PERSON,
     CONF_COUNTRY,
@@ -72,6 +78,7 @@ from .const import (
     CONF_SHARED_ADDRESSES,
     CONF_TRACK17_API_KEY,
     CONF_TRACK17_API_KEY_REMOVE,
+    CONF_TYP,
     CONF_UPS_BUDGET,
     CONF_UPS_CLIENT_ID,
     CONF_UPS_CLIENT_SECRET,
@@ -111,7 +118,9 @@ from .const import (
     NOTIFY_EVENTS,
     NOTIFY_SERVICE_ALL,
     POSTCODE_DIGITS,
+    TYP_ABFALL,
     entry_country,
+    is_abfall,
     known_country,
 )
 from .mail.imap import (
@@ -672,11 +681,23 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle setup."""
 
     VERSION = 1
+    _abfall_ort: Mapping[str, Any]
     # 1.2: the notify events are stored once targets are (see ``async_migrate_entry``).
     MINOR_VERSION = 2
 
+    def _parcel_entries(self) -> list[ConfigEntry]:
+        return [e for e in self._async_current_entries() if not is_abfall(e)]
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        if self._async_current_entries():
+        """Paketverfolgung (einmal) oder Abfallkalender (je Adresse einer)."""
+        if self._parcel_entries():
+            return await self.async_step_abfall()
+        return self.async_show_menu(step_id="user", menu_options=["pakete", "abfall"])
+
+    async def async_step_pakete(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if self._parcel_entries():
             return self.async_abort(reason="single_instance_allowed")
         errors: dict[str, str] = {}
         # Prefilled with the country of Home Assistant if it is one on offer.
@@ -697,7 +718,7 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
                 user_input[CONF_KEEP_DELIVERED_DAYS] = int(user_input[CONF_KEEP_DELIVERED_DAYS])
                 return self.async_create_entry(title="HasOS", data=user_input)
         return self.async_show_form(
-            step_id="user",
+            step_id="pakete",
             data_schema=_schema({CONF_COUNTRY: suggested, **(user_input or {})}, True),
             errors=errors,
         )
@@ -724,10 +745,140 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    # ----- Abfallkalender (ZAW Darmstadt-Dieburg) -----
+
+    async def async_step_abfall(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Schritt 1: der Ort."""
+        errors: dict[str, str] = {}
+        client = ZawClient(async_get_clientsession(self.hass))
+        try:
+            orte = await client.orte()
+        except AbfallError:
+            orte = []
+            errors["base"] = "abfall_cannot_connect"
+        if user_input is not None and orte:
+            ort = next((o for o in orte if str(o["id"]) == user_input[CONF_ABFALL_ORT]), None)
+            if ort is not None:
+                self._abfall_ort = ort
+                return await self.async_step_abfall_strasse()
+            errors[CONF_ABFALL_ORT] = "abfall_unknown"
+        options = [SelectOptionDict(value=str(o["id"]), label=str(o["name"])) for o in orte]
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_ABFALL_ORT): SelectSelector(
+                    SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN)
+                )
+            }
+            if options
+            else {}
+        )
+        return self.async_show_form(step_id="abfall", data_schema=schema, errors=errors)
+
+    async def async_step_abfall_strasse(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Schritt 2: die Straße (ein Ort ohne Straßen ist ein einziger Bezirk)."""
+        ort = self._abfall_ort
+        city_id = str(ort["id"])
+        if not ort.get("has_streets", True):
+            return await self._abfall_entry(ort, city_id, str(ort.get("area_id")), None)
+        errors: dict[str, str] = {}
+        client = ZawClient(async_get_clientsession(self.hass))
+        try:
+            strassen = await client.strassen(city_id)
+        except AbfallError:
+            return self.async_abort(reason="abfall_cannot_connect")
+        if not strassen:
+            return await self._abfall_entry(ort, city_id, str(ort.get("area_id")), None)
+        if user_input is not None:
+            strasse = next(
+                (s for s in strassen if str(s.get("id")) == user_input[CONF_ABFALL_STRASSE]),
+                None,
+            )
+            if strasse is not None:
+                return await self._abfall_entry(
+                    ort, city_id, str(strasse.get("area_id")), str(strasse["name"])
+                )
+            errors[CONF_ABFALL_STRASSE] = "abfall_unknown"
+        options = [
+            SelectOptionDict(value=str(s.get("id")), label=str(s["name"])) for s in strassen
+        ]
+        return self.async_show_form(
+            step_id="abfall_strasse",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_ABFALL_STRASSE): SelectSelector(
+                        SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN)
+                    )
+                }
+            ),
+            description_placeholders={"ort": str(ort["name"])},
+            errors=errors,
+        )
+
+    async def _abfall_entry(
+        self, ort: Mapping[str, Any], city_id: str, area_id: str, strasse: str | None
+    ) -> ConfigFlowResult:
+        await self.async_set_unique_id(f"zaw_{city_id}_{area_id}")
+        self._abort_if_unique_id_configured()
+        name = str(ort["name"])
+        return self.async_create_entry(
+            title=f"Abfallkalender {name}",
+            description="abfall",
+            data={
+                CONF_TYP: TYP_ABFALL,
+                CONF_ABFALL_ORT: name,
+                CONF_ABFALL_STRASSE: strasse or "",
+                CONF_ABFALL_CITY_ID: city_id,
+                CONF_ABFALL_AREA_ID: area_id,
+            },
+        )
+
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        if is_abfall(config_entry):
+            return AbfallOptionsFlow()
         return ParcelTrackerOptionsFlow()
+
+
+class AbfallOptionsFlow(OptionsFlow):
+    """Welche Abfallarten Kalender und Sensoren zeigen."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self.async_step_abfall_arten()
+
+    async def async_step_abfall_arten(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        entry = self.config_entry
+        coordinator = getattr(entry, "runtime_data", None)
+        daten = getattr(coordinator, "data", None)
+        if daten is None:
+            return self.async_abort(reason="abfall_not_loaded")
+        if user_input is not None:
+            return self.async_create_entry(
+                data={CONF_ABFALL_ARTEN: list(user_input.get(CONF_ABFALL_ARTEN) or [])}
+            )
+        options = [
+            SelectOptionDict(value=key, label=art.titel) for key, art in daten.arten.items()
+        ]
+        return self.async_show_form(
+            step_id="abfall_arten",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(
+                        CONF_ABFALL_ARTEN, default=sorted(gewaehlte_arten(entry, daten))
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=options, multiple=True, mode=SelectSelectorMode.LIST
+                        )
+                    )
+                }
+            ),
+        )
 
 
 class ParcelTrackerOptionsFlow(OptionsFlow):

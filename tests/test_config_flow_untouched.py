@@ -1,3 +1,4 @@
+
 """Options: a form saved untouched (or with a section the frontend sent incomplete)
 must never delete or blank a stored secret or login.
 
@@ -9,6 +10,7 @@ and dropped user and password; the UPS section had the same flaw.
 from unittest.mock import patch
 
 import pytest
+from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.helpers import config_validation as cv
 from probatio import to_field_list
@@ -457,7 +459,12 @@ async def test_hide_names_is_switched_on_and_off_and_nothing_else_changes(hass):
 
 
 async def test_setup_form_does_not_ask_for_hide_names(hass):
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "pakete"}
+    )
     names = [field["name"] for field in _fields(result)]
     assert CONF_HIDE_NAMES not in names
     assert CONF_PRIVACY_SECTION not in names

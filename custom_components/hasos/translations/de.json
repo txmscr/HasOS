@@ -3,6 +3,14 @@
     "step": {
       "user": {
         "title": "HasOS",
+        "description": "Was möchtest du einrichten?",
+        "menu_options": {
+          "pakete": "Paketverfolgung",
+          "abfall": "Abfallkalender (ZAW Darmstadt-Dieburg)"
+        }
+      },
+      "pakete": {
+        "title": "HasOS",
         "description": "Der DHL-API-Key ist optional: Ohne Key kommen DHL-Pakete aus den DHL-Mails über den Mail-Import, mit Key gibt es den Live-Status (Ort, Verlauf, Zeitfenster). Den Key gibt es kostenlos bei developer.dhl.com (API „Shipment Tracking – Unified\"); er lässt sich auch später ergänzen. Die PLZ (optional, z. B. 10115) liefert DHL zusätzliche Details und GLS den Sendungsverlauf.",
         "data": {
           "dhl_api_key": "DHL-API-Key (optional)",
@@ -16,31 +24,55 @@
           "keep_delivered_days": "Zählt ab der Zustellung: 1 heißt, das Paket bleibt 24 Stunden in der Liste. 0 zeigt es nur am Tag der Zustellung, um Mitternacht verschwindet es."
         }
       },
+      "abfall": {
+        "title": "Abfallkalender: Ort",
+        "description": "Abfuhrtermine des ZAW Darmstadt-Dieburg. Wähle deinen Ort, danach die Straße. Die Adresse bleibt in Home Assistant.",
+        "data": {
+          "ort": "Ort"
+        }
+      },
+      "abfall_strasse": {
+        "title": "Abfallkalender: Straße",
+        "description": "Straße in {ort}.",
+        "data": {
+          "strasse": "Straße"
+        }
+      },
       "reauth_confirm": {
         "title": "DHL-API-Key abgelehnt",
         "description": "Gib einen gültigen DHL-API-Key ein.",
-        "data": {"dhl_api_key": "DHL-API-Key"}
+        "data": {
+          "dhl_api_key": "DHL-API-Key"
+        }
       }
     },
     "error": {
       "invalid_key": "DHL hat diesen API-Key abgelehnt.",
       "cannot_connect": "DHL ist gerade nicht erreichbar. Versuch es später noch einmal.",
       "invalid_postcode": "Gib eine 5-stellige PLZ ein.",
-      "invalid_postcode_4": "Gib eine 4-stellige PLZ ein."
+      "invalid_postcode_4": "Gib eine 4-stellige PLZ ein.",
+      "abfall_cannot_connect": "Der ZAW ist gerade nicht erreichbar. Versuch es später noch einmal.",
+      "abfall_unknown": "Beim ZAW nicht gefunden. Wähle einen Eintrag aus der Liste."
     },
     "abort": {
       "single_instance_allowed": "HasOS ist bereits eingerichtet.",
-      "reauth_successful": "API-Key aktualisiert."
+      "reauth_successful": "API-Key aktualisiert.",
+      "abfall_cannot_connect": "Der ZAW ist gerade nicht erreichbar. Versuch es später noch einmal.",
+      "already_configured": "Diese Adresse ist schon eingerichtet."
     },
     "create_entry": {
-      "default": "Seite einmal neu laden, dann im Dashboard die Karte „HasOS“ hinzufügen."
+      "default": "Seite einmal neu laden, dann im Dashboard die Karte „HasOS“ hinzufügen.",
+      "abfall": "Der Kalender „Abfall“ und die Sensoren „Abfall …“ sind da. Trag calendar.abfall in der HasOS-Kalender-Karte ein."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "HasOS",
-        "menu_options": {"settings": "Einstellungen", "persons": "Personen"}
+        "menu_options": {
+          "settings": "Einstellungen",
+          "persons": "Personen"
+        }
       },
       "settings": {
         "title": "HasOS – Optionen",
@@ -174,6 +206,13 @@
           "notify_targets": "Benachrichtigungen zu Paketen dieser Person gehen nur hierhin. Leer: an die allgemeinen Ziele.",
           "remove": "Entfernt Adressen und Benachrichtigungen dieser Person."
         }
+      },
+      "abfall_arten": {
+        "title": "Abfallarten",
+        "description": "Welche Abfuhren Kalender und Sensoren zeigen.",
+        "data": {
+          "arten": "Abfallarten"
+        }
       }
     },
     "error": {
@@ -197,6 +236,9 @@
       "notify_no_target": "Wähl mindestens ein Ziel für die Benachrichtigungen.",
       "address_twice": "Eine Adresse gehört schon einer anderen Person oder zu den gemeinsamen Adressen.",
       "address_invalid": "Ein Eintrag ist keine Mailadresse."
+    },
+    "abort": {
+      "abfall_not_loaded": "Der Abfallkalender ist noch nicht geladen (ZAW nicht erreichbar). Versuch es später noch einmal."
     }
   },
   "issues": {
@@ -246,37 +288,99 @@
     }
   },
   "exceptions": {
-    "gift_mode_not_allowed": {"message": "Nur wer Geschenke sehen darf, kann den Geschenkmodus ausschalten."},
-    "gift_not_allowed": {"message": "Nur wer Geschenke sehen darf, kann ein Geschenk wieder sichtbar machen."},
-    "gift_remove_not_allowed": {"message": "Nur wer Geschenke sehen darf, kann ein Geschenk löschen."},
-    "gift_rename_not_allowed": {"message": "Nur wer Geschenke sehen darf, kann ein Geschenk umbenennen."},
-    "gift_owner_not_allowed": {"message": "Nur wer Geschenke sehen darf, kann ändern, wem ein Geschenk gehört."},
-    "gift_tracking_not_allowed": {"message": "Nur wer Geschenke sehen darf, kann bei einem Geschenk eine Sendungsnummer eintragen."},
-    "gift_outgoing": {"message": "Ein versendetes Paket kann kein Geschenk sein."},
-    "outgoing_order": {"message": "Eine Bestellung lässt sich nicht als versendet markieren."},
-    "owner_unknown": {"message": "Diese Person ist im HasOS nicht eingerichtet."},
-    "gift_target": {"message": "Gib entweder eine Sendungsnummer an oder wähle alle offenen Pakete."},
-    "gift_for_unknown": {"message": "Wähle bei gift_for vorhandene Personen."},
-    "gift_for_no_gift": {"message": "gift_for geht nur mit eingeschaltetem gift."},
-    "duplicate": {"message": "Dieses Paket ist schon in der Liste."},
-    "amazon": {"message": "Amazon-Nummern (TBA…) lassen sich nicht direkt verfolgen. Leite die Amazon-Mails ins Paket-Postfach weiter."},
-    "empty": {"message": "Gib eine Sendungsnummer ein."},
-    "unknown_carrier": {"message": "Unbekannter Carrier."},
-    "not_tracked": {"message": "Dieses Paket ist nicht in der Liste."},
-    "already_delivered": {"message": "Dieses Paket ist schon zugestellt."},
-    "cancelled": {"message": "Diese Bestellung ist storniert, es kommt nichts mehr."},
-    "not_an_order": {"message": "Eine Sendungsnummer lässt sich nur bei einer Bestellung (Amazon, eBay, AliExpress, Eventim) eintragen."},
-    "has_tracking": {"message": "Die Sendungsnummer dieser Bestellung kam per Mail oder mit einem zusammengeführten Paket und lässt sich nicht ändern."},
-    "no_carrier": {"message": "Zu dieser Nummer passt kein Paketdienst. Prüf die Nummer oder wähle den Paketdienst aus."},
-    "own_number": {"message": "Das ist die Nummer der Bestellung selbst, nicht die des Paketdienstes."},
-    "not_a_carrier_parcel": {"message": "Diese Nummer gehört zu einer anderen Bestellung oder einem versendeten Paket."},
-    "other_owner": {"message": "Diese Nummer gehört zum Paket einer anderen Person."},
-    "track17_off": {"message": "Kein 17track-API-Key eingetragen. Trag ihn in den Optionen von HasOS ein."},
-    "track17_carrier": {"message": "17track hat den Carrier dieser Nummer nicht erkannt."},
-    "track17_quota": {"message": "Das 17track-Kontingent ist erschöpft."},
-    "track17_auth": {"message": "17track hat den API-Key abgelehnt. Prüf ihn in den Optionen von HasOS."},
-    "track17_unavailable": {"message": "17track ist gerade nicht erreichbar. Versuch es später noch einmal."},
-    "track17_not_possible": {"message": "Dieses Paket lässt sich nicht an 17track schicken (zugestellt oder noch keine Sendungsnummer)."}
+    "gift_mode_not_allowed": {
+      "message": "Nur wer Geschenke sehen darf, kann den Geschenkmodus ausschalten."
+    },
+    "gift_not_allowed": {
+      "message": "Nur wer Geschenke sehen darf, kann ein Geschenk wieder sichtbar machen."
+    },
+    "gift_remove_not_allowed": {
+      "message": "Nur wer Geschenke sehen darf, kann ein Geschenk löschen."
+    },
+    "gift_rename_not_allowed": {
+      "message": "Nur wer Geschenke sehen darf, kann ein Geschenk umbenennen."
+    },
+    "gift_owner_not_allowed": {
+      "message": "Nur wer Geschenke sehen darf, kann ändern, wem ein Geschenk gehört."
+    },
+    "gift_tracking_not_allowed": {
+      "message": "Nur wer Geschenke sehen darf, kann bei einem Geschenk eine Sendungsnummer eintragen."
+    },
+    "gift_outgoing": {
+      "message": "Ein versendetes Paket kann kein Geschenk sein."
+    },
+    "outgoing_order": {
+      "message": "Eine Bestellung lässt sich nicht als versendet markieren."
+    },
+    "owner_unknown": {
+      "message": "Diese Person ist im HasOS nicht eingerichtet."
+    },
+    "gift_target": {
+      "message": "Gib entweder eine Sendungsnummer an oder wähle alle offenen Pakete."
+    },
+    "gift_for_unknown": {
+      "message": "Wähle bei gift_for vorhandene Personen."
+    },
+    "gift_for_no_gift": {
+      "message": "gift_for geht nur mit eingeschaltetem gift."
+    },
+    "duplicate": {
+      "message": "Dieses Paket ist schon in der Liste."
+    },
+    "amazon": {
+      "message": "Amazon-Nummern (TBA…) lassen sich nicht direkt verfolgen. Leite die Amazon-Mails ins Paket-Postfach weiter."
+    },
+    "empty": {
+      "message": "Gib eine Sendungsnummer ein."
+    },
+    "unknown_carrier": {
+      "message": "Unbekannter Carrier."
+    },
+    "not_tracked": {
+      "message": "Dieses Paket ist nicht in der Liste."
+    },
+    "already_delivered": {
+      "message": "Dieses Paket ist schon zugestellt."
+    },
+    "cancelled": {
+      "message": "Diese Bestellung ist storniert, es kommt nichts mehr."
+    },
+    "not_an_order": {
+      "message": "Eine Sendungsnummer lässt sich nur bei einer Bestellung (Amazon, eBay, AliExpress, Eventim) eintragen."
+    },
+    "has_tracking": {
+      "message": "Die Sendungsnummer dieser Bestellung kam per Mail oder mit einem zusammengeführten Paket und lässt sich nicht ändern."
+    },
+    "no_carrier": {
+      "message": "Zu dieser Nummer passt kein Paketdienst. Prüf die Nummer oder wähle den Paketdienst aus."
+    },
+    "own_number": {
+      "message": "Das ist die Nummer der Bestellung selbst, nicht die des Paketdienstes."
+    },
+    "not_a_carrier_parcel": {
+      "message": "Diese Nummer gehört zu einer anderen Bestellung oder einem versendeten Paket."
+    },
+    "other_owner": {
+      "message": "Diese Nummer gehört zum Paket einer anderen Person."
+    },
+    "track17_off": {
+      "message": "Kein 17track-API-Key eingetragen. Trag ihn in den Optionen von HasOS ein."
+    },
+    "track17_carrier": {
+      "message": "17track hat den Carrier dieser Nummer nicht erkannt."
+    },
+    "track17_quota": {
+      "message": "Das 17track-Kontingent ist erschöpft."
+    },
+    "track17_auth": {
+      "message": "17track hat den API-Key abgelehnt. Prüf ihn in den Optionen von HasOS."
+    },
+    "track17_unavailable": {
+      "message": "17track ist gerade nicht erreichbar. Versuch es später noch einmal."
+    },
+    "track17_not_possible": {
+      "message": "Dieses Paket lässt sich nicht an 17track schicken (zugestellt oder noch keine Sendungsnummer)."
+    }
   },
   "device_automation": {
     "trigger_type": {
@@ -295,7 +399,9 @@
   },
   "entity": {
     "switch": {
-      "gift_mode": {"name": "Geschenkmodus"}
+      "gift_mode": {
+        "name": "Geschenkmodus"
+      }
     },
     "sensor": {
       "parcel": {
@@ -311,18 +417,42 @@
           "unknown": "Unbekannt"
         }
       },
-      "today": {"name": "Pakete heute"},
-      "active": {"name": "Pakete unterwegs"},
-      "possible": {"name": "Pakete möglich"},
-      "delivered_today": {"name": "Pakete zugestellt heute"},
-      "awaiting_pickup": {"name": "Pakete abholbereit"},
-      "track17_quota": {"name": "17track-Kontingent"}
+      "today": {
+        "name": "Pakete heute"
+      },
+      "active": {
+        "name": "Pakete unterwegs"
+      },
+      "possible": {
+        "name": "Pakete möglich"
+      },
+      "delivered_today": {
+        "name": "Pakete zugestellt heute"
+      },
+      "awaiting_pickup": {
+        "name": "Pakete abholbereit"
+      },
+      "track17_quota": {
+        "name": "17track-Kontingent"
+      }
     },
-    "calendar": {"deliveries": {"name": "Pakete"}}
+    "calendar": {
+      "deliveries": {
+        "name": "Pakete"
+      }
+    }
   },
   "selector": {
-    "default_owner": {"options": {"all": "allen"}},
-    "configured_person": {"options": {"stale": "nicht mehr in Home Assistant"}},
+    "default_owner": {
+      "options": {
+        "all": "allen"
+      }
+    },
+    "configured_person": {
+      "options": {
+        "stale": "nicht mehr in Home Assistant"
+      }
+    },
     "country": {
       "options": {
         "de": "Deutschland",
@@ -357,75 +487,149 @@
       "name": "Paket hinzufügen",
       "description": "Ein Paket verfolgen.",
       "fields": {
-        "number": {"name": "Sendungsnummer", "description": "Wie aufgedruckt, Leerzeichen erlaubt."},
-        "carrier": {"name": "Carrier", "description": "auto, dhl, dpd, gls, hermes, hes (Hermes Einrichtungs Service), post_at (Österreichische Post), ups oder other (über 17track, braucht einen 17track-API-Key)."},
-        "name": {"name": "Name", "description": "Optionale Bezeichnung."},
-        "owner": {"name": "Besitzer", "description": "Optional: die Person, der das Paket gehört (eine unter Personen eingerichtete Person wie person.anna oder all für alle)."},
-        "outgoing": {"name": "Von mir verschickt", "description": "An: Du hast dieses Paket selbst verschickt. Es zählt in keinem Zähler und steht nicht im Kalender; gemeldet wird nur die Ankunft beim Empfänger."}
+        "number": {
+          "name": "Sendungsnummer",
+          "description": "Wie aufgedruckt, Leerzeichen erlaubt."
+        },
+        "carrier": {
+          "name": "Carrier",
+          "description": "auto, dhl, dpd, gls, hermes, hes (Hermes Einrichtungs Service), post_at (Österreichische Post), ups oder other (über 17track, braucht einen 17track-API-Key)."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Optionale Bezeichnung."
+        },
+        "owner": {
+          "name": "Besitzer",
+          "description": "Optional: die Person, der das Paket gehört (eine unter Personen eingerichtete Person wie person.anna oder all für alle)."
+        },
+        "outgoing": {
+          "name": "Von mir verschickt",
+          "description": "An: Du hast dieses Paket selbst verschickt. Es zählt in keinem Zähler und steht nicht im Kalender; gemeldet wird nur die Ankunft beim Empfänger."
+        }
       }
     },
     "remove_parcel": {
       "name": "Paket entfernen",
       "description": "Ein Paket nicht mehr verfolgen.",
-      "fields": {"number": {"name": "Sendungsnummer", "description": "Zu entfernendes Paket."}}
+      "fields": {
+        "number": {
+          "name": "Sendungsnummer",
+          "description": "Zu entfernendes Paket."
+        }
+      }
     },
     "rename_parcel": {
       "name": "Paket umbenennen",
       "description": "Bezeichnung eines Pakets ändern.",
       "fields": {
-        "number": {"name": "Sendungsnummer", "description": "Umzubenennendes Paket."},
-        "name": {"name": "Name", "description": "Neue Bezeichnung, leer zum Entfernen."}
+        "number": {
+          "name": "Sendungsnummer",
+          "description": "Umzubenennendes Paket."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Neue Bezeichnung, leer zum Entfernen."
+        }
       }
     },
     "mark_delivered": {
       "name": "Als erhalten markieren",
       "description": "Ein Paket von Hand als erhalten markieren: Es gilt ab jetzt als zugestellt und bleibt es. Für Bestellungen ohne Zustell-Mail und Pakete, deren „Zugestellt“ nie kommt.",
-      "fields": {"number": {"name": "Sendungsnummer", "description": "Paket, das angekommen ist."}}
+      "fields": {
+        "number": {
+          "name": "Sendungsnummer",
+          "description": "Paket, das angekommen ist."
+        }
+      }
     },
     "set_tracking_number": {
       "name": "Sendungsnummer eintragen",
       "description": "Einer Bestellung die Sendungsnummer des Paketdienstes (DHL, DPD …) geben. Eine neue Nummer wird ab jetzt abgefragt und lässt sich ändern, bis eine Mail sie nennt; ein Paket, das es unter der Nummer schon gibt, wird mit der Bestellung zusammengeführt.",
       "fields": {
-        "number": {"name": "Bestellung", "description": "Nummer der Bestellung (wie im Attribut number)."},
-        "tracking_number": {"name": "Sendungsnummer", "description": "Die Sendungsnummer des Paketdienstes. Leer: eine eingetippte Nummer wieder entfernen."},
-        "carrier": {"name": "Carrier", "description": "auto, dhl, dpd, gls, hermes, hes (Hermes Einrichtungs Service) oder ups."}
+        "number": {
+          "name": "Bestellung",
+          "description": "Nummer der Bestellung (wie im Attribut number)."
+        },
+        "tracking_number": {
+          "name": "Sendungsnummer",
+          "description": "Die Sendungsnummer des Paketdienstes. Leer: eine eingetippte Nummer wieder entfernen."
+        },
+        "carrier": {
+          "name": "Carrier",
+          "description": "auto, dhl, dpd, gls, hermes, hes (Hermes Einrichtungs Service) oder ups."
+        }
       }
     },
     "set_outgoing": {
       "name": "Richtung festlegen",
       "description": "Ein Paket als von dir verschickt oder als von dir erwartet markieren. Ändert keinen Status und schickt keine Benachrichtigung; eine Mail ändert eine so festgelegte Richtung nie. Nicht für Bestellungen und Geschenke.",
       "fields": {
-        "number": {"name": "Sendungsnummer", "description": "Zu änderndes Paket."},
-        "outgoing": {"name": "Von mir verschickt", "description": "An: Du hast das Paket verschickt. Aus: Es kommt zu dir."}
+        "number": {
+          "name": "Sendungsnummer",
+          "description": "Zu änderndes Paket."
+        },
+        "outgoing": {
+          "name": "Von mir verschickt",
+          "description": "An: Du hast das Paket verschickt. Aus: Es kommt zu dir."
+        }
       }
     },
     "refresh": {
       "name": "Aktualisieren",
       "description": "Jetzt abfragen, auch das Postfach, falls eingerichtet.",
-      "fields": {"number": {"name": "Sendungsnummer", "description": "Leer für alle Pakete."}}
+      "fields": {
+        "number": {
+          "name": "Sendungsnummer",
+          "description": "Leer für alle Pakete."
+        }
+      }
     },
     "set_gift": {
       "name": "Als Geschenk markieren",
       "description": "Ein Paket oder alle noch nicht zugestellten Pakete als Geschenk markieren oder wieder sichtbar machen (Markieren darf jeder, nur das Wiedersichtbarmachen ist auf Personen beschränkt, die Geschenke sehen dürfen).",
       "fields": {
-        "number": {"name": "Sendungsnummer", "description": "Zu änderndes Paket. Leer lassen, wenn alle offenen Pakete gewählt sind."},
-        "open_parcels": {"name": "Alle offenen Pakete", "description": "Statt eines Pakets alle noch nicht zugestellten Pakete ändern."},
-        "gift": {"name": "Geschenk", "description": "An markiert als Geschenk, aus macht es wieder sichtbar."},
-        "gift_for": {"name": "Geschenk für", "description": "Personen, für die das Geschenk ist. Diese sehen es nicht wie jemand, der Geschenke sehen darf, bekommen keine Meldung dazu und können es nicht ändern. Nur mit Geschenk an; eine leere Liste entfernt die Personen."}
+        "number": {
+          "name": "Sendungsnummer",
+          "description": "Zu änderndes Paket. Leer lassen, wenn alle offenen Pakete gewählt sind."
+        },
+        "open_parcels": {
+          "name": "Alle offenen Pakete",
+          "description": "Statt eines Pakets alle noch nicht zugestellten Pakete ändern."
+        },
+        "gift": {
+          "name": "Geschenk",
+          "description": "An markiert als Geschenk, aus macht es wieder sichtbar."
+        },
+        "gift_for": {
+          "name": "Geschenk für",
+          "description": "Personen, für die das Geschenk ist. Diese sehen es nicht wie jemand, der Geschenke sehen darf, bekommen keine Meldung dazu und können es nicht ändern. Nur mit Geschenk an; eine leere Liste entfernt die Personen."
+        }
       }
     },
     "set_owner": {
       "name": "Besitzer setzen",
       "description": "Gibt ein Paket einer Person oder allen. Eine Mail ändert einen so gesetzten Besitzer nie mehr.",
       "fields": {
-        "number": {"name": "Sendungsnummer", "description": "Paket, das geändert wird."},
-        "person": {"name": "Person", "description": "Eine unter Personen eingerichtete Person (person.…) oder all"}
+        "number": {
+          "name": "Sendungsnummer",
+          "description": "Paket, das geändert wird."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Eine unter Personen eingerichtete Person (person.…) oder all"
+        }
       }
     },
     "track_17track": {
       "name": "Über 17track verfolgen",
       "description": "Schickt ein Paket an 17track, um Ort, Zeitfenster und Verlauf zu ergänzen. Verbraucht 1 deiner 17track-Nummern.",
-      "fields": {"number": {"name": "Sendungsnummer", "description": "Paket aus der Liste."}}
+      "fields": {
+        "number": {
+          "name": "Sendungsnummer",
+          "description": "Paket aus der Liste."
+        }
+      }
     }
   }
 }

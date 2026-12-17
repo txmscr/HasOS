@@ -3,6 +3,14 @@
     "step": {
       "user": {
         "title": "HasOS",
+        "description": "What do you want to set up?",
+        "menu_options": {
+          "pakete": "Parcel tracking",
+          "abfall": "Waste calendar (ZAW Darmstadt-Dieburg)"
+        }
+      },
+      "pakete": {
+        "title": "HasOS",
         "description": "The DHL API key is optional: without it, DHL parcels come from the DHL mails via the mail import; with it you get the live status (place, history, time window). The key is free at developer.dhl.com (API \"Shipment Tracking – Unified\") and can be added later. The postcode (optional, e.g. 10115) lets DHL return more details and GLS the tracking history.",
         "data": {
           "dhl_api_key": "DHL API key (optional)",
@@ -16,31 +24,55 @@
           "keep_delivered_days": "Counts from the delivery: 1 keeps the parcel for 24 hours. 0 shows it only on the day of delivery; it goes at midnight."
         }
       },
+      "abfall": {
+        "title": "Waste calendar: town",
+        "description": "Collection dates of the ZAW Darmstadt-Dieburg. Pick your town; the street comes next. The address stays in Home Assistant.",
+        "data": {
+          "ort": "Town"
+        }
+      },
+      "abfall_strasse": {
+        "title": "Waste calendar: street",
+        "description": "Street in {ort}.",
+        "data": {
+          "strasse": "Street"
+        }
+      },
       "reauth_confirm": {
         "title": "DHL API key rejected",
         "description": "Enter a valid DHL API key.",
-        "data": {"dhl_api_key": "DHL API key"}
+        "data": {
+          "dhl_api_key": "DHL API key"
+        }
       }
     },
     "error": {
       "invalid_key": "DHL rejected this API key.",
       "cannot_connect": "Couldn't reach DHL. Try again later.",
       "invalid_postcode": "Enter a 5-digit postcode.",
-      "invalid_postcode_4": "Enter a 4-digit postcode."
+      "invalid_postcode_4": "Enter a 4-digit postcode.",
+      "abfall_cannot_connect": "Couldn't reach the ZAW. Try again later.",
+      "abfall_unknown": "Not found at the ZAW. Pick an entry from the list."
     },
     "abort": {
       "single_instance_allowed": "HasOS is already set up.",
-      "reauth_successful": "API key updated."
+      "reauth_successful": "API key updated.",
+      "abfall_cannot_connect": "Couldn't reach the ZAW. Try again later.",
+      "already_configured": "This address is already set up."
     },
     "create_entry": {
-      "default": "Reload the page once, then add the “HasOS” card to your dashboard."
+      "default": "Reload the page once, then add the “HasOS” card to your dashboard.",
+      "abfall": "The calendar “Abfall” and the sensors “Abfall …” are ready. Add calendar.abfall to the HasOS calendar card."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "HasOS",
-        "menu_options": {"settings": "Settings", "persons": "Persons"}
+        "menu_options": {
+          "settings": "Settings",
+          "persons": "Persons"
+        }
       },
       "settings": {
         "title": "HasOS options",
@@ -174,6 +206,13 @@
           "notify_targets": "Notifications about this person's parcels only go here. Empty: to the general targets.",
           "remove": "Removes the addresses and notifications of this person."
         }
+      },
+      "abfall_arten": {
+        "title": "Waste types",
+        "description": "Which collections the calendar and the sensors show.",
+        "data": {
+          "arten": "Waste types"
+        }
       }
     },
     "error": {
@@ -197,6 +236,9 @@
       "notify_no_target": "Choose at least one target for the notifications.",
       "address_twice": "An address already belongs to another person or to the shared addresses.",
       "address_invalid": "An entry is not a mail address."
+    },
+    "abort": {
+      "abfall_not_loaded": "The waste calendar isn't loaded yet (ZAW not reachable). Try again later."
     }
   },
   "issues": {
@@ -246,37 +288,99 @@
     }
   },
   "exceptions": {
-    "gift_mode_not_allowed": {"message": "Only someone who may see gifts can turn off the gift mode."},
-    "gift_not_allowed": {"message": "Only someone who may see gifts can make a gift visible again."},
-    "gift_remove_not_allowed": {"message": "Only someone who may see gifts can delete a gift."},
-    "gift_rename_not_allowed": {"message": "Only someone who may see gifts can rename a gift."},
-    "gift_owner_not_allowed": {"message": "Only someone who may see gifts can change who a gift belongs to."},
-    "gift_tracking_not_allowed": {"message": "Only someone who may see gifts can add a tracking number to a gift."},
-    "gift_outgoing": {"message": "A sent parcel cannot be a gift."},
-    "outgoing_order": {"message": "A shop order cannot be marked as sent."},
-    "owner_unknown": {"message": "This person is not set up in HasOS."},
-    "gift_target": {"message": "Give either a tracking number or choose all open parcels."},
-    "gift_for_unknown": {"message": "Choose existing persons for gift_for."},
-    "gift_for_no_gift": {"message": "gift_for needs gift turned on."},
-    "duplicate": {"message": "This parcel is already in the list."},
-    "amazon": {"message": "Amazon tracking numbers (TBA…) can't be tracked directly. Forward the Amazon mails to the parcel mailbox instead."},
-    "empty": {"message": "Enter a tracking number."},
-    "unknown_carrier": {"message": "Unknown carrier."},
-    "not_tracked": {"message": "This parcel isn't in the list."},
-    "already_delivered": {"message": "This parcel is already delivered."},
-    "cancelled": {"message": "This order was cancelled, nothing more is coming."},
-    "not_an_order": {"message": "Only a shop order (Amazon, eBay, AliExpress, Eventim) takes a tracking number."},
-    "has_tracking": {"message": "This order's tracking number came by mail or with a merged parcel and can't be changed."},
-    "no_carrier": {"message": "No carrier knows this number. Check it, or choose the carrier."},
-    "own_number": {"message": "This is the order's own number, not the carrier's."},
-    "not_a_carrier_parcel": {"message": "This number belongs to another order or a sent parcel."},
-    "other_owner": {"message": "This number belongs to a parcel of another person."},
-    "track17_off": {"message": "No 17track API key set. Add one in the HasOS options."},
-    "track17_carrier": {"message": "17track couldn't recognise the carrier of this number."},
-    "track17_quota": {"message": "Your 17track quota is used up."},
-    "track17_auth": {"message": "17track rejected the API key. Check it in the HasOS options."},
-    "track17_unavailable": {"message": "Couldn't reach 17track. Try again later."},
-    "track17_not_possible": {"message": "This parcel can't be sent to 17track (delivered, or no carrier number yet)."}
+    "gift_mode_not_allowed": {
+      "message": "Only someone who may see gifts can turn off the gift mode."
+    },
+    "gift_not_allowed": {
+      "message": "Only someone who may see gifts can make a gift visible again."
+    },
+    "gift_remove_not_allowed": {
+      "message": "Only someone who may see gifts can delete a gift."
+    },
+    "gift_rename_not_allowed": {
+      "message": "Only someone who may see gifts can rename a gift."
+    },
+    "gift_owner_not_allowed": {
+      "message": "Only someone who may see gifts can change who a gift belongs to."
+    },
+    "gift_tracking_not_allowed": {
+      "message": "Only someone who may see gifts can add a tracking number to a gift."
+    },
+    "gift_outgoing": {
+      "message": "A sent parcel cannot be a gift."
+    },
+    "outgoing_order": {
+      "message": "A shop order cannot be marked as sent."
+    },
+    "owner_unknown": {
+      "message": "This person is not set up in HasOS."
+    },
+    "gift_target": {
+      "message": "Give either a tracking number or choose all open parcels."
+    },
+    "gift_for_unknown": {
+      "message": "Choose existing persons for gift_for."
+    },
+    "gift_for_no_gift": {
+      "message": "gift_for needs gift turned on."
+    },
+    "duplicate": {
+      "message": "This parcel is already in the list."
+    },
+    "amazon": {
+      "message": "Amazon tracking numbers (TBA…) can't be tracked directly. Forward the Amazon mails to the parcel mailbox instead."
+    },
+    "empty": {
+      "message": "Enter a tracking number."
+    },
+    "unknown_carrier": {
+      "message": "Unknown carrier."
+    },
+    "not_tracked": {
+      "message": "This parcel isn't in the list."
+    },
+    "already_delivered": {
+      "message": "This parcel is already delivered."
+    },
+    "cancelled": {
+      "message": "This order was cancelled, nothing more is coming."
+    },
+    "not_an_order": {
+      "message": "Only a shop order (Amazon, eBay, AliExpress, Eventim) takes a tracking number."
+    },
+    "has_tracking": {
+      "message": "This order's tracking number came by mail or with a merged parcel and can't be changed."
+    },
+    "no_carrier": {
+      "message": "No carrier knows this number. Check it, or choose the carrier."
+    },
+    "own_number": {
+      "message": "This is the order's own number, not the carrier's."
+    },
+    "not_a_carrier_parcel": {
+      "message": "This number belongs to another order or a sent parcel."
+    },
+    "other_owner": {
+      "message": "This number belongs to a parcel of another person."
+    },
+    "track17_off": {
+      "message": "No 17track API key set. Add one in the HasOS options."
+    },
+    "track17_carrier": {
+      "message": "17track couldn't recognise the carrier of this number."
+    },
+    "track17_quota": {
+      "message": "Your 17track quota is used up."
+    },
+    "track17_auth": {
+      "message": "17track rejected the API key. Check it in the HasOS options."
+    },
+    "track17_unavailable": {
+      "message": "Couldn't reach 17track. Try again later."
+    },
+    "track17_not_possible": {
+      "message": "This parcel can't be sent to 17track (delivered, or no carrier number yet)."
+    }
   },
   "device_automation": {
     "trigger_type": {
@@ -295,7 +399,9 @@
   },
   "entity": {
     "switch": {
-      "gift_mode": {"name": "Gift mode"}
+      "gift_mode": {
+        "name": "Gift mode"
+      }
     },
     "sensor": {
       "parcel": {
@@ -311,18 +417,42 @@
           "unknown": "Unknown"
         }
       },
-      "today": {"name": "Parcels today"},
-      "active": {"name": "Parcels on the way"},
-      "possible": {"name": "Parcels possible today"},
-      "delivered_today": {"name": "Parcels delivered today"},
-      "awaiting_pickup": {"name": "Parcels ready for pickup"},
-      "track17_quota": {"name": "17track quota"}
+      "today": {
+        "name": "Parcels today"
+      },
+      "active": {
+        "name": "Parcels on the way"
+      },
+      "possible": {
+        "name": "Parcels possible today"
+      },
+      "delivered_today": {
+        "name": "Parcels delivered today"
+      },
+      "awaiting_pickup": {
+        "name": "Parcels ready for pickup"
+      },
+      "track17_quota": {
+        "name": "17track quota"
+      }
     },
-    "calendar": {"deliveries": {"name": "Parcels"}}
+    "calendar": {
+      "deliveries": {
+        "name": "Parcels"
+      }
+    }
   },
   "selector": {
-    "default_owner": {"options": {"all": "everyone"}},
-    "configured_person": {"options": {"stale": "no longer in Home Assistant"}},
+    "default_owner": {
+      "options": {
+        "all": "everyone"
+      }
+    },
+    "configured_person": {
+      "options": {
+        "stale": "no longer in Home Assistant"
+      }
+    },
     "country": {
       "options": {
         "de": "Germany",
@@ -357,75 +487,149 @@
       "name": "Add parcel",
       "description": "Start tracking a parcel.",
       "fields": {
-        "number": {"name": "Tracking number", "description": "As printed, spaces allowed."},
-        "carrier": {"name": "Carrier", "description": "auto, dhl, dpd, gls, hermes, hes (Hermes Einrichtungs Service), post_at (Österreichische Post), ups or other (via 17track, needs a 17track API key)."},
-        "name": {"name": "Name", "description": "Optional label."},
-        "owner": {"name": "Owner", "description": "Optional: the person the parcel belongs to (a person set up under Persons, such as person.anna, or all for everybody)."},
-        "outgoing": {"name": "Sent by me", "description": "On: you sent this parcel yourself. It counts in no counter and is not in the calendar; only its arrival at the recipient is notified."}
+        "number": {
+          "name": "Tracking number",
+          "description": "As printed, spaces allowed."
+        },
+        "carrier": {
+          "name": "Carrier",
+          "description": "auto, dhl, dpd, gls, hermes, hes (Hermes Einrichtungs Service), post_at (Österreichische Post), ups or other (via 17track, needs a 17track API key)."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Optional label."
+        },
+        "owner": {
+          "name": "Owner",
+          "description": "Optional: the person the parcel belongs to (a person set up under Persons, such as person.anna, or all for everybody)."
+        },
+        "outgoing": {
+          "name": "Sent by me",
+          "description": "On: you sent this parcel yourself. It counts in no counter and is not in the calendar; only its arrival at the recipient is notified."
+        }
       }
     },
     "remove_parcel": {
       "name": "Remove parcel",
       "description": "Stop tracking a parcel.",
-      "fields": {"number": {"name": "Tracking number", "description": "Parcel to remove."}}
+      "fields": {
+        "number": {
+          "name": "Tracking number",
+          "description": "Parcel to remove."
+        }
+      }
     },
     "rename_parcel": {
       "name": "Rename parcel",
       "description": "Change a parcel's label.",
       "fields": {
-        "number": {"name": "Tracking number", "description": "Parcel to rename."},
-        "name": {"name": "Name", "description": "New label, empty to clear."}
+        "number": {
+          "name": "Tracking number",
+          "description": "Parcel to rename."
+        },
+        "name": {
+          "name": "Name",
+          "description": "New label, empty to clear."
+        }
       }
     },
     "mark_delivered": {
       "name": "Mark as received",
       "description": "Mark a parcel as received by hand: it counts as delivered from now on and stays so. For orders without a delivery mail and parcels whose \"delivered\" never arrives.",
-      "fields": {"number": {"name": "Tracking number", "description": "Parcel that has arrived."}}
+      "fields": {
+        "number": {
+          "name": "Tracking number",
+          "description": "Parcel that has arrived."
+        }
+      }
     },
     "set_tracking_number": {
       "name": "Add tracking number",
       "description": "Give a shop order the carrier's tracking number (DHL, DPD …). A number not tracked yet is asked about from now on and can be changed until a mail names it; a parcel tracked under it is merged into the order.",
       "fields": {
-        "number": {"name": "Order", "description": "Number of the order (as in the attribute number)."},
-        "tracking_number": {"name": "Tracking number", "description": "The carrier's tracking number. Empty: takes a number typed in away again."},
-        "carrier": {"name": "Carrier", "description": "auto, dhl, dpd, gls, hermes, hes (Hermes Einrichtungs Service) or ups."}
+        "number": {
+          "name": "Order",
+          "description": "Number of the order (as in the attribute number)."
+        },
+        "tracking_number": {
+          "name": "Tracking number",
+          "description": "The carrier's tracking number. Empty: takes a number typed in away again."
+        },
+        "carrier": {
+          "name": "Carrier",
+          "description": "auto, dhl, dpd, gls, hermes, hes (Hermes Einrichtungs Service) or ups."
+        }
       }
     },
     "set_outgoing": {
       "name": "Set direction",
       "description": "Mark a parcel as sent by you or as expected by you. Changes no status and sends no notification; a mail never changes a direction set this way. Not for shop orders and gifts.",
       "fields": {
-        "number": {"name": "Tracking number", "description": "Parcel to change."},
-        "outgoing": {"name": "Sent by me", "description": "On: you sent the parcel. Off: it comes to you."}
+        "number": {
+          "name": "Tracking number",
+          "description": "Parcel to change."
+        },
+        "outgoing": {
+          "name": "Sent by me",
+          "description": "On: you sent the parcel. Off: it comes to you."
+        }
       }
     },
     "refresh": {
       "name": "Refresh",
       "description": "Poll now, including the mailbox if configured.",
-      "fields": {"number": {"name": "Tracking number", "description": "Empty for all parcels."}}
+      "fields": {
+        "number": {
+          "name": "Tracking number",
+          "description": "Empty for all parcels."
+        }
+      }
     },
     "set_gift": {
       "name": "Mark as gift",
       "description": "Mark a parcel, or all parcels not delivered yet, as a gift, or make it visible again (marking is open to everyone, only making it visible again is limited to people who may see gifts).",
       "fields": {
-        "number": {"name": "Tracking number", "description": "Parcel to change. Leave empty when choosing all open parcels."},
-        "open_parcels": {"name": "All open parcels", "description": "Change every parcel that is not delivered yet instead of one."},
-        "gift": {"name": "Gift", "description": "On marks as gift, off makes it visible again."},
-        "gift_for": {"name": "Gift for", "description": "Persons the gift is for: they do not see it like someone who may see gifts, get no notification about it and cannot change it. Only with Gift on; an empty list removes the persons."}
+        "number": {
+          "name": "Tracking number",
+          "description": "Parcel to change. Leave empty when choosing all open parcels."
+        },
+        "open_parcels": {
+          "name": "All open parcels",
+          "description": "Change every parcel that is not delivered yet instead of one."
+        },
+        "gift": {
+          "name": "Gift",
+          "description": "On marks as gift, off makes it visible again."
+        },
+        "gift_for": {
+          "name": "Gift for",
+          "description": "Persons the gift is for: they do not see it like someone who may see gifts, get no notification about it and cannot change it. Only with Gift on; an empty list removes the persons."
+        }
       }
     },
     "set_owner": {
       "name": "Set owner",
       "description": "Hand a parcel to a person, or to everybody. A mail never changes an owner set this way.",
       "fields": {
-        "number": {"name": "Tracking number", "description": "Parcel to change."},
-        "person": {"name": "Person", "description": "A person set up under Persons (person.…) or all"}
+        "number": {
+          "name": "Tracking number",
+          "description": "Parcel to change."
+        },
+        "person": {
+          "name": "Person",
+          "description": "A person set up under Persons (person.…) or all"
+        }
       }
     },
     "track_17track": {
       "name": "Track via 17track",
       "description": "Send a parcel to 17track to add place, time window and history. Uses 1 of your 17track numbers.",
-      "fields": {"number": {"name": "Tracking number", "description": "Parcel from the list."}}
+      "fields": {
+        "number": {
+          "name": "Tracking number",
+          "description": "Parcel from the list."
+        }
+      }
     }
   }
 }

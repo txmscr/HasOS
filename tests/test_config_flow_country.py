@@ -30,9 +30,13 @@ def _field(result, name: str) -> dict:
 
 
 async def _user_form(hass):
-    return await hass.config_entries.flow.async_init(
+    result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "pakete"}
+    )
+    return result
 
 
 async def _options_form(hass, data=None, options=None):

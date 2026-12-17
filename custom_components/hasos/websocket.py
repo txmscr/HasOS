@@ -7,14 +7,14 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
+from .const import parcel_entries
 from .detect import normalize
 from .links import tracking_url
 from .models import name_parts
 
 
 def _coordinator(hass: HomeAssistant):
-    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    entries = parcel_entries(hass)
     return entries[0].runtime_data if entries else None
 
 
