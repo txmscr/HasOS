@@ -8,7 +8,248 @@
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.4.1';
+  const VERSION = '1.5.0';
+
+/* === HASOS-FARBEN START ===
+ * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
+ * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
+ * Nicht in den Karten selbst bearbeiten.
+ */
+const HF_VERSION = '1.0.0';
+const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
+const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
+const hfZahl = (v, std, min, max) => {
+  const n = parseFloat(v);
+  return Math.max(min, Math.min(max, isNaN(n) ? std : n));
+};
+/* Farbe aus [r, g, b], #hex oder rgb()/rgba() – sonst null */
+const hfFarbe = (c) => {
+  if (Array.isArray(c) && c.length >= 3) return `rgb(${c.slice(0, 3).map((x) => Math.max(0, Math.min(255, Number(x) || 0))).join(',')})`;
+  if (typeof c === 'string') {
+    const s = c.trim();
+    if (/^#[0-9a-f]{3,8}$/i.test(s) || /^rgba?\([\d\s.,%]+\)$/i.test(s)) return s;
+  }
+  return null;
+};
+const hfRgb = (c) => {
+  if (Array.isArray(c) && c.length >= 3) return c.slice(0, 3).map((x) => Number(x) || 0);
+  const s = String(c || '').trim();
+  let m = /^#([0-9a-f]{6})/i.exec(s);
+  if (m) { const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(s);
+  if (m) return [m[1], m[2], m[3]].map((x) => parseInt(x + x, 16));
+  m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(s);
+  if (m) return [m[1], m[2], m[3]].map(Number);
+  return null;
+};
+const hfHex = (c) => {
+  const r = hfRgb(c);
+  return r ? '#' + r.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('') : null;
+};
+const hfHell = (c) => {
+  const r = hfRgb(c);
+  return !!r && (0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2]) / 255 > 0.62;
+};
+const hfUrl = (u) => String(u || '').trim().replace(/["'()\\<>\s]/g, (ch) => '%' + ch.charCodeAt(0).toString(16).padStart(2, '0'));
+const hfDa = (v) => v !== undefined && v !== null && v !== '';
+
+/* Alte Schlüssel (bg_*, background_*, hintergrund{…}, gradient_*) auf die neuen umrechnen */
+const HF_ALT = ['bg_type', 'bg_color', 'bg_image', 'bg_dim', 'bg_popup', 'background_type', 'background_color', 'background_image', 'background_dim',
+  'gradient', 'gradient_mode', 'gradient_color', 'gradient_strength', 'gradient_position'];
+const hfNorm = (cfg) => {
+  const c = { ...(cfg || {}) };
+  const art = { color: 'farbe', image: 'bild', standard: 'standard', farbe: 'farbe', bild: 'bild' };
+  const von = (typ, farbe, bild, dim) => {
+    if (!hfDa(c.kachel_hintergrund) && hfDa(c[typ])) c.kachel_hintergrund = art[c[typ]] || 'standard';
+    if (!hfDa(c.kachel_farbe) && hfDa(c[farbe])) c.kachel_farbe = c[farbe];
+    if (!hfDa(c.kachel_bild) && hfDa(c[bild])) c.kachel_bild = c[bild];
+    if (!hfDa(c.kachel_abdunkeln) && hfDa(c[dim])) c.kachel_abdunkeln = c[dim];
+  };
+  von('bg_type', 'bg_color', 'bg_image', 'bg_dim');
+  von('background_type', 'background_color', 'background_image', 'background_dim');
+  if (c.hintergrund && typeof c.hintergrund === 'object') {
+    const h = c.hintergrund;
+    if (!hfDa(c.kachel_hintergrund) && hfDa(h.art)) c.kachel_hintergrund = art[h.art] || 'standard';
+    if (!hfDa(c.kachel_farbe) && hfDa(h.farbe)) c.kachel_farbe = h.farbe;
+    if (!hfDa(c.kachel_bild) && hfDa(h.bild)) c.kachel_bild = h.bild;
+    if (!hfDa(c.kachel_abdunkeln) && hfDa(h.abdunkeln)) c.kachel_abdunkeln = h.abdunkeln;
+  }
+  if (!hfDa(c.kachel_hintergrund) && hfDa(c.background_color)) c.kachel_hintergrund = 'farbe';
+  if (c.bg_popup === true && !hfDa(c.popup_hintergrund) && ['farbe', 'bild'].includes(c.kachel_hintergrund)) {
+    c.popup_hintergrund = c.kachel_hintergrund;
+    if (!hfDa(c.popup_farbe)) c.popup_farbe = c.kachel_farbe;
+    if (!hfDa(c.popup_bild)) c.popup_bild = c.kachel_bild;
+    if (!hfDa(c.popup_abdunkeln) && hfDa(c.kachel_abdunkeln)) c.popup_abdunkeln = c.kachel_abdunkeln;
+  }
+  if (typeof c.verlauf !== 'boolean' && typeof c.gradient === 'boolean') c.verlauf = c.gradient;
+  if (!hfDa(c.verlauf_modus) && hfDa(c.gradient_mode)) c.verlauf_modus = { status: 'status', akzent: 'standard', eigene: 'eigene' }[c.gradient_mode] || 'standard';
+  if (!hfDa(c.verlauf_farbe) && hfDa(c.gradient_color)) c.verlauf_farbe = c.gradient_color;
+  if (!hfDa(c.verlauf_staerke) && hfDa(c.gradient_strength)) c.verlauf_staerke = c.gradient_strength;
+  if (!hfDa(c.verlauf_position) && hfDa(c.gradient_position)) c.verlauf_position = c.gradient_position;
+  return c;
+};
+
+/* Akzent: { farbe, text } bei eigener Akzentfarbe, sonst null */
+const hfAkzent = (c) => {
+  const f = c.akzent === 'farbe' && hfFarbe(c.akzent_farbe);
+  return f ? { farbe: f, text: hfHell(c.akzent_farbe) ? '#1c1c1e' : '#fff' } : null;
+};
+/* Einheitlicher HasOS-Farbverlauf: weicher Schein aus der Ecke (Standard oben rechts) */
+const hfGlow = (c, o = {}) => {
+  if (c.verlauf === false) return 'none';
+  const modus = c.verlauf_modus || o.modus || 'standard';
+  let col = null;
+  if (modus === 'eigene') col = hfFarbe(c.verlauf_farbe);
+  else if (modus === 'status') col = o.status || null;
+  if (!col) col = (hfAkzent(c) || {}).farbe || o.akzent || '#f1ede4';
+  const st = hfZahl(c.verlauf_staerke, 30, 0, 100);
+  const pos = HF_POS[c.verlauf_position] || HF_POS.oben_rechts;
+  return `radial-gradient(120% 90% at ${pos}, color-mix(in srgb, ${col} ${Math.round(st * 0.27)}%, transparent), transparent 60%)`;
+};
+/* Kachel-Hintergrund: { bg, hell, art } – art ist standard, farbe, bild oder eine Karten-eigene Art */
+const hfKachel = (c, o = {}) => {
+  const art = c.kachel_hintergrund || o.standard || 'standard';
+  const glow = hfGlow(c, o);
+  const g = glow === 'none' ? '' : glow + ', ';
+  if (art === 'farbe' && hfFarbe(c.kachel_farbe)) return { bg: g + hfFarbe(c.kachel_farbe), hell: hfHell(c.kachel_farbe), art, glow };
+  if (art === 'bild' && hfDa(c.kachel_bild)) {
+    const a = hfZahl(c.kachel_abdunkeln, 40, 0, 95) / 100;
+    return { bg: `linear-gradient(rgba(0,0,0,${a}), rgba(0,0,0,${a})), url('${hfUrl(c.kachel_bild)}') center / cover no-repeat`, hell: false, art, glow };
+  }
+  return { bg: g + HF_BASIS, hell: false, art: art === 'farbe' || art === 'bild' ? 'standard' : art, glow };
+};
+/* Pop-up-Hintergrund: { farbe, bild, hell } – leer bei Standard */
+const hfPopup = (c) => {
+  const art = c.popup_hintergrund || 'standard';
+  if (art === 'farbe' && hfFarbe(c.popup_farbe)) return { farbe: hfFarbe(c.popup_farbe), hell: hfHell(c.popup_farbe) };
+  if (art === 'bild' && hfDa(c.popup_bild)) {
+    const a = hfZahl(c.popup_abdunkeln, 55, 0, 95) / 100;
+    return { bild: `linear-gradient(rgba(0,0,0,${a}), rgba(0,0,0,${a})), url('${hfUrl(c.popup_bild)}') center / cover no-repeat`, hell: false };
+  }
+  return {};
+};
+/* Block-Farbe im Pop-up (mit Deckkraft) oder null */
+const hfBlock = (c) => {
+  const f = c.block_hintergrund === 'farbe' && hfFarbe(c.block_farbe);
+  if (!f) return null;
+  const d = hfZahl(c.block_deckkraft, 100, 0, 100);
+  return d >= 100 ? f : `color-mix(in srgb, ${f} ${d}%, transparent)`;
+};
+const hfBlockHell = (c) => c.block_hintergrund === 'farbe' && hfHell(c.block_farbe) && hfZahl(c.block_deckkraft, 100, 0, 100) >= 50;
+
+/* Alle Farbschlüssel mit Standardwerten */
+const HF_STANDARD = {
+  kachel_hintergrund: 'standard', kachel_farbe: '', kachel_bild: '', kachel_abdunkeln: 40,
+  verlauf: true, verlauf_modus: 'standard', verlauf_farbe: '', verlauf_staerke: 30, verlauf_position: 'oben_rechts',
+  popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
+  block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
+  akzent: 'standard', akzent_farbe: '',
+};
+const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
+
+/* Werte aus dem Farben-Editor in eine Konfiguration übernehmen (alte Schlüssel fliegen raus) */
+const hfUebernehmen = (cfg, werte, o = {}) => {
+  const out = { ...cfg };
+  HF_ALT.forEach((k) => delete out[k]);
+  if (out.hintergrund && typeof out.hintergrund === 'object') delete out.hintergrund;
+  const std = { ...HF_STANDARD, kachel_hintergrund: o.standard || 'standard', popup_hintergrund: o.popupStandard || 'standard', verlauf_modus: o.modus || 'standard' };
+  for (const k of Object.keys(HF_STANDARD)) {
+    let v = werte[k];
+    if (HF_FARBFELDER.includes(k)) v = hfDa(v) ? hfHex(v) || v : '';
+    if (!hfDa(v) || v === std[k]) delete out[k];
+    else out[k] = v;
+  }
+  return out;
+};
+/* Wie hfUebernehmen, ändert aber das übergebene Objekt selbst (für Editoren mit Verweisen darauf) */
+const hfUebernehmenIn = (cfg, werte, o = {}) => {
+  const neu = hfUebernehmen(cfg, werte, o);
+  Object.keys(cfg).forEach((k) => delete cfg[k]);
+  Object.assign(cfg, neu);
+  return cfg;
+};
+
+const HF_LABEL = {
+  kachel_hintergrund: 'Hintergrund', kachel_farbe: 'Farbe', kachel_bild: 'Bild (URL, z. B. /local/bild.jpg)', kachel_abdunkeln: 'Bild abdunkeln',
+  verlauf: 'Farbverlauf anzeigen', verlauf_modus: 'Farbe des Verlaufs', verlauf_farbe: 'Eigene Verlaufsfarbe', verlauf_staerke: 'Stärke', verlauf_position: 'Position',
+  popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
+  block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
+  akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+};
+
+/* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
+ * Eigenschaften: hass, optionen, config. Meldet Änderungen mit dem Ereignis „farben-changed“ (detail.werte). */
+class HasosFarbenEditor extends HTMLElement {
+  set hass(h) { this._hass = h; if (this._form) this._form.hass = h; }
+  set optionen(o) { this._o = o || {}; this._render(); }
+  set config(c) { this._c = hfNorm(c || {}); this._render(); }
+
+  _schema(d) {
+    const o = this._o || {};
+    const wahl = (name, opts) => ({ name, selector: { select: { mode: 'dropdown', options: opts.map(([value, label]) => ({ value, label })) } } });
+    const farbe = (name) => ({ name, selector: { color_rgb: {} } });
+    const prozent = (name, max = 100, step = 5) => ({ name, selector: { number: { min: 0, max, step, mode: 'slider', unit_of_measurement: '%' } } });
+    const bild = (name) => ({ name, selector: { text: {} } });
+    const teil = (titel, icon, schema) => ({ type: 'expandable', name: '', flatten: true, title: titel, icon, schema });
+
+    const kachel = [wahl('kachel_hintergrund', [['standard', o.standardText || 'Standard (dunkel mit Schein)'], ...(o.kachelExtra || []), ['farbe', 'Eigene Farbe'], ['bild', 'Bild']])];
+    if (d.kachel_hintergrund === 'farbe') kachel.push(farbe('kachel_farbe'));
+    if (d.kachel_hintergrund === 'bild') kachel.push(bild('kachel_bild'), prozent('kachel_abdunkeln', 95));
+
+    const verlauf = [{ name: 'verlauf', selector: { boolean: {} } }];
+    if (d.verlauf !== false) {
+      verlauf.push(wahl('verlauf_modus', [['standard', 'Akzentfarbe'], ...(o.status ? [['status', o.status]] : []), ['eigene', 'Eigene Farbe']]));
+      if (d.verlauf_modus === 'eigene') verlauf.push(farbe('verlauf_farbe'));
+      verlauf.push(prozent('verlauf_staerke', 100, 1), wahl('verlauf_position', [['oben_rechts', 'Oben rechts'], ['oben_links', 'Oben links'], ['oben', 'Oben'],
+        ['mitte', 'Mitte'], ['unten', 'Unten'], ['unten_rechts', 'Unten rechts'], ['unten_links', 'Unten links']]));
+    }
+
+    const teile = [teil('Kachel', 'mdi:card-outline', kachel), teil('Farbverlauf', 'mdi:gradient-horizontal', verlauf)];
+    if (o.popup !== false) {
+      const popup = [wahl('popup_hintergrund', [['standard', 'Standard'], ...(o.popupExtra || []), ['farbe', 'Eigene Farbe'], ['bild', 'Bild']])];
+      if (d.popup_hintergrund === 'farbe') popup.push(farbe('popup_farbe'));
+      if (d.popup_hintergrund === 'bild') popup.push(bild('popup_bild'), prozent('popup_abdunkeln', 95));
+      const block = [wahl('block_hintergrund', [['standard', 'Standard (leicht transparent)'], ['farbe', 'Eigene Farbe']])];
+      if (d.block_hintergrund === 'farbe') block.push(farbe('block_farbe'), prozent('block_deckkraft'));
+      teile.push(teil('Pop-up', 'mdi:arrow-expand', popup), teil('Blöcke im Pop-up', 'mdi:view-grid-outline', block));
+    }
+    const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
+    if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
+    teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
+    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+  }
+
+  _daten() {
+    const o = this._o || {};
+    const d = { ...HF_STANDARD, kachel_hintergrund: o.standard || 'standard', popup_hintergrund: o.popupStandard || 'standard', verlauf_modus: o.modus || 'standard' };
+    for (const k of Object.keys(HF_STANDARD)) if (hfDa(this._c[k])) d[k] = this._c[k];
+    HF_FARBFELDER.forEach((k) => { if (hfDa(d[k])) { const r = hfRgb(d[k]); if (r) d[k] = r; else delete d[k]; } else delete d[k]; });
+    return d;
+  }
+
+  _render() {
+    if (!this._c || !this._o) return;
+    if (!this._form) {
+      this._form = document.createElement('ha-form');
+      this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.addEventListener('value-changed', (e) => {
+        e.stopPropagation();
+        const werte = { ...e.detail.value };
+        this._c = { ...this._c, ...werte };
+        this._render();
+        this.dispatchEvent(new CustomEvent('farben-changed', { detail: { werte }, bubbles: false, composed: false }));
+      });
+      this.appendChild(this._form);
+    }
+    if (this._hass) this._form.hass = this._hass;
+    const d = this._daten();
+    this._form.schema = this._schema(d);
+    this._form.data = d;
+  }
+}
+if (!customElements.get('hasos-farben-editor')) customElements.define('hasos-farben-editor', HasosFarbenEditor);
+/* === HASOS-FARBEN ENDE === */
 
   /* ---------- Hilfsfunktionen ---------- */
   const esc = (s) =>
@@ -50,23 +291,22 @@
     return null;
   };
 
-  /* Einheitlicher HasOS-Verlauf (wie Kalender- und Drucker-Karte): weicher Schein oben rechts */
-  const GLOW = 'radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 8%, transparent), transparent 60%)';
-
-  /* Hintergrund aus der Konfiguration: Standard, Farbe oder Bild */
-  const bgStyle = (c) => {
-    const type = c.bg_type || 'standard';
-    if (type === 'color') {
-      const col = toCssColor(c.bg_color);
-      if (!col) return '';
-      return `${GLOW}, ${col}`;
-    }
-    if (type === 'image' && c.bg_image) {
-      const dim = Math.min(90, Math.max(0, Number(c.bg_dim ?? 40))) / 100;
-      const url = String(c.bg_image).replace(/"/g, '%22');
-      return `linear-gradient(rgba(0,0,0,${dim}), rgba(0,0,0,${dim})), url("${url}") center / cover no-repeat`;
-    }
-    return '';
+  /* Hintergrund und Pop-up-Farben (HASOS-FARBEN) */
+  const bgStyle = (c) => hfKachel(c).bg;
+  const SK_FARBEN_OPT = {
+    akzentName: 'Creme',
+    akzentHilfe: 'Färbt den gewählten Zeitraum in den Verlaufs-Pop-ups. Blöcke sind die Server-Kästen und Graphen im Pop-up.',
+  };
+  const SK_FARB_KEYS = ['--sk-popbg', '--sk-blockbg', '--sk-akzent', '--sk-akzent-text'];
+  const skFarbenAnwenden = (el, c) => {
+    const v = {};
+    const p = hfPopup(c);
+    if (p.farbe || p.bild) v['--sk-popbg'] = p.farbe || p.bild;
+    const b = hfBlock(c);
+    if (b) v['--sk-blockbg'] = b;
+    const a = hfAkzent(c);
+    if (a) { v['--sk-akzent'] = a.farbe; v['--sk-akzent-text'] = a.text; }
+    SK_FARB_KEYS.forEach((k) => (v[k] ? el.style.setProperty(k, v[k]) : el.style.removeProperty(k)));
   };
 
   const isOn = (st) => !!st && st.state === 'on';
@@ -183,7 +423,7 @@
     ha-card.tile {
       position:relative; height:100%; min-height:165px; box-sizing:border-box;
       padding:14px; border-radius:22px; cursor:pointer; overflow:hidden;
-      background:${GLOW}, var(--ha-card-background, var(--card-background-color, #1c1c1e));
+      background:var(--ha-card-background, var(--card-background-color, #1c1c1e));
       border:1px solid rgba(255,255,255,0.06);
       display:flex; flex-direction:column; justify-content:space-between; gap:10px;
       color:#fff; -webkit-tap-highlight-color:transparent;
@@ -238,7 +478,7 @@
     @keyframes pop { from{transform:scale(.96);opacity:0} to{transform:scale(1);opacity:1} }
     .dlg {
       width:min(1150px,96vw); max-height:92vh; overflow:auto;
-      background:#2a2a2c; border-radius:26px; padding:22px;
+      background:var(--sk-popbg, #2a2a2c); border-radius:26px; padding:22px;
       border:1px solid rgba(255,255,255,0.07); box-shadow:0 20px 60px rgba(0,0,0,0.5);
       animation:pop .2s ease;
     }
@@ -261,7 +501,7 @@
     .hbtn ha-icon { --mdc-icon-size:20px; }
 
     .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:14px; }
-    .srv { background:rgba(255,255,255,0.05); border-radius:20px; padding:14px; border:1px solid rgba(255,255,255,0.05); }
+    .srv { background:var(--sk-blockbg, rgba(255,255,255,0.05)); border-radius:20px; padding:14px; border:1px solid rgba(255,255,255,0.05); }
     .srv.on { border-color:rgba(109,191,148,0.3); }
     .srv-head { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
     .srv-ic { width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;
@@ -282,7 +522,7 @@
     .tgl.on span { left:25px; }
     .tgl:disabled { opacity:.35; cursor:not-allowed; }
 
-    .graph { background:#232325; border-radius:16px; padding:12px 12px 10px; cursor:pointer;
+    .graph { background:var(--sk-blockbg, #232325); border-radius:16px; padding:12px 12px 10px; cursor:pointer;
       border:1px solid rgba(255,255,255,0.05); }
     .graph:hover { border-color:rgba(255,255,255,0.14); }
     .g-head { display:flex; justify-content:space-between; align-items:center; font-size:12.5px; color:#bdbdbd; margin-bottom:6px; }
@@ -298,7 +538,7 @@
 
     .dt-back { position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,0.5);
       display:flex; align-items:center; justify-content:center; padding:16px; animation:fade .15s ease; }
-    .dt { width:min(640px,96vw); max-height:92vh; overflow:auto; background:#2a2a2c; border-radius:28px; padding:22px;
+    .dt { width:min(640px,96vw); max-height:92vh; overflow:auto; background:var(--sk-popbg, #2a2a2c); border-radius:28px; padding:22px;
       border:1px solid rgba(255,255,255,0.08); box-shadow:0 20px 60px rgba(0,0,0,0.6); animation:pop .18s ease; }
     .dt-head { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
     .dt-ic { width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center;
@@ -310,7 +550,7 @@
     .dt-sub { font-size:13px; color:#9a9a9a; margin-top:2px; }
     .dt-close { width:40px; height:40px; border-radius:50%; border:none; cursor:pointer; flex:0 0 auto;
       background:rgba(255,255,255,0.1); color:#e0e0e0; display:flex; align-items:center; justify-content:center; }
-    .dt-box { background:#232325; border-radius:20px; padding:14px 14px 12px; border:1px solid rgba(255,255,255,0.05); }
+    .dt-box { background:var(--sk-blockbg, #232325); border-radius:20px; padding:14px 14px 12px; border:1px solid rgba(255,255,255,0.05); }
     .dt-box .g-head { font-size:13px; margin-bottom:8px; }
     .dt-box .g-foot { font-size:12px; margin-top:8px; }
     .dt-box .g-foot b { color:#e6e6e6; }
@@ -320,7 +560,7 @@
     .rng { flex:1; height:38px; border:none; border-radius:12px; cursor:pointer; font-size:13.5px; font-weight:700;
       font-family:inherit; background:none; color:#e6e6e6; transition:all .15s; }
     .rng:hover { background:rgba(255,255,255,0.06); }
-    .rng.act { background:#efeae2; color:#222; }
+    .rng.act { background:var(--sk-akzent, #efeae2); color:var(--sk-akzent-text, #222); }
     .dt-link { display:block; margin:12px auto 0; background:none; border:none; cursor:pointer; color:#9a9a9a;
       font-size:12px; font-family:inherit; text-decoration:underline; }
 
@@ -363,14 +603,14 @@
 
     setConfig(config) {
       if (!config) throw new Error('Keine Konfiguration angegeben');
-      this._config = {
+      this._config = hfNorm({
         name: 'Serverraum',
         icon: 'mdi:server-network',
         light_icon: 'mdi:lightbulb',
         hours: 24,
         ...config,
         server: (config.server || []).map((s) => ({ ...s })),
-      };
+      });
       this._history = {};
       this._built = false;
       this._renderTile();
@@ -632,7 +872,7 @@
         ? `<button class="hbtn lgt ${isOn(this._st(c.light)) ? 'on' : ''}"><ha-icon icon="${esc(c.light_icon || 'mdi:lightbulb')}"></ha-icon>Licht</button>`
         : '';
 
-      r.querySelector('.dlg').style.background = c.bg_popup ? bgStyle(c) : '';
+      skFarbenAnwenden(this._popup.host, c);
 
       r.querySelector('.head').innerHTML = `
         <div class="h-ic ${on > 0 ? 'on' : ''}"><ha-icon icon="${esc(c.icon)}"></ha-icon></div>
@@ -805,40 +1045,13 @@
   }
 
   /* ---------- Editor ---------- */
-  const mainSchema = (cfg) => {
-    const type = cfg.bg_type || 'standard';
-    const schema = [
-      { name: 'name', selector: { text: {} } },
-      { name: 'icon', selector: { icon: {} } },
-      { name: 'light', selector: { entity: { domain: ['light', 'switch'] } } },
-      { name: 'light_icon', selector: { icon: {} } },
-      { name: 'hours', selector: { number: { min: 1, max: 168, mode: 'box', unit_of_measurement: 'h' } } },
-      {
-        name: 'bg_type',
-        selector: {
-          select: {
-            mode: 'dropdown',
-            options: [
-              { value: 'standard', label: 'Standard (grau)' },
-              { value: 'color', label: 'Farbe' },
-              { value: 'image', label: 'Bild' },
-            ],
-          },
-        },
-      },
-    ];
-    if (type === 'color') {
-      schema.push({ name: 'bg_color', selector: { color_rgb: {} } });
-    }
-    if (type === 'image') {
-      schema.push({ name: 'bg_image', selector: { text: {} } });
-      schema.push({ name: 'bg_dim', selector: { number: { min: 0, max: 90, step: 5, mode: 'slider', unit_of_measurement: '%' } } });
-    }
-    if (type !== 'standard') {
-      schema.push({ name: 'bg_popup', selector: { boolean: {} } });
-    }
-    return schema;
-  };
+  const mainSchema = () => [
+    { name: 'name', selector: { text: {} } },
+    { name: 'icon', selector: { icon: {} } },
+    { name: 'light', selector: { entity: { domain: ['light', 'switch'] } } },
+    { name: 'light_icon', selector: { icon: {} } },
+    { name: 'hours', selector: { number: { min: 1, max: 168, mode: 'box', unit_of_measurement: 'h' } } },
+  ];
   const SRV_SCHEMA = [
     { name: 'name', selector: { text: {} } },
     { name: 'switch', selector: { entity: { domain: ['switch', 'input_boolean'] } } },
@@ -853,11 +1066,6 @@
     hours: 'Zeitraum Graph',
     switch: 'Schalter',
     power: 'Verbrauchssensor (W)',
-    bg_type: 'Hintergrund',
-    bg_color: 'Hintergrundfarbe',
-    bg_image: 'Bild-URL (z. B. /local/serverraum.jpg)',
-    bg_dim: 'Bild abdunkeln',
-    bg_popup: 'Hintergrund auch im Pop-up verwenden',
   };
 
   const EDITOR_CSS = `
@@ -890,6 +1098,7 @@
     set hass(h) {
       this._hass = h;
       this.shadowRoot.querySelectorAll('ha-form').forEach((f) => (f.hass = h));
+      if (this._farben) this._farben.hass = h;
     }
 
     _emit() {
@@ -902,6 +1111,7 @@
         main.schema = mainSchema(this._config);
         main.data = this._mainData();
       }
+      if (this._farben) this._farben.config = this._config;
       this.shadowRoot.querySelectorAll('ha-form.srv').forEach((f) => {
         f.data = this._config.server[+f.dataset.i] || {};
       });
@@ -932,13 +1142,25 @@
       const wrap = r.querySelector('.wrap');
 
       const mainForm = this._form('main', mainSchema(this._config), this._mainData(), (v) => {
-        const typeChanged = (v.bg_type || 'standard') !== (this._config.bg_type || 'standard');
-        this._config = { ...this._config, ...v, server: this._config.server };
-        if (typeChanged && this._config.bg_type === 'image' && this._config.bg_dim == null) this._config.bg_dim = 40;
-        if (typeChanged) mainForm.schema = mainSchema(this._config);
+        const neu = { ...this._config, server: this._config.server };
+        mainSchema().forEach((s) => { if (v[s.name] === undefined || v[s.name] === '') delete neu[s.name]; else neu[s.name] = v[s.name]; });
+        this._config = neu;
         this._emit();
       });
       wrap.appendChild(mainForm);
+
+      /* Farben (einheitlich für alle HasOS-Karten) */
+      if (!this._farben) {
+        this._farben = document.createElement('hasos-farben-editor');
+        this._farben.addEventListener('farben-changed', (e) => {
+          this._config = hfUebernehmen(this._config, e.detail.werte, SK_FARBEN_OPT);
+          this._emit();
+        });
+      }
+      this._farben.optionen = SK_FARBEN_OPT;
+      if (this._hass) this._farben.hass = this._hass;
+      this._farben.config = this._config;
+      wrap.appendChild(this._farben);
 
       const h = document.createElement('h3');
       h.textContent = 'Server';

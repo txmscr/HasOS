@@ -92,27 +92,12 @@ show_delivered: true
 show_outgoing: true
 show_cancelled: false
 hide_gifts: false
-bg_type: standard              # standard | color | image
-bg_color: [40, 44, 52]         # nur bei bg_type: color
-bg_image: /local/pakete.jpg    # nur bei bg_type: image
-bg_dim: 40                     # 0–90 %, nur bei bg_type: image
-bg_popup: false                # Hintergrund auch im Pop-up
-gradient: true
-gradient_mode: status          # status | akzent | eigene
-gradient_color: [91, 155, 213] # nur bei gradient_mode: eigene
-gradient_position: oben_rechts # oben_rechts | oben_links | unten_rechts | unten_links | oben | unten | mitte
-gradient_strength: 30
 accent_color: '#e8c766'        # Symbolfarbe
 shipped_color: '#5b9bd5'
 delivery_color: '#e8a33d'
 pickup_color: '#a77fd8'
 delivered_color: '#6dbf94'
 problem_color: '#d65454'
-block_hintergrund: farbe       # standard | farbe – gilt für alle Blöcke
-block_farbe: '#1e3a5f'         # nur bei block_hintergrund: farbe
-block_deckkraft: 90            # 0–100 %, nur bei block_hintergrund: farbe
-akzent: farbe                  # standard | farbe
-akzent_farbe: '#4caf50'        # aktiver Filter und „Verfolgen“-Knopf
 ```
 
 ## Optionen
@@ -129,29 +114,55 @@ akzent_farbe: '#4caf50'        # aktiver Filter und „Verfolgen“-Knopf
 | `show_outgoing` | bool | `true` | Von dir verschickte Pakete im Pop-up zeigen |
 | `show_cancelled` | bool | `false` | Stornierte Bestellungen im Pop-up zeigen |
 | `hide_gifts` | bool | `false` | Als Geschenk markierte Pakete ausblenden |
-| `bg_type` | `standard` / `color` / `image` | `standard` | Hintergrund der Kachel |
-| `bg_color` | Farbe | – | Hintergrundfarbe bei `bg_type: color` |
-| `bg_image` | string | – | Bild-URL bei `bg_type: image` (z. B. `/local/pakete.jpg`) |
-| `bg_dim` | Zahl (0–90, %) | `40` | Bild abdunkeln |
-| `bg_popup` | bool | `false` | Hintergrund auch im Pop-up verwenden |
-| `gradient` | bool | `true` | Farbverlauf anzeigen |
-| `gradient_mode` | `status` / `akzent` / `eigene` | `status` | Farbe des Verlaufs: nach Status, Symbolfarbe oder eigene Farbe |
-| `gradient_color` | Farbe | – | Eigene Verlaufsfarbe |
-| `gradient_position` | string | `oben_rechts` | Position des Verlaufs |
-| `gradient_strength` | Zahl (0–100, %) | `30` | Stärke des Verlaufs, 30 = wie die anderen HasOS-Karten |
+| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
 | `accent_color` | Farbe | `#e8c766` | Symbolfarbe (Kreis oben links, wenn Pakete unterwegs sind) |
 | `shipped_color` | Farbe | `#5b9bd5` | Farbe „Versendet“ |
 | `delivery_color` | Farbe | `#e8a33d` | Farbe „In Zustellung“ |
 | `pickup_color` | Farbe | `#a77fd8` | Farbe „Abholbereit“ |
 | `delivered_color` | Farbe | `#6dbf94` | Farbe „Zugestellt“ |
 | `problem_color` | Farbe | `#d65454` | Farbe „Problem“ |
-| `block_hintergrund` | `standard` / `farbe` | `standard` | Hintergrund aller Blöcke auf einmal: Zahlen auf der Kachel, Paketzeilen und alle Kästen im Paket-Pop-up |
-| `block_farbe` | Farbe | `#2c2c2e` | Block-Farbe bei `block_hintergrund: farbe` (`#hex`, `rgba(…)` oder `[r, g, b]`), bei hellen Farben wird die Schrift dunkel |
-| `block_deckkraft` | Zahl (0–100, %) | `100` | Deckkraft der Block-Farbe |
-| `akzent` | `standard` / `farbe` | `standard` | `standard` (Creme) oder `farbe` |
-| `akzent_farbe` | Farbe | `#efeae2` | Akzentfarbe für den aktiven Filter und den „Verfolgen“-Knopf, die Schrift darauf passt sich an |
 
 Farben gehen als `'#hex'`, `rgba(…)` oder `[r, g, b]` (so speichert sie der visuelle Editor).
+
+## Farben
+
+Im Editor unter **Farben**, bei allen HasOS-Karten gleich aufgebaut: Kachel, Farbverlauf, Pop-up, Blöcke im Pop-up, Akzentfarbe. Farben gehen als `#hex`, `rgb(…)` oder `[r, g, b]`. Alte Schlüssel (`bg_*`, `background_*`, `gradient_*`, `hintergrund`) funktionieren weiter und werden beim Speichern im Editor umgestellt.
+
+```yaml
+kachel_hintergrund: standard   # standard | farbe | bild
+kachel_farbe: "#1c1c1e"        # nur bei farbe
+kachel_bild: /local/bild.jpg   # nur bei bild
+kachel_abdunkeln: 40
+verlauf: true
+verlauf_modus: standard        # standard | status | eigene
+verlauf_farbe: "#f1ede4"       # nur bei eigene
+verlauf_staerke: 30            # 30 = wie alle HasOS-Karten
+verlauf_position: oben_rechts
+popup_hintergrund: standard    # standard | farbe | bild
+block_hintergrund: standard    # standard | farbe
+block_farbe: "#2c2c2e"
+block_deckkraft: 100
+akzent: standard               # standard | farbe
+akzent_farbe: "#f1ede4"
+```
+
+| Name | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `kachel_hintergrund` | `standard` / `farbe` / `bild` | `standard` | Hintergrund der Kachel. `standard` = dunkel mit weichem Schein |
+| `kachel_farbe` | Farbe | – | bei `farbe`, bei hellen Farben wird die Schrift dunkel |
+| `kachel_bild` | URL | – | bei `bild`, z. B. `/local/bild.jpg` (Datei in `/config/www/`) |
+| `kachel_abdunkeln` | 0–95 % | `40` | Abdunkeln des Kachel-Bildes |
+| `verlauf` | ja/nein | `true` | Schein auf der Kachel anzeigen |
+| `verlauf_modus` | `standard` (Akzentfarbe) / `status` (Standard bei dieser Karte: In Zustellung / Versendet) / `eigene` | `status` | Farbe des Scheins |
+| `verlauf_farbe` | Farbe | – | bei `eigene` |
+| `verlauf_staerke` | 0–100 % | `30` | Stärke, 30 = wie alle HasOS-Karten |
+| `verlauf_position` | `oben_rechts` / `oben_links` / `oben` / `mitte` / `unten` / `unten_rechts` / `unten_links` | `oben_rechts` | Ecke, aus der der Schein kommt |
+| `popup_hintergrund` | `standard` / `farbe` / `bild` | `standard` | Hintergrund des Pop-ups |
+| `popup_farbe` / `popup_bild` / `popup_abdunkeln` | wie bei der Kachel | `55` (Abdunkeln) | bei `farbe` bzw. `bild` |
+| `block_hintergrund` | `standard` / `farbe` | `standard` | Hintergrund der Blöcke: Zahlen auf der Kachel, Paketzeilen und alle Kästen im Pop-up |
+| `block_farbe` / `block_deckkraft` | Farbe / 0–100 % | `100` (Deckkraft) | bei `farbe` |
+| `akzent` | `standard` / `farbe` | `standard` (Creme) | Akzentfarbe, färbt aktiven Filter und den „Verfolgen“-Knopf im Paket-Pop-up |
+| `akzent_farbe` | Farbe | – | bei `farbe`, die Schrift darauf passt sich an |
 
 ## Vorschau
 
@@ -172,6 +183,9 @@ Farben gehen als `'#hex'`, `rgba(…)` oder `[r, g, b]` (so speichert sie der vi
 Die Vorschaubilder sind mit Testpaketen erzeugt.
 
 ## Changelog
+
+### 1.6.0
+- Einheitlicher Editor-Abschnitt **Farben** wie bei allen HasOS-Karten: Kachel (Standard, Farbe, Bild), Farbverlauf (Farbe, Stärke, Position), Pop-up-Hintergrund, Blöcke im Pop-up und Akzentfarbe. Neue Schlüssel `kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`. `bg_*` und `gradient_*` funktionieren weiter, die Statusfarben stehen jetzt unter „Statusfarben“
 
 ### 1.5.1
 - Farbverlauf der Kachel etwas schwächer, gleich bei allen HasOS-Karten
