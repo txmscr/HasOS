@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.3.1)
+/*! HasOS – Home Assistant Karten (Paket v2.3.2)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: claude-nutzung-karte, drucker-karte, energie-fluss-karte, frei-raster-ansicht, kalender-karte, kamera-karte, paket-karte, raum-karte, server-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -14434,7 +14434,7 @@ try {
   console.error("HasOS: server-karte konnte nicht geladen werden", e);
 }
 
-/* ===== wetter-popup-karte v1.2.1 ===== */
+/* ===== wetter-popup-karte v1.3.0 ===== */
 try {
 /*
  * Wetter Pop-up Karte – custom:wetter-popup-karte
@@ -14444,7 +14444,7 @@ try {
  *         alles anklickbar: Verlaufsgraphen, Stunden-Details, Tages-Details
  * Alles über den visuellen Editor anpassbar.
  */
-const WPK_VERSION = '1.2.1';
+const WPK_VERSION = '1.3.0';
 const WPK_TAG = 'wetter-popup-karte';
 
 const WPK_DEFAULTS = {
@@ -14461,6 +14461,11 @@ const WPK_DEFAULTS = {
   kachel_layout: 'standard',
   kachel_infos: true,
   hintergrund: 'dynamisch',
+  gradient: true,
+  gradient_strength: 30,
+  block_hintergrund: 'standard',
+  block_deckkraft: 100,
+  akzent: 'standard',
   partikel: true,
   animationen: true,
   auto_anpassen: true,
@@ -14515,6 +14520,44 @@ const WPK_COND = {
 const condLabel = (c) => WPK_COND[c] || (c ? String(c) : '–');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+/* ---------- Farben (eigene Kachel-, Verlaufs-, Block- und Akzentfarbe) */
+function wpkFarbe(c) {
+  if (Array.isArray(c) && c.length >= 3) return `rgb(${c.slice(0, 3).map((x) => Math.max(0, Math.min(255, Number(x) || 0))).join(',')})`;
+  if (typeof c === 'string' && /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i.test(c.trim())) return c.trim();
+  return null;
+}
+function wpkHell(c) {
+  let r, g, b;
+  if (Array.isArray(c) && c.length >= 3) [r, g, b] = c.map(Number);
+  else {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(c || '').trim());
+    if (!m) return false;
+    const n = parseInt(m[1], 16); r = n >> 16; g = (n >> 8) & 255; b = n & 255;
+  }
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.62;
+}
+/* Einheitlicher HasOS-Verlauf: weicher Schein oben rechts (wie Kalender- und Drucker-Karte) */
+function wpkGlow(c) {
+  if (c.gradient === false) return 'none';
+  const col = wpkFarbe(c.gradient_color) || '#f1ede4';
+  const st = Math.max(0, Math.min(100, Number(c.gradient_strength ?? 30)));
+  return `radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,${col} ${Math.round(st * 0.27)}%,transparent),transparent 60%)`;
+}
+/* Variablen für Pop-up: Hintergrund (bei eigener Farbe), Blöcke und Akzent */
+function wpkPopVars(c) {
+  let v = '';
+  const kf = c.hintergrund === 'farbe' && wpkFarbe(c.kachel_farbe);
+  if (kf) v += `--wpk-popbg:${kf};`;
+  const bf = c.block_hintergrund === 'farbe' && wpkFarbe(c.block_farbe);
+  if (bf) {
+    const d = Math.max(0, Math.min(100, Number(c.block_deckkraft ?? 100)));
+    v += `--wpk-blockbg:${d >= 100 ? bf : `color-mix(in srgb,${bf} ${d}%,transparent)`};`;
+  }
+  const af = c.akzent === 'farbe' && wpkFarbe(c.akzent_farbe);
+  if (af) v += `--wpk-akzent:${af};--wpk-akzent-text:${wpkHell(c.akzent_farbe) ? '#1d2533' : '#fff'};`;
+  return v;
+}
 
 const isNum = (v) => v !== null && v !== undefined && v !== '' && !isNaN(Number(v));
 
@@ -14807,9 +14850,10 @@ ha-card.tile{--s:1;position:relative;overflow:hidden;height:100%;min-height:var(
   transition:transform .2s ease,box-shadow .2s ease;-webkit-tap-highlight-color:transparent;user-select:none;outline:none}
 ha-card.tile:active{transform:scale(.985)}
 ha-card.tile:focus-visible{box-shadow:0 0 0 2px var(--primary-color)}
-.bg-dynamisch{background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,#f1ede4 8%,transparent),transparent 60%),var(--ha-card-background,var(--card-background-color,#1c1c1e));
+.bg-dynamisch,.bg-farbe{background:var(--wglow,none),var(--wkbg,var(--ha-card-background,var(--card-background-color,#1c1c1e)));
   color:#fff;border:1px solid rgba(255,255,255,.07)}
-.bg-karte{background-image:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,#f1ede4 8%,transparent),transparent 60%)}
+.bg-farbe.hell{color:#1c1c1e}
+.bg-karte{background-image:var(--wglow,none)}
 .bg-transparent{background:transparent;box-shadow:none;border:none}
 .clockwrap{grid-area:clock;align-self:center;z-index:1;min-width:0}
 .time{font-size:calc(var(--clock) * var(--s));font-weight:600;line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -14867,7 +14911,7 @@ const WPK_POPUP_CSS = `
 .ov.show .dlg{opacity:1;transform:none}
 .ov.hide .dlg{opacity:0;transform:translateY(12px) scale(.98)}
 .dyn .dlg,.dyn .sdlg{background:var(--wbg);color:#fff}
-.card .dlg,.card .sdlg{background:var(--ha-card-background,var(--card-background-color,#1e1e1e));color:var(--primary-text-color,#fff)}
+.card .dlg,.card .sdlg{background:var(--wpk-popbg,var(--ha-card-background,var(--card-background-color,#1e1e1e)));color:var(--primary-text-color,#fff)}
 .x{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;border:none;cursor:pointer;display:grid;place-items:center;
   background:rgba(255,255,255,.15);color:inherit;z-index:2;transition:background .2s}
 .x:hover{background:rgba(255,255,255,.25)}
@@ -14875,8 +14919,8 @@ const WPK_POPUP_CSS = `
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .grid>section{grid-column:span 2;min-width:0}
 .grid>section.half{grid-column:span 1}
-.panel{background:rgba(255,255,255,.09);border-radius:20px;padding:14px 16px}
-.card .panel{background:var(--secondary-background-color,rgba(127,127,127,.1))}
+.panel{background:var(--wpk-blockbg,rgba(255,255,255,.09));border-radius:20px;padding:14px 16px}
+.card .panel{background:var(--wpk-blockbg,var(--secondary-background-color,rgba(127,127,127,.1)))}
 .st{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;opacity:.8;margin-bottom:10px}
 .st ha-icon{--mdc-icon-size:18px}
 .legend{display:flex;gap:14px;margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500}
@@ -14991,9 +15035,9 @@ const WPK_POPUP_CSS = `
 .bs{font-size:14px;opacity:.8;margin-top:2px}
 .ranges{display:flex;gap:6px;margin-left:auto}
 .rb{border:none;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;background:rgba(255,255,255,.12);color:inherit}
-.rb.on{background:#fff;color:#1d2533}
+.rb.on{background:var(--wpk-akzent,#fff);color:var(--wpk-akzent-text,#1d2533)}
 .card .rb{background:var(--secondary-background-color,rgba(127,127,127,.15))}
-.card .rb.on{background:var(--primary-color);color:var(--text-primary-color,#fff)}
+.card .rb.on{background:var(--wpk-akzent,var(--primary-color));color:var(--wpk-akzent-text,var(--text-primary-color,#fff))}
 .hg{position:relative;min-height:200px}
 .hg svg{display:block;touch-action:pan-y}
 .hg text{fill:currentColor;font-size:11px;opacity:.6;font-family:inherit}
@@ -15172,7 +15216,7 @@ class WetterPopup {
     const html = order.map((k) => (typeof this['_sec_' + k] === 'function' ? this['_sec_' + k](half.has(k)) : '')).join('');
 
     this.root.innerHTML = `<style>${WPK_ICON_CSS}${WPK_POPUP_CSS}</style>
-      <div class="ov ${dyn ? 'dyn' : 'card'} ${wasShown ? 'show' : ''}" style="--pw:${Number(c.popup_breite) || 880}px;${dyn ? `--wbg:${bgFor(cond, night)}` : ''}">
+      <div class="ov ${dyn ? 'dyn' : 'card'} ${wasShown ? 'show' : ''}" style="--pw:${Number(c.popup_breite) || 880}px;${dyn ? `--wbg:${bgFor(cond, night)};` : ''}${wpkPopVars(c)}">
         <div class="dlg" role="dialog" aria-modal="true" aria-label="Wetter">
           <button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button>
           <div class="grid">${html}</div>
@@ -16055,8 +16099,8 @@ class WetterPopupKarte extends HTMLElement {
     }
 
     this.shadowRoot.innerHTML = `<style>${WPK_ICON_CSS}${WPK_TILE_CSS}</style>
-      <ha-card class="tile bg-${esc(c.hintergrund)} lay-${esc(c.kachel_layout)}" role="button" tabindex="0" aria-label="Wetter-Details öffnen"
-        style="--tile-h:${Number(c.kachel_hoehe) || 180}px;--clock:${Number(c.uhr_groesse) || 64}px;--icon:${Number(c.icon_groesse) || 84}px;">
+      <ha-card class="tile bg-${esc(c.hintergrund)}${c.hintergrund === 'farbe' && wpkHell(c.kachel_farbe) ? ' hell' : ''} lay-${esc(c.kachel_layout)}" role="button" tabindex="0" aria-label="Wetter-Details öffnen"
+        style="--tile-h:${Number(c.kachel_hoehe) || 180}px;--clock:${Number(c.uhr_groesse) || 64}px;--icon:${Number(c.icon_groesse) || 84}px;--wglow:${wpkGlow(c)};${c.hintergrund === 'farbe' && wpkFarbe(c.kachel_farbe) ? `--wkbg:${wpkFarbe(c.kachel_farbe)};` : ''}">
         ${dyn && c.partikel && c.animationen ? particles(cond, night) : ''}
         <div class="clockwrap">
           <div class="time"><span class="hm">${t.hm}</span><span class="sec">${t.sec}</span><span class="ap">${t.ap}</span></div>
@@ -16188,6 +16232,15 @@ const WPK_LABELS = {
   kachel_layout: 'Anordnung',
   kachel_infos: 'Infozeile (Höchst/Tiefst, Regen, Wind)',
   hintergrund: 'Hintergrund',
+  kachel_farbe: 'Kachel-Farbe',
+  gradient: 'Farbverlauf anzeigen',
+  gradient_color: 'Verlaufsfarbe (leer = Creme wie die anderen Karten)',
+  gradient_strength: 'Stärke',
+  block_hintergrund: 'Block-Hintergrund im Pop-up',
+  block_farbe: 'Block-Farbe',
+  block_deckkraft: 'Deckkraft der Blöcke',
+  akzent: 'Akzentfarbe (aktive Zeitraum-Knöpfe)',
+  akzent_farbe: 'Akzent-Farbe',
   partikel: 'Wettereffekte im Hintergrund (Regen, Schnee, Sterne)',
   animationen: 'Animierte Symbole',
   auto_anpassen: 'Automatisch an Kartengröße anpassen',
@@ -16215,7 +16268,7 @@ const WPK_SCHEMA = [
         schema: [
           { name: 'zeitformat', selector: { select: { mode: 'dropdown', options: [{ value: '24', label: '24 Stunden' }, { value: '12', label: '12 Stunden (AM/PM)' }] } } },
           { name: 'kachel_layout', selector: { select: { mode: 'dropdown', options: [{ value: 'standard', label: 'Uhr links, Wetter rechts' }, { value: 'zentriert', label: 'Zentriert untereinander' }] } } },
-          { name: 'hintergrund', selector: { select: { mode: 'dropdown', options: [{ value: 'dynamisch', label: 'Dynamisch (je nach Wetter)' }, { value: 'karte', label: 'Wie andere Karten (Theme)' }, { value: 'transparent', label: 'Transparent' }] } } },
+          { name: 'hintergrund', selector: { select: { mode: 'dropdown', options: [{ value: 'dynamisch', label: 'Dynamisch (je nach Wetter)' }, { value: 'karte', label: 'Wie andere Karten (Theme)' }, { value: 'farbe', label: 'Eigene Farbe' }, { value: 'transparent', label: 'Transparent' }] } } },
           { name: 'nachkommastellen', selector: { number: { min: 0, max: 1, step: 1, mode: 'box' } } },
           { name: 'kachel_hoehe', selector: { number: { min: 60, max: 400, step: 5, mode: 'box', unit_of_measurement: 'px' } } },
           { name: 'uhr_groesse', selector: { number: { min: 24, max: 140, step: 2, mode: 'box', unit_of_measurement: 'px' } } },
@@ -16228,6 +16281,20 @@ const WPK_SCHEMA = [
       { name: 'kachel_infos', selector: { boolean: {} } },
       { name: 'animationen', selector: { boolean: {} } },
       { name: 'partikel', selector: { boolean: {} } },
+    ],
+  },
+  {
+    type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette-outline',
+    schema: [
+      { name: 'kachel_farbe', only: 'kachel', selector: { color_rgb: {} } },
+      { name: 'gradient', selector: { boolean: {} } },
+      { name: 'gradient_color', only: 'gradient', selector: { color_rgb: {} } },
+      { name: 'gradient_strength', only: 'gradient', selector: { number: { min: 0, max: 100, step: 1, mode: 'slider', unit_of_measurement: '%' } } },
+      { name: 'block_hintergrund', selector: { select: { mode: 'dropdown', options: [{ value: 'standard', label: 'Standard (leicht transparent)' }, { value: 'farbe', label: 'Eigene Farbe' }] } } },
+      { name: 'block_farbe', only: 'block', selector: { color_rgb: {} } },
+      { name: 'block_deckkraft', only: 'block', selector: { number: { min: 0, max: 100, step: 5, mode: 'slider', unit_of_measurement: '%' } } },
+      { name: 'akzent', selector: { select: { mode: 'dropdown', options: [{ value: 'standard', label: 'Standard' }, { value: 'farbe', label: 'Eigene Farbe' }] } } },
+      { name: 'akzent_farbe', only: 'akzent', selector: { color_rgb: {} } },
     ],
   },
   {
@@ -16295,6 +16362,17 @@ const WPK_SCHEMA = [
   },
 ];
 
+/* Felder ausblenden, die nur bei einer bestimmten Auswahl gelten */
+function wpkSchemaFuer(cfg) {
+  const zeigen = (s) => !(
+    (s.only === 'kachel' && cfg.hintergrund !== 'farbe') ||
+    (s.only === 'gradient' && cfg.gradient === false) ||
+    (s.only === 'block' && cfg.block_hintergrund !== 'farbe') ||
+    (s.only === 'akzent' && cfg.akzent !== 'farbe'));
+  const filtern = (liste) => liste.filter(zeigen).map((s) => (s.schema ? { ...s, schema: filtern(s.schema) } : s));
+  return filtern(WPK_SCHEMA);
+}
+
 class WetterPopupKarteEditor extends HTMLElement {
   setConfig(config) {
     this._config = { ...config };
@@ -16316,7 +16394,7 @@ class WetterPopupKarteEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.schema = WPK_SCHEMA;
+    this._form.schema = wpkSchemaFuer(this._config);
     this._form.data = { ...WPK_DEFAULTS, ...this._config };
   }
 
@@ -16331,6 +16409,10 @@ class WetterPopupKarteEditor extends HTMLElement {
       out[k] = val;
     }
     this._config = out;
+    if (this._form) {
+      this._form.schema = wpkSchemaFuer(out);
+      this._form.data = { ...WPK_DEFAULTS, ...out };
+    }
     this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: out }, bubbles: true, composed: true }));
   }
 }
@@ -16352,13 +16434,13 @@ if (!window.customCards.some((c) => c.type === WPK_TAG)) {
 
 console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#5089a6;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 
-  __hasosKarten.push("wetter-popup-karte 1.2.1");
+  __hasosKarten.push("wetter-popup-karte 1.3.0");
 } catch (e) {
   console.error("HasOS: wetter-popup-karte konnte nicht geladen werden", e);
 }
 
 console.info(
-  "%c HasOS %c v2.3.1 ",
+  "%c HasOS %c v2.3.2 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
