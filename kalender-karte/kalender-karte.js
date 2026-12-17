@@ -1,0 +1,1019 @@
+/*
+ * kalender-karte.js  –  v1.0.0
+ * Home Assistant Custom Card: custom:kalender-karte
+ *
+ * Kachel:  anstehende Termine aus einem oder mehreren Kalendern (z. B. Google Kalender),
+ *          gruppiert nach Tag, laufender Termin hervorgehoben.
+ * Pop-up:  Monatsansicht mit Blättern, Tagesliste daneben, Termin-Details,
+ *          neuen Termin anlegen (wenn der Kalender das unterstützt), Kalender ein-/ausblenden.
+ *
+ * Datenquelle: beliebige calendar.*-Entitäten (offizielle Google-Calendar-Integration,
+ *              Remote Calendar/iCal, CalDAV, lokaler Kalender …) über die Kalender-API von HA.
+ *
+ * Installation:  /config/www/kalender-karte.js
+ *                Ressource: /local/kalender-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
+ */
+(() => {
+  const VERSION = '1.0.0';
+
+  /* ---------- Hilfsfunktionen ---------- */
+  const esc = (s) =>
+    String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const klon = (o) => JSON.parse(JSON.stringify(o ?? {}));
+  const urlSicher = (u) => String(u || '').replace(/['"()\\]/g, (c) => encodeURIComponent(c));
+  const farbOk = (f) => /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([^;{}<>"']*\)|var\(--[\w-]+\)|[a-z]+)$/i.test(String(f || '').trim());
+  const hell = (farbe) => {
+    const m = String(farbe || '').trim().match(/^#?([0-9a-f]{6})/i);
+    if (!m) return false;
+    const n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
+  };
+
+  const PALETTE = ['#4f9dff', '#ff8a3d', '#34c759', '#bf5af2', '#ffcc00', '#ff453a', '#64d2ff', '#ff6bb5'];
+  const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  const WT_KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+  const tagStart = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+  const plusTage = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const gleicherTag = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const tagKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const uhr = (d) => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const datumLang = (d) => d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  const tagLabel = (d) => {
+    const heute = tagStart(new Date());
+    const diff = Math.round((tagStart(d) - heute) / 86400000);
+    if (diff === 0) return 'Heute';
+    if (diff === 1) return 'Morgen';
+    if (diff === 2) return 'Übermorgen';
+    return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  };
+
+  const dauerText = (ms) => {
+    const min = Math.max(1, Math.round(ms / 60000));
+    if (min < 60) return `${min} Min.`;
+    const h = Math.floor(min / 60), m = min % 60;
+    if (h < 24) return m ? `${h} Std. ${m} Min.` : `${h} Std.`;
+    const t = Math.round(h / 24);
+    return t === 1 ? '1 Tag' : `${t} Tagen`;
+  };
+
+  /* Datum aus der Kalender-API: {date:"YYYY-MM-DD"} oder {dateTime:"…"} */
+  const parseZeit = (z) => {
+    if (!z) return null;
+    if (typeof z === 'string') z = z.length <= 10 ? { date: z } : { dateTime: z };
+    if (z.dateTime) return { d: new Date(z.dateTime), ganz: false };
+    if (z.date) { const [y, m, t] = z.date.split('-').map(Number); return { d: new Date(y, m - 1, t), ganz: true }; }
+    return null;
+  };
+
+  /* Zeittext eines Termins, bezogen auf einen Tag (für mehrtägige Termine) */
+  const zeitText = (e, tag) => {
+    if (e.ganz) {
+      const tage = Math.round((tagStart(e.ende) - tagStart(e.start)) / 86400000);
+      if (tage > 1 && tag) {
+        const n = Math.round((tagStart(tag) - tagStart(e.start)) / 86400000) + 1;
+        return `Ganztägig · Tag ${n}/${tage}`;
+      }
+      return 'Ganztägig';
+    }
+    if (tag && !gleicherTag(e.start, tag)) {
+      if (e.ende - plusTage(tagStart(tag), 1) >= 0) return 'Ganztägig';
+      return `bis ${uhr(e.ende)}`;
+    }
+    if (tag && e.ende > plusTage(tagStart(tag), 1)) return `ab ${uhr(e.start)}`;
+    return `${uhr(e.start)} – ${uhr(e.ende)}`;
+  };
+
+  const zeitraumLang = (e) => {
+    if (e.ganz) {
+      const letzter = plusTage(e.ende, -1);
+      if (gleicherTag(e.start, letzter) || letzter < e.start) return `${datumLang(e.start)} · ganztägig`;
+      return `${datumLang(e.start)} – ${datumLang(letzter)}`;
+    }
+    if (gleicherTag(e.start, e.ende)) return `${datumLang(e.start)} · ${uhr(e.start)} – ${uhr(e.ende)} Uhr`;
+    return `${datumLang(e.start)}, ${uhr(e.start)} – ${datumLang(e.ende)}, ${uhr(e.ende)} Uhr`;
+  };
+
+  /* Termine eines Tages (inkl. mehrtägiger), Ganztägige zuerst */
+  const termineAm = (liste, tag) => {
+    const a = tagStart(tag), b = plusTage(a, 1);
+    return liste
+      .filter((e) => e.start < b && e.ende > a)
+      .sort((x, y) => (y.ganz - x.ganz) || (x.start - y.start) || x.titel.localeCompare(y.titel));
+  };
+
+  const STANDARD = {
+    type: 'custom:kalender-karte',
+    name: 'Kalender',
+    icon: 'mdi:calendar-month',
+    kalender: [{ entity: 'calendar.privat', name: 'Privat', farbe: '#4f9dff' }],
+    anzahl: 5,
+    tage: 14,
+    ort_zeigen: true,
+    termin_erstellen: true,
+    popup_breite: 1150,
+    kachel_hintergrund: 'standard',
+    kachel_farbe: '#1c1c1e',
+    kachel_bild: '',
+    kachel_abdunkeln: 45,
+    popup_hintergrund: 'standard',
+    popup_farbe: '#1c1c1e',
+    popup_bild: '',
+    popup_abdunkeln: 55,
+    block_hintergrund: 'standard',
+    block_farbe: '#2c2c2e',
+    block_deckkraft: 100,
+    akzent: 'standard',
+    akzent_farbe: '#f1ede4',
+  };
+
+  /* Gemeinsame Farben (Blöcke + Akzent) als CSS-Variablen */
+  const farbVars = (c) => {
+    const v = {};
+    if (c.block_hintergrund === 'farbe' && farbOk(c.block_farbe)) {
+      const d = Math.max(0, Math.min(100, parseFloat(c.block_deckkraft ?? 100)));
+      const f = String(c.block_farbe).trim();
+      v['--kk-blockbg'] = d >= 100 ? f : `color-mix(in srgb, ${f} ${isNaN(d) ? 100 : d}%, transparent)`;
+    }
+    if (c.akzent === 'farbe' && farbOk(c.akzent_farbe)) {
+      const f = String(c.akzent_farbe).trim();
+      v['--kk-akzent'] = f;
+      v['--kk-akzent-text'] = hell(f) ? '#1c1c1e' : '#fff';
+    }
+    return v;
+  };
+  const blockHell = (c) => c.block_hintergrund === 'farbe' && hell(c.block_farbe) && parseFloat(c.block_deckkraft ?? 100) >= 50;
+
+  /* ---------- Styles ---------- */
+  const CSS = `
+:host {
+  --kk-bg: var(--ha-card-background, var(--card-background-color, #1c1c1e));
+  --kk-block: rgba(255,255,255,.045);
+  --kk-blockbg: var(--kk-block);
+  --kk-block2: rgba(255,255,255,.08);
+  --kk-rand: rgba(255,255,255,.07);
+  --kk-text: var(--primary-text-color, #fff);
+  --kk-text2: var(--secondary-text-color, #9a9aa0);
+  --kk-akzent: #f1ede4;
+  --kk-akzent-text: #1c1c1e;
+  --kk-rot: #ff453a;
+  --kk-radius: 24px;
+  display: block; height: 100%;
+}
+* { box-sizing: border-box; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* ---------- Kachel ---------- */
+ha-card.kachel {
+  position: relative; overflow: hidden; height: 100%; min-height: 180px;
+  border-radius: var(--kk-radius); cursor: pointer; background: var(--kk-bg); background-size: cover; background-position: center;
+  border: 1px solid var(--kk-rand); color: var(--kk-text); transition: transform .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+ha-card.kachel:active { transform: scale(.985); }
+.glanz { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--kk-akzent) 12%, transparent), transparent 60%); }
+.k-inhalt { position: relative; height: 100%; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.kopf { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ikon { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--kk-block2); color: var(--kk-akzent); --mdc-icon-size: 24px; }
+.kopf-text { min-width: 0; flex: 1; }
+.name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unter { font-size: 12.5px; color: var(--kk-text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.datum-gross { flex: none; text-align: center; line-height: 1; }
+.datum-gross b { display: block; font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+.datum-gross small { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--kk-akzent); }
+.liste { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.tag-titel { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--kk-text2); margin: 6px 0 2px; }
+.tag-titel:first-child { margin-top: 0; }
+.tag-titel.heute { color: var(--kk-akzent); }
+.termin { display: flex; align-items: stretch; gap: 10px; padding: 7px 10px 7px 8px; border-radius: 12px; background: var(--kk-blockbg); min-width: 0; }
+.termin .farbe { flex: none; width: 4px; border-radius: 3px; background: var(--kf); }
+.termin .t-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.termin .t-titel { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.termin .t-zeit { font-size: 12px; color: var(--kk-text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.termin.laeuft { background: color-mix(in srgb, var(--kk-akzent) 14%, var(--kk-blockbg)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kk-akzent) 35%, transparent); }
+.laeuft-text { color: var(--kk-akzent); font-weight: 600; }
+.leer { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--kk-text2); padding: 10px 2px; --mdc-icon-size: 20px; }
+.mehr { font-size: 12px; color: var(--kk-text2); padding: 2px 2px 0; }
+.bl-hell { --kk-text: #1c1c1e; --kk-text2: #555; }
+.kachel.mit-bild { color: #fff; --kk-text: #fff; --kk-text2: rgba(255,255,255,.75); }
+.kachel.hell { --kk-text: #1c1c1e; --kk-text2: #555; --kk-block2: rgba(0,0,0,.08); }
+
+/* ---------- Pop-up ---------- */
+.overlay { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: 0; transition: opacity .2s ease; font-family: var(--paper-font-body1_-_font-family, Roboto, system-ui, sans-serif); color: var(--kk-text); }
+.overlay.sichtbar { opacity: 1; }
+.fenster { width: min(var(--pb, 1150px), 100%); height: min(860px, calc(100vh - 32px)); height: min(860px, calc(100dvh - 32px)); display: flex; flex-direction: column; background: var(--kk-bg); background-size: cover; background-position: center; color: var(--kk-text); border: 1px solid var(--kk-rand); border-radius: 28px; box-shadow: 0 30px 80px rgba(0,0,0,.5); overflow: hidden; transform: translateY(18px) scale(.98); transition: transform .25s ease; }
+.sichtbar .fenster { transform: none; }
+.p-kopf { display: flex; align-items: center; gap: 12px; padding: 16px 18px 12px; flex-wrap: wrap; }
+.p-kopf .kopf { flex: 1; min-width: 200px; }
+.nav { display: flex; align-items: center; gap: 6px; }
+.rund { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--kk-block2); display: grid; place-items: center; --mdc-icon-size: 20px; }
+.rund:hover, .pill:hover { filter: brightness(1.25); }
+.pill { padding: 8px 14px; border-radius: 999px; background: var(--kk-block2); font-size: 13px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; --mdc-icon-size: 16px; }
+.pill.akzent { background: var(--kk-akzent); color: var(--kk-akzent-text); }
+.zu-m { display: none; }
+.monat-titel { font-size: 20px; font-weight: 700; letter-spacing: -.01em; min-width: 170px; text-align: center; }
+.filter { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 18px 12px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 9px; border-radius: 999px; background: var(--kk-block2); font-size: 12.5px; font-weight: 600; opacity: .5; }
+.chip .punkt { width: 9px; height: 9px; border-radius: 50%; background: var(--kf); }
+.chip.an { opacity: 1; background: color-mix(in srgb, var(--kk-akzent) 16%, var(--kk-block2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kk-akzent) 45%, transparent); }
+.p-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; padding: 0 18px 18px; }
+.p-body.links { grid-template-columns: 340px minmax(0, 1fr); }
+.p-body.links .b-tag { order: -1; }
+.block { min-width: 0; min-height: 0; background: var(--kk-blockbg); border: 1px solid var(--kk-rand); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.b-titel { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--kk-text2); }
+
+.gitter { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(var(--wochen, 6), minmax(0, 1fr)); gap: 4px; }
+.wt { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--kk-text2); text-align: center; padding: 2px 0 4px; }
+.zelle { min-width: 0; min-height: 0; border-radius: 12px; padding: 5px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; text-align: left; align-items: stretch; justify-content: flex-start; border: 1px solid transparent; }
+.zelle:hover { background: var(--kk-block2); }
+.zelle.fremd { opacity: .38; }
+.zelle.wochenende .nr { color: var(--kk-text2); }
+.zelle.gewaehlt { border-color: color-mix(in srgb, var(--kk-akzent) 70%, transparent); background: color-mix(in srgb, var(--kk-akzent) 8%, transparent); }
+.nr { align-self: flex-start; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+.zelle.heute .nr { background: var(--kk-akzent); color: var(--kk-akzent-text); }
+.ev { font-size: 11.5px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 6px; padding: 1px 5px; display: flex; align-items: center; gap: 4px; }
+.ev.ganz { background: color-mix(in srgb, var(--kf) 30%, transparent); font-weight: 600; }
+.ev .p { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--kf); }
+.ev .z { color: var(--kk-text2); }
+.ev-mehr { font-size: 11px; color: var(--kk-text2); padding: 0 5px; }
+.punkte { display: none; gap: 3px; justify-content: center; flex-wrap: wrap; }
+.punkte i { width: 5px; height: 5px; border-radius: 50%; background: var(--kf); }
+
+.b-tag .tag-kopf { display: flex; align-items: baseline; gap: 10px; }
+.b-tag .tag-nr { font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+.b-tag .tag-name { font-size: 14px; font-weight: 600; }
+.b-tag .tag-name small { display: block; font-size: 12px; font-weight: 500; color: var(--kk-text2); }
+.tag-liste { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; margin: 0 -4px; padding: 0 4px; }
+.tag-liste .termin { cursor: pointer; padding: 10px 12px 10px 9px; }
+.tag-liste .termin:hover { filter: brightness(1.2); }
+.tag-liste .termin { background: var(--kk-block2); }
+.tag-liste .termin.laeuft { background: color-mix(in srgb, var(--kk-akzent) 14%, var(--kk-block2)); }
+.t-ort { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--kk-text2); --mdc-icon-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lade { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--kk-text2); }
+.fehler { font-size: 12.5px; color: var(--kk-rot); }
+
+/* Detail-/Formular-Pop-up */
+.detail { position: fixed; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.45); }
+.d-box { width: min(480px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--kk-bg); border: 1px solid var(--kk-rand); border-radius: 26px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+.d-kopf { display: flex; align-items: flex-start; gap: 12px; }
+.d-kopf .farbe { flex: none; width: 6px; align-self: stretch; border-radius: 3px; background: var(--kf); }
+.d-titel { flex: 1; font-size: 19px; font-weight: 700; line-height: 1.25; word-break: break-word; }
+.d-zeile { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; --mdc-icon-size: 19px; }
+.d-zeile ha-icon { flex: none; color: var(--kk-text2); margin-top: 1px; }
+.d-zeile a { color: var(--kk-akzent); }
+.d-text { white-space: pre-wrap; word-break: break-word; font-size: 13.5px; color: var(--kk-text); background: var(--kk-blockbg); border-radius: 14px; padding: 10px 12px; max-height: 240px; overflow: auto; }
+.form { display: flex; flex-direction: column; gap: 10px; }
+.form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--kk-text2); }
+.form input, .form select, .form textarea { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--kk-rand); background: var(--kk-block2); color: var(--kk-text); font: inherit; font-size: 14px; color-scheme: dark; }
+.form textarea { min-height: 70px; resize: vertical; }
+.form .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form label.cb { flex-direction: row; align-items: center; gap: 8px; font-size: 14px; color: var(--kk-text); }
+.form label.cb input { width: auto; }
+.d-knoepfe { display: flex; gap: 10px; }
+.d-knoepfe button { flex: 1; padding: 11px; border-radius: 14px; background: var(--kk-block2); font-weight: 600; }
+.d-knoepfe button.akzent { background: var(--kk-akzent); color: var(--kk-akzent-text); }
+.d-knoepfe button:disabled { opacity: .5; }
+
+@media (max-width: 900px) {
+  .p-body, .p-body.links { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; overflow: auto; }
+  .p-body.links .b-tag { order: 0; }
+  .b-monat { min-height: 380px; }
+  .tag-liste { overflow: visible; }
+  .fenster { height: auto; max-height: calc(100dvh - 32px); }
+  .p-body { flex: 1 1 auto; }
+}
+@media (max-width: 600px) {
+  .overlay { padding: 0; align-items: flex-end; }
+  .fenster { width: 100%; max-height: 94vh; max-height: 94dvh; border-radius: 28px 28px 0 0; }
+  .ev, .ev-mehr { display: none; }
+  .punkte { display: flex; }
+  .zelle { align-items: center; padding: 4px 2px; }
+  .nr { align-self: center; }
+  .b-monat { min-height: 330px; }
+  .monat-titel { min-width: 0; font-size: 17px; }
+  .p-kopf { gap: 8px; }
+  .p-kopf .kopf { min-width: 100%; }
+  .zu-m { display: grid; }
+  .zu-d { display: none; }
+  .nav { flex: 1; justify-content: space-between; }
+  .pill span { display: none; }
+  .pill { width: 38px; height: 38px; padding: 0; justify-content: center; --mdc-icon-size: 20px; }
+  .detail { padding: 0; align-items: flex-end; }
+  .d-box { width: 100%; border-radius: 26px 26px 0 0; }
+}
+`;
+
+  /* ---------- Karte ---------- */
+  class KalenderKarte extends HTMLElement {
+    static getConfigElement() { return document.createElement('kalender-karte-editor'); }
+    static getStubConfig(hass) {
+      const c = klon(STANDARD);
+      const kal = Object.keys(hass?.states || {}).filter((e) => e.startsWith('calendar.')).slice(0, 3);
+      if (kal.length) c.kalender = kal.map((e, i) => ({ entity: e, farbe: PALETTE[i % PALETTE.length] }));
+      return c;
+    }
+
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' });
+      this._cache = {};      // Bereich -> {zeit, termine}
+      this._laed = {};
+      this._aus = new Set(); // ausgeblendete Kalender (Index)
+    }
+
+    setConfig(config) {
+      if (!config) throw new Error('Keine Konfiguration');
+      const kal = Array.isArray(config.kalender) ? config.kalender : config.entity ? [{ entity: config.entity }] : [];
+      this._config = { ...STANDARD, ...config, kalender: kal.filter((k) => k && (typeof k === 'string' || k.entity)).map((k) => (typeof k === 'string' ? { entity: k } : k)) };
+      this._cache = {};
+      this._kSig = null;
+      this._bauen();
+      if (this._hass) this._update();
+    }
+
+    set hass(hass) {
+      this._hass = hass;
+      this._update();
+    }
+
+    getCardSize() { return 4; }
+    getGridOptions() { return { columns: 6, rows: 4, min_columns: 3, min_rows: 2 }; }
+
+    connectedCallback() {
+      clearInterval(this._timer);
+      this._timer = setInterval(() => { this._kSig = null; this._update(); }, 60000);
+    }
+    disconnectedCallback() {
+      clearInterval(this._timer);
+      this._schliessen(true);
+    }
+
+    _farbe(i) {
+      const k = this._config.kalender[i];
+      return k && farbOk(k.farbe) ? String(k.farbe).trim() : PALETTE[i % PALETTE.length];
+    }
+    _kalName(i) {
+      const k = this._config.kalender[i];
+      const st = this._hass?.states[k?.entity];
+      return k?.name || st?.attributes?.friendly_name || k?.entity || 'Kalender';
+    }
+
+    /* Termine laden – gecacht pro Zeitraum, 5 Minuten gültig */
+    async _laden(start, ende, schluessel, erzwingen) {
+      const alt = this._cache[schluessel];
+      if (!erzwingen && alt && Date.now() - alt.zeit < 300000) return alt.termine;
+      if (this._laed[schluessel]) return this._laed[schluessel];
+      const h = this._hass, kal = this._config.kalender;
+      const qs = `?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(ende.toISOString())}`;
+      const p = Promise.all(kal.map(async (k, i) => {
+        try {
+          const daten = await h.callApi('GET', `calendars/${k.entity}${qs}`);
+          return (daten || []).map((e) => {
+            const s = parseZeit(e.start), en = parseZeit(e.end) || s;
+            if (!s) return null;
+            let ende2 = en.d;
+            if (s.ganz && ende2 <= s.d) ende2 = plusTage(s.d, 1);
+            if (!s.ganz && ende2 < s.d) ende2 = s.d;
+            return {
+              kal: i, titel: e.summary || '(ohne Titel)', start: s.d, ende: ende2, ganz: s.ganz,
+              ort: e.location || '', text: e.description || '', uid: e.uid || '', rec: e.recurrence_id || '',
+            };
+          }).filter(Boolean);
+        } catch (err) {
+          console.warn('kalender-karte: Laden fehlgeschlagen', k.entity, err);
+          this._fehler = `„${this._kalName(i)}“ konnte nicht geladen werden.`;
+          return [];
+        }
+      })).then((teile) => {
+        const termine = teile.flat().sort((a, b) => a.start - b.start);
+        this._cache[schluessel] = { zeit: Date.now(), termine };
+        delete this._laed[schluessel];
+        return termine;
+      });
+      this._laed[schluessel] = p;
+      return p;
+    }
+
+    _sig() {
+      const h = this._hass;
+      return this._config.kalender.map((k) => { const s = h.states[k.entity]; return s ? s.state + '|' + s.last_updated : '-'; }).join(';');
+    }
+
+    _update() {
+      if (!this._hass || !this._config) return;
+      const sig = this._sig() + '|' + Math.floor(Date.now() / 60000);
+      if (sig === this._kSig) return;
+      const kalGeaendert = this._kSig && this._kSig.split('|').slice(0, -1).join('|') !== sig.split('|').slice(0, -1).join('|');
+      this._kSig = sig;
+      if (kalGeaendert) this._cache = {};
+      this._kachelLaden();
+      if (this._pop) this._popRender(kalGeaendert);
+    }
+
+    /* ---------- Kachel ---------- */
+    _bauen() {
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card class="kachel"><div class="glanz"></div><div class="k-inhalt"></div></ha-card>`;
+      this.shadowRoot.querySelector('ha-card').addEventListener('click', () => this._oeffnen());
+    }
+
+    async _kachelLaden() {
+      const c = this._config;
+      const jetzt = new Date(), start = tagStart(jetzt);
+      const tage = Math.max(1, Math.min(365, parseInt(c.tage) || 14));
+      const ende = plusTage(start, tage + 1);
+      const termine = await this._laden(start, ende, 'kachel:' + tagKey(start) + ':' + tage);
+      this._kachelZeichnen(termine);
+    }
+
+    _kachelZeichnen(termine) {
+      const card = this.shadowRoot.querySelector('ha-card');
+      if (!card) return;
+      const c = this._config, jetzt = new Date();
+      const modus = c.kachel_hintergrund || 'standard';
+      card.style.background = '';
+      let kl = 'kachel';
+      if (modus === 'farbe' && farbOk(c.kachel_farbe)) {
+        card.style.background = c.kachel_farbe;
+        if (hell(c.kachel_farbe)) kl += ' hell';
+      } else if (modus === 'bild' && c.kachel_bild) {
+        const a = Math.max(0, Math.min(95, parseFloat(c.kachel_abdunkeln ?? 45))) / 100;
+        card.style.background = `linear-gradient(rgba(0,0,0,${a}),rgba(0,0,0,${a})), url('${urlSicher(c.kachel_bild)}') center / cover no-repeat`;
+        kl += ' mit-bild';
+      }
+      if (blockHell(c)) kl += ' bl-hell';
+      card.className = kl;
+      const fv = farbVars(c);
+      ['--kk-akzent', '--kk-akzent-text', '--kk-blockbg'].forEach((k) => (fv[k] ? card.style.setProperty(k, fv[k]) : card.style.removeProperty(k)));
+
+      const anzahl = Math.max(1, Math.min(20, parseInt(c.anzahl) || 5));
+      const offen = termine.filter((e) => e.ende > jetzt && !this._aus.has(e.kal));
+      const zeigen = offen.slice(0, anzahl);
+      const heuteAnz = termineAm(offen, jetzt).length;
+
+      let liste = '', letzterTag = '';
+      zeigen.forEach((e) => {
+        const tag = e.start < tagStart(jetzt) ? tagStart(jetzt) : tagStart(e.start);
+        const key = tagKey(tag);
+        if (key !== letzterTag) {
+          letzterTag = key;
+          liste += `<div class="tag-titel ${gleicherTag(tag, jetzt) ? 'heute' : ''}">${esc(tagLabel(tag))}</div>`;
+        }
+        const laeuft = !e.ganz && e.start <= jetzt && e.ende > jetzt;
+        let zeit = laeuft ? `<span class="laeuft-text">Läuft · noch ${esc(dauerText(e.ende - jetzt))}</span>` : esc(zeitText(e, tag));
+        if (c.ort_zeigen !== false && e.ort) zeit += ` · ${esc(e.ort.split('\n')[0])}`;
+        liste += `<div class="termin ${laeuft ? 'laeuft' : ''}" style="--kf:${this._farbe(e.kal)}">
+          <div class="farbe"></div>
+          <div class="t-text"><div class="t-titel">${esc(e.titel)}</div><div class="t-zeit">${zeit}</div></div>
+        </div>`;
+      });
+      if (!zeigen.length) liste = `<div class="leer"><ha-icon icon="mdi:calendar-check-outline"></ha-icon>Keine Termine in den nächsten ${parseInt(c.tage) || 14} Tagen</div>`;
+      else if (offen.length > zeigen.length) liste += `<div class="mehr">+ ${offen.length - zeigen.length} weitere</div>`;
+      if (!c.kalender.length) liste = `<div class="leer"><ha-icon icon="mdi:calendar-alert"></ha-icon>Bitte im Editor einen Kalender auswählen</div>`;
+
+      const unter = heuteAnz === 0 ? 'Heute keine Termine mehr' : heuteAnz === 1 ? 'Heute noch 1 Termin' : `Heute noch ${heuteAnz} Termine`;
+      this.shadowRoot.querySelector('.k-inhalt').innerHTML = `
+        <div class="kopf">
+          <div class="ikon"><ha-icon icon="${esc(c.icon || 'mdi:calendar-month')}"></ha-icon></div>
+          <div class="kopf-text"><div class="name">${esc(c.name || 'Kalender')}</div><div class="unter">${esc(unter)}</div></div>
+          <div class="datum-gross"><b>${jetzt.getDate()}</b><small>${esc(jetzt.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', ''))}</small></div>
+        </div>
+        <div class="liste">${liste}</div>`;
+    }
+
+    /* ---------- Pop-up ---------- */
+    _oeffnen() {
+      if (this._pop) return;
+      const c = this._config;
+      const host = document.createElement('div');
+      host.className = 'kalender-karte-popup';
+      const sr = host.attachShadow({ mode: 'open' });
+      let ovStil = Object.entries(farbVars(c)).map(([k, v]) => `${k}:${v};`).join('');
+      let fStil = `--pb:${parseInt(c.popup_breite) || 1150}px;`;
+      const pm = c.popup_hintergrund || 'standard';
+      if (pm === 'farbe' && farbOk(c.popup_farbe)) ovStil += `--kk-bg:${c.popup_farbe};`;
+      else if (pm === 'bild' && c.popup_bild) {
+        const a = Math.max(0, Math.min(95, parseFloat(c.popup_abdunkeln ?? 55))) / 100;
+        fStil += `background-image:linear-gradient(rgba(0,0,0,${a}),rgba(0,0,0,${a})),url('${urlSicher(c.popup_bild)}');`;
+      }
+      sr.innerHTML = `<style>${CSS}</style>
+        <div class="overlay" style="${ovStil}">
+          <div class="fenster" style="${fStil}">
+            <div class="p-kopf"></div>
+            <div class="filter"></div>
+            <div class="p-body ${c.tagesliste === 'links' ? 'links' : ''} ${blockHell(c) ? 'bl-hell' : ''}">
+              <div class="block b-monat"><div class="gitter"></div></div>
+              <div class="block b-tag"></div>
+            </div>
+          </div>
+          <div class="detail-host"></div>
+        </div>`;
+      document.body.appendChild(host);
+      this._popHost = host;
+      this._pop = sr;
+      const heute = new Date();
+      this._monat = new Date(heute.getFullYear(), heute.getMonth(), 1);
+      this._gewaehlt = tagStart(heute);
+      const ov = sr.querySelector('.overlay');
+      ov.addEventListener('click', (e) => { if (e.target === ov) this._schliessen(); });
+      sr.addEventListener('click', (e) => this._klick(e));
+      this._esc = (e) => {
+        if (e.key !== 'Escape') return;
+        if (this._detailOffen) return this._detailZu();
+        this._schliessen();
+      };
+      document.addEventListener('keydown', this._esc);
+      this._popRender(true);
+      requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('sichtbar')));
+    }
+
+    _schliessen(sofort) {
+      if (!this._pop) return;
+      const host = this._popHost;
+      this._pop = null;
+      this._popHost = null;
+      this._detailOffen = false;
+      document.removeEventListener('keydown', this._esc);
+      const ov = host.shadowRoot.querySelector('.overlay');
+      if (sofort || !ov) return host.remove();
+      ov.classList.remove('sichtbar');
+      setTimeout(() => host.remove(), 220);
+    }
+
+    _gridStart() {
+      const m = this._monat;
+      const wt = (m.getDay() + 6) % 7; // Montag = 0
+      return plusTage(m, -wt);
+    }
+
+    async _popRender(erzwingen) {
+      if (!this._pop) return;
+      const sr = this._pop, c = this._config, jetzt = new Date();
+      const m = this._monat;
+      const gs = this._gridStart();
+      const letzter = new Date(m.getFullYear(), m.getMonth() + 1, 0);
+      const wochen = Math.ceil((Math.round((letzter - gs) / 86400000) + 1) / 7);
+      const ge = plusTage(gs, wochen * 7);
+      const schluessel = 'monat:' + tagKey(gs) + ':' + wochen;
+
+      /* Kopf */
+      sr.querySelector('.p-kopf').innerHTML = `
+        <div class="kopf">
+          <div class="ikon"><ha-icon icon="${esc(c.icon || 'mdi:calendar-month')}"></ha-icon></div>
+          <div class="kopf-text"><div class="name">${esc(c.name || 'Kalender')}</div><div class="unter">${esc(datumLang(jetzt))}</div></div>
+          <button class="rund zu-m" data-akt="zu" title="Schließen"><ha-icon icon="mdi:close"></ha-icon></button>
+        </div>
+        <div class="nav">
+          <button class="rund" data-akt="zurueck" title="Vorheriger Monat"><ha-icon icon="mdi:chevron-left"></ha-icon></button>
+          <div class="monat-titel">${MONATE[m.getMonth()]} ${m.getFullYear()}</div>
+          <button class="rund" data-akt="vor" title="Nächster Monat"><ha-icon icon="mdi:chevron-right"></ha-icon></button>
+        </div>
+        <button class="pill" data-akt="heute" title="Heute"><ha-icon icon="mdi:calendar-today"></ha-icon><span>Heute</span></button>
+        ${this._kannErstellen().length ? `<button class="pill akzent" data-akt="neu" title="Neuer Termin"><ha-icon icon="mdi:plus"></ha-icon><span>Termin</span></button>` : ''}
+        <button class="rund zu-d" data-akt="zu" title="Schließen"><ha-icon icon="mdi:close"></ha-icon></button>`;
+
+      /* Kalender-Filter (nur bei mehr als einem Kalender) */
+      sr.querySelector('.filter').innerHTML = c.kalender.length > 1
+        ? c.kalender.map((k, i) => `<button class="chip ${this._aus.has(i) ? '' : 'an'}" data-akt="filter" data-i="${i}" style="--kf:${this._farbe(i)}"><span class="punkt"></span>${esc(this._kalName(i))}</button>`).join('')
+        : '';
+      sr.querySelector('.filter').style.display = c.kalender.length > 1 ? '' : 'none';
+
+      const gitter = sr.querySelector('.gitter');
+      gitter.style.setProperty('--wochen', wochen);
+      const cached = this._cache[schluessel];
+      if (cached) this._monatZeichnen(cached.termine, gs, wochen);
+      else {
+        this._monatZeichnen([], gs, wochen);
+        sr.querySelector('.b-tag').innerHTML = `<div class="lade">Termine werden geladen …</div>`;
+      }
+      this._fehler = '';
+      const termine = await this._laden(gs, ge, schluessel, erzwingen && !!cached);
+      if (!this._pop || schluessel !== 'monat:' + tagKey(this._gridStart()) + ':' + wochen) return;
+      this._monatZeichnen(termine, gs, wochen);
+    }
+
+    _monatZeichnen(termine, gs, wochen) {
+      const sr = this._pop;
+      if (!sr) return;
+      const sichtbar = termine.filter((e) => !this._aus.has(e.kal));
+      this._sichtbar = sichtbar;
+      const m = this._monat, jetzt = new Date();
+      let html = WT_KURZ.map((w) => `<div class="wt">${w}</div>`).join('');
+      for (let i = 0; i < wochen * 7; i++) {
+        const tag = plusTage(gs, i);
+        const liste = termineAm(sichtbar, tag);
+        const kl = ['zelle'];
+        if (tag.getMonth() !== m.getMonth()) kl.push('fremd');
+        if (gleicherTag(tag, jetzt)) kl.push('heute');
+        if (this._gewaehlt && gleicherTag(tag, this._gewaehlt)) kl.push('gewaehlt');
+        if (i % 7 >= 5) kl.push('wochenende');
+        const max = 4;
+        const evs = liste.slice(0, liste.length > max ? max - 1 : max).map((e) => {
+          const f = this._farbe(e.kal);
+          const ganz = e.ganz || (!gleicherTag(e.start, tag) && e.ende >= plusTage(tagStart(tag), 1));
+          return ganz
+            ? `<div class="ev ganz" style="--kf:${f}">${esc(e.titel)}</div>`
+            : `<div class="ev" style="--kf:${f}"><span class="p"></span>${gleicherTag(e.start, tag) ? `<span class="z">${uhr(e.start)}</span>` : ''}${esc(e.titel)}</div>`;
+        }).join('');
+        const mehr = liste.length > max ? `<div class="ev-mehr">+ ${liste.length - (max - 1)} weitere</div>` : '';
+        const punkte = liste.length ? `<div class="punkte">${liste.slice(0, 4).map((e) => `<i style="--kf:${this._farbe(e.kal)}"></i>`).join('')}</div>` : '';
+        html += `<button class="${kl.join(' ')}" data-akt="tag" data-tag="${tagKey(tag)}"><span class="nr">${tag.getDate()}</span>${evs}${mehr}${punkte}</button>`;
+      }
+      sr.querySelector('.gitter').innerHTML = html;
+      this._tagZeichnen();
+    }
+
+    _tagZeichnen() {
+      const sr = this._pop;
+      if (!sr) return;
+      const tag = this._gewaehlt || tagStart(new Date());
+      const liste = termineAm(this._sichtbar || [], tag);
+      const jetzt = new Date();
+      this._tagListe = liste;
+      const eintraege = liste.map((e, i) => {
+        const laeuft = !e.ganz && e.start <= jetzt && e.ende > jetzt;
+        return `<div class="termin ${laeuft ? 'laeuft' : ''}" data-akt="termin" data-i="${i}" style="--kf:${this._farbe(e.kal)}">
+          <div class="farbe"></div>
+          <div class="t-text">
+            <div class="t-titel">${esc(e.titel)}</div>
+            <div class="t-zeit">${laeuft ? `<span class="laeuft-text">Läuft · noch ${esc(dauerText(e.ende - jetzt))}</span>` : esc(zeitText(e, tag))}${this._config.kalender.length > 1 ? ' · ' + esc(this._kalName(e.kal)) : ''}</div>
+            ${e.ort ? `<div class="t-ort"><ha-icon icon="mdi:map-marker-outline"></ha-icon>${esc(e.ort.split('\n')[0])}</div>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+      const diff = Math.round((tagStart(tag) - tagStart(jetzt)) / 86400000);
+      const rel = diff === 0 ? 'Heute' : diff === 1 ? 'Morgen' : diff === -1 ? 'Gestern' : diff > 0 ? `in ${diff} Tagen` : `vor ${-diff} Tagen`;
+      sr.querySelector('.b-tag').innerHTML = `
+        <div class="b-titel"><span>Termine</span><span>${liste.length || 'Keine'}</span></div>
+        <div class="tag-kopf">
+          <div class="tag-nr">${tag.getDate()}</div>
+          <div class="tag-name">${esc(tag.toLocaleDateString('de-DE', { weekday: 'long' }))}<small>${esc(MONATE[tag.getMonth()] + ' ' + tag.getFullYear() + ' · ' + rel)}</small></div>
+        </div>
+        <div class="tag-liste">${eintraege || `<div class="leer"><ha-icon icon="mdi:calendar-blank-outline"></ha-icon>Keine Termine an diesem Tag</div>`}</div>
+        ${this._fehler ? `<div class="fehler">${esc(this._fehler)}</div>` : ''}`;
+    }
+
+    _kannErstellen() {
+      if (this._config.termin_erstellen === false || !this._hass) return [];
+      return this._config.kalender
+        .map((k, i) => ({ k, i, st: this._hass.states[k.entity] }))
+        .filter((x) => x.st && ((x.st.attributes.supported_features || 0) & 1))
+        .map((x) => x.i);
+    }
+
+    _klick(e) {
+      const el = e.composedPath().find((n) => n.dataset && n.dataset.akt);
+      if (!el) return;
+      const a = el.dataset.akt;
+      if (a === 'zu') return this._schliessen();
+      if (a === 'zurueck' || a === 'vor') {
+        this._monat = new Date(this._monat.getFullYear(), this._monat.getMonth() + (a === 'vor' ? 1 : -1), 1);
+        return this._popRender();
+      }
+      if (a === 'heute') {
+        const h = new Date();
+        this._monat = new Date(h.getFullYear(), h.getMonth(), 1);
+        this._gewaehlt = tagStart(h);
+        return this._popRender();
+      }
+      if (a === 'tag') {
+        const [y, mo, d] = el.dataset.tag.split('-').map(Number);
+        this._gewaehlt = new Date(y, mo - 1, d);
+        if (mo - 1 !== this._monat.getMonth()) {
+          this._monat = new Date(y, mo - 1, 1);
+          return this._popRender();
+        }
+        this._pop.querySelectorAll('.zelle.gewaehlt').forEach((z) => z.classList.remove('gewaehlt'));
+        el.classList.add('gewaehlt');
+        return this._tagZeichnen();
+      }
+      if (a === 'filter') {
+        const i = +el.dataset.i;
+        this._aus.has(i) ? this._aus.delete(i) : this._aus.add(i);
+        this._popRender();
+        return this._kachelLaden();
+      }
+      if (a === 'termin') return this._detail(this._tagListe[+el.dataset.i]);
+      if (a === 'neu') return this._formular();
+      if (a === 'd-zu') return this._detailZu();
+      if (a === 'speichern') return this._speichern();
+    }
+
+    _detailZu() {
+      this._detailOffen = false;
+      const h = this._pop?.querySelector('.detail-host');
+      if (h) h.innerHTML = '';
+    }
+
+    _detail(e) {
+      if (!e) return;
+      this._detailOffen = true;
+      const ort = e.ort ? `<div class="d-zeile"><ha-icon icon="mdi:map-marker-outline"></ha-icon><div>${esc(e.ort)}<br><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.ort)}" target="_blank" rel="noopener noreferrer">In Karten öffnen</a></div></div>` : '';
+      this._pop.querySelector('.detail-host').innerHTML = `
+        <div class="detail" data-akt="d-hg">
+          <div class="d-box" style="--kf:${this._farbe(e.kal)}">
+            <div class="d-kopf"><div class="farbe"></div><div class="d-titel">${esc(e.titel)}</div>
+              <button class="rund" data-akt="d-zu" title="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
+            <div class="d-zeile"><ha-icon icon="mdi:clock-outline"></ha-icon><div>${esc(zeitraumLang(e))}</div></div>
+            ${ort}
+            <div class="d-zeile"><ha-icon icon="mdi:calendar-blank"></ha-icon><div>${esc(this._kalName(e.kal))}</div></div>
+            ${e.text ? `<div class="d-text">${esc(e.text.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ''))}</div>` : ''}
+          </div>
+        </div>`;
+      this._detailHintergrund();
+    }
+
+    _detailHintergrund() {
+      const d = this._pop.querySelector('.detail');
+      d.addEventListener('click', (ev) => { if (ev.target === d) this._detailZu(); });
+    }
+
+    _formular() {
+      const erlaubt = this._kannErstellen();
+      if (!erlaubt.length) return;
+      this._detailOffen = true;
+      const tag = this._gewaehlt || tagStart(new Date());
+      const jetzt = new Date();
+      let sh = gleicherTag(tag, jetzt) ? Math.min(22, jetzt.getHours() + 1) : 9;
+      const z = (h) => `${String(h).padStart(2, '0')}:00`;
+      this._pop.querySelector('.detail-host').innerHTML = `
+        <div class="detail">
+          <div class="d-box">
+            <div class="d-kopf"><div class="d-titel">Neuer Termin</div>
+              <button class="rund" data-akt="d-zu" title="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
+            <div class="form">
+              <label>Titel<input id="f-titel" type="text" placeholder="z. B. Zahnarzt"></label>
+              ${erlaubt.length > 1 ? `<label>Kalender<select id="f-kal">${erlaubt.map((i) => `<option value="${i}">${esc(this._kalName(i))}</option>`).join('')}</select></label>` : `<input id="f-kal" type="hidden" value="${erlaubt[0]}">`}
+              <label class="cb"><input id="f-ganz" type="checkbox">Ganztägig</label>
+              <div class="zwei">
+                <label>Beginn<input id="f-sd" type="date" value="${tagKey(tag)}"></label>
+                <label class="zeit">Uhrzeit<input id="f-st" type="time" value="${z(sh)}"></label>
+                <label>Ende<input id="f-ed" type="date" value="${tagKey(tag)}"></label>
+                <label class="zeit">Uhrzeit<input id="f-et" type="time" value="${z(Math.min(23, sh + 1))}"></label>
+              </div>
+              <label>Ort (optional)<input id="f-ort" type="text"></label>
+              <label>Beschreibung (optional)<textarea id="f-text"></textarea></label>
+              <div class="fehler" id="f-fehler"></div>
+            </div>
+            <div class="d-knoepfe"><button data-akt="d-zu">Abbrechen</button><button class="akzent" data-akt="speichern">Speichern</button></div>
+          </div>
+        </div>`;
+      const sr = this._pop;
+      sr.getElementById('f-ganz').addEventListener('change', (ev) => {
+        sr.querySelectorAll('.form label.zeit').forEach((l) => (l.style.visibility = ev.target.checked ? 'hidden' : ''));
+      });
+      sr.getElementById('f-sd').addEventListener('change', (ev) => {
+        const ed = sr.getElementById('f-ed');
+        if (ed.value < ev.target.value) ed.value = ev.target.value;
+      });
+      this._detailHintergrund();
+      setTimeout(() => sr.getElementById('f-titel')?.focus(), 50);
+    }
+
+    async _speichern() {
+      const sr = this._pop, w = (id) => sr.getElementById(id)?.value?.trim() || '';
+      const fehler = sr.getElementById('f-fehler');
+      const titel = w('f-titel');
+      if (!titel) { fehler.textContent = 'Bitte einen Titel eingeben.'; return; }
+      const i = parseInt(w('f-kal')) || 0;
+      const k = this._config.kalender[i];
+      const ganz = sr.getElementById('f-ganz').checked;
+      const sd = w('f-sd'), ed = w('f-ed') || sd;
+      const daten = { summary: titel };
+      if (ganz) {
+        const [y, m, d] = ed.split('-').map(Number);
+        daten.start_date = sd;
+        daten.end_date = tagKey(new Date(y, m - 1, d + 1)); // Ende ist exklusiv
+      } else {
+        const st = w('f-st') || '09:00', et = w('f-et') || st;
+        if (`${ed} ${et}` <= `${sd} ${st}`) { fehler.textContent = 'Das Ende muss nach dem Beginn liegen.'; return; }
+        daten.start_date_time = `${sd} ${st}:00`;
+        daten.end_date_time = `${ed} ${et}:00`;
+      }
+      if (w('f-ort')) daten.location = w('f-ort');
+      if (w('f-text')) daten.description = w('f-text');
+      const knopf = sr.querySelector('[data-akt="speichern"]');
+      knopf.disabled = true;
+      knopf.textContent = 'Speichere …';
+      try {
+        await this._hass.callService('calendar', 'create_event', daten, { entity_id: k.entity });
+        this._detailZu();
+        this._cache = {};
+        const [y, m, d] = sd.split('-').map(Number);
+        this._gewaehlt = new Date(y, m - 1, d);
+        this._monat = new Date(y, m - 1, 1);
+        this._popRender();
+        this._kachelLaden();
+      } catch (err) {
+        fehler.textContent = 'Speichern fehlgeschlagen: ' + (err?.message || err);
+        knopf.disabled = false;
+        knopf.textContent = 'Speichern';
+      }
+    }
+  }
+
+  /* ---------- Editor ---------- */
+  const EDITOR_CSS = `
+:host { display: block; }
+* { box-sizing: border-box; }
+.abschnitt { border: 1px solid var(--divider-color, rgba(127,127,127,.25)); border-radius: 14px; padding: 12px; margin-bottom: 14px; }
+.abschnitt > h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+.reihe { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.reihe.klein { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+ha-entity-picker { display: block; width: 100%; }
+label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--secondary-text-color); }
+label.f input, label.f select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--divider-color, rgba(127,127,127,.35)); background: var(--card-background-color, transparent); color: var(--primary-text-color); font: inherit; font-size: 14px; }
+label.cb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 8px; }
+.ein { border: 1px dashed var(--divider-color, rgba(127,127,127,.35)); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+.ein-kopf { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; font-size: 12px; color: var(--secondary-text-color); }
+.ein-kopf span { flex: 1; display: flex; align-items: center; gap: 6px; }
+.ein-kopf i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.ib { width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; color: var(--primary-text-color); cursor: pointer; display: grid; place-items: center; --mdc-icon-size: 18px; }
+.ib:hover { background: rgba(127,127,127,.15); }
+.ib.rot { color: var(--error-color, #ff453a); }
+.knopf { padding: 9px 14px; border-radius: 10px; border: 0; cursor: pointer; background: rgba(127,127,127,.15); color: var(--primary-text-color); font: inherit; font-size: 14px; font-weight: 500; }
+.farbwahl { display: flex; gap: 8px; align-items: center; }
+.farbwahl input[type=color] { flex: none; width: 46px; height: 42px; padding: 3px; border-radius: 10px; cursor: pointer; }
+.farbwahl input[type=text] { flex: 1; }
+.hinweis { font-size: 12.5px; color: var(--secondary-text-color); margin: 0 0 10px; }
+`;
+
+  class KalenderKarteEditor extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' });
+    }
+
+    setConfig(config) {
+      const neu = klon(config);
+      if (this._config && JSON.stringify(neu) === JSON.stringify(this._config)) return;
+      this._config = neu;
+      if (!Array.isArray(this._config.kalender)) this._config.kalender = [];
+      this._render();
+    }
+
+    set hass(hass) {
+      const erst = !this._hass;
+      this._hass = hass;
+      this.shadowRoot.querySelectorAll('ha-entity-picker').forEach((p) => (p.hass = hass));
+      if (erst) this._render();
+    }
+
+    connectedCallback() { this._helfer(); }
+
+    async _helfer() {
+      if (customElements.get('ha-entity-picker')) return;
+      try {
+        const h = await window.loadCardHelpers();
+        const c = await h.createCardElement({ type: 'entities', entities: [] });
+        await c.constructor.getConfigElement();
+      } catch (e) { /* ignorieren */ }
+      await customElements.whenDefined('ha-entity-picker');
+      this._render();
+    }
+
+    _senden() {
+      this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: klon(this._config) }, bubbles: true, composed: true }));
+    }
+
+    _get(pfad) { return pfad.split('.').reduce((o, k) => (o == null ? undefined : o[k]), this._config); }
+
+    _set(pfad, wert) {
+      const k = pfad.split('.');
+      let o = this._config;
+      for (let i = 0; i < k.length - 1; i++) {
+        if (o[k[i]] == null) o[k[i]] = /^\d+$/.test(k[i + 1]) ? [] : {};
+        o = o[k[i]];
+      }
+      const last = k[k.length - 1];
+      if (wert === '' || wert === null || wert === undefined) { if (Array.isArray(o)) o[last] = ''; else delete o[last]; }
+      else o[last] = wert;
+    }
+
+    _render() {
+      if (!this._config) return;
+      const c = this._config;
+      const pick = (p, l) => `<ha-entity-picker data-p="${p}" data-l="${esc(l)}"></ha-entity-picker>`;
+      const txt = (p, l, typ = 'text', ph = '') =>
+        `<label class="f"><span>${l}</span><input data-p="${p}" data-typ="${typ}" type="${typ === 'zahl' ? 'number' : 'text'}" value="${esc(this._get(p) ?? '')}" placeholder="${esc(ph)}"></label>`;
+      const cb = (p, l, std) => `<label class="cb"><input type="checkbox" data-p="${p}" data-typ="bool" ${(this._get(p) ?? std) ? 'checked' : ''}>${l}</label>`;
+      const wahl = (p, l, opt, std) => {
+        const m = this._get(p) || std;
+        return `<label class="f"><span>${l}</span><select data-p="${p}" data-typ="text">${opt.map(([k, v]) => `<option value="${k}" ${k === m ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`;
+      };
+      const farbwahl = (p, std, ph) => {
+        const f = this._get(p) || std;
+        return `<div class="farbwahl">
+          <input type="color" data-p="${p}" data-typ="text" value="${esc(/^#[0-9a-f]{6}$/i.test(f) ? f : std)}">
+          <input type="text" data-p="${p}" data-typ="text" value="${esc(f)}" placeholder="${ph}">
+        </div>`;
+      };
+      const ib = (akt, icon, i, extra = '') => `<button class="ib ${extra}" data-akt="${akt}" data-i="${i}"><ha-icon icon="${icon}"></ha-icon></button>`;
+
+      const kal = c.kalender.map((k, i) => {
+        const std = PALETTE[i % PALETTE.length];
+        return `<div class="ein">
+          <div class="ein-kopf"><span><i style="background:${esc(farbOk(k.farbe) ? k.farbe : std)}"></i>Kalender ${i + 1}</span>
+            ${ib('hoch', 'mdi:arrow-up', i)}${ib('runter', 'mdi:arrow-down', i)}${ib('weg', 'mdi:delete-outline', i, 'rot')}</div>
+          <div class="reihe">${pick(`kalender.${i}.entity`, 'Kalender (calendar.…)')}</div>
+          <div class="reihe">${txt(`kalender.${i}.name`, 'Name (optional)')}<label class="f"><span>Farbe</span>${farbwahl(`kalender.${i}.farbe`, std, std)}</label></div>
+        </div>`;
+      }).join('');
+
+      const hg = (pre, titel, dunkelStd) => {
+        const m = this._get(`${pre}_hintergrund`) || 'standard';
+        let h = `<div class="reihe">${wahl(`${pre}_hintergrund`, `${titel}-Hintergrund`, [['standard', 'Standard (Theme)'], ['farbe', 'Farbe'], ['bild', 'Eigenes Bild']], 'standard')}`;
+        if (m === 'farbe') h += `<label class="f"><span>${titel}-Farbe</span>${farbwahl(`${pre}_farbe`, '#1c1c1e', '#1c1c1e')}</label>`;
+        if (m === 'bild') h += txt(`${pre}_bild`, `${titel}-Bild (URL)`, 'text', '/local/kalender.jpg');
+        h += `</div>`;
+        if (m === 'bild') h += `<div class="reihe klein">${txt(`${pre}_abdunkeln`, 'Abdunkeln (%)', 'zahl', String(dunkelStd))}</div>`;
+        return h;
+      };
+
+      const bm = this._get('block_hintergrund') || 'standard', am = this._get('akzent') || 'standard';
+
+      this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}</style>
+        <div class="abschnitt">
+          <h3>Allgemein</h3>
+          <div class="reihe">${txt('name', 'Name', 'text', 'Kalender')}${txt('icon', 'Icon', 'text', 'mdi:calendar-month')}</div>
+          <div class="reihe klein">${txt('anzahl', 'Termine auf der Kachel', 'zahl', '5')}${txt('tage', 'Tage im Voraus', 'zahl', '14')}${txt('popup_breite', 'Pop-up-Breite (px)', 'zahl', '1150')}</div>
+          <div class="reihe">${wahl('tagesliste', 'Tagesliste im Pop-up', [['rechts', 'Rechts neben dem Monat'], ['links', 'Links neben dem Monat']], 'rechts')}</div>
+          ${cb('ort_zeigen', 'Ort auf der Kachel anzeigen', true)}
+          ${cb('termin_erstellen', 'Knopf „+ Termin“ im Pop-up (nur bei Kalendern, die das unterstützen)', true)}
+        </div>
+        <div class="abschnitt">
+          <h3>Kalender</h3>
+          <p class="hinweis">Jede calendar-Entität geht, z. B. aus der Google-Kalender-Integration. Die Farbe färbt die Termine auf der Kachel und im Monat.</p>
+          ${kal}
+          <button class="knopf" data-akt="neu">+ Kalender hinzufügen</button>
+        </div>
+        <div class="abschnitt">
+          <h3>Hintergrund</h3>
+          ${hg('kachel', 'Kachel', 45)}
+          ${hg('popup', 'Pop-up', 55)}
+        </div>
+        <div class="abschnitt">
+          <h3>Farben für alle Blöcke</h3>
+          <p class="hinweis">Gilt für die Termin-Zeilen auf der Kachel und die Blöcke im Pop-up.</p>
+          <div class="reihe">${wahl('block_hintergrund', 'Block-Hintergrund', [['standard', 'Standard (leicht transparent)'], ['farbe', 'Eigene Farbe']], 'standard')}
+            ${bm === 'farbe' ? `<label class="f"><span>Block-Farbe</span>${farbwahl('block_farbe', '#2c2c2e', '#2c2c2e oder rgba(…)')}</label>` : ''}</div>
+          ${bm === 'farbe' ? `<div class="reihe klein">${txt('block_deckkraft', 'Deckkraft (%)', 'zahl', '100')}</div>` : ''}
+          <div class="reihe">${wahl('akzent', 'Akzentfarbe', [['standard', 'Standard (Creme)'], ['farbe', 'Eigene Farbe']], 'standard')}
+            ${am === 'farbe' ? `<label class="f"><span>Akzent-Farbe</span>${farbwahl('akzent_farbe', '#f1ede4', '#f1ede4')}</label>` : ''}</div>
+          <p class="hinweis">Die Akzentfarbe färbt das Kalender-Symbol, „Heute“, den laufenden Termin, den gewählten Tag, aktive Kalender-Filter und den „+ Termin“-Knopf.</p>
+        </div>`;
+
+      this.shadowRoot.querySelectorAll('ha-entity-picker').forEach((el) => {
+        el.hass = this._hass;
+        el.value = this._get(el.dataset.p) || '';
+        el.label = el.dataset.l;
+        el.includeDomains = ['calendar'];
+        el.addEventListener('value-changed', (e) => {
+          e.stopPropagation();
+          const v = e.detail?.value || '';
+          if ((this._get(el.dataset.p) || '') === v) return;
+          this._set(el.dataset.p, v);
+          this._senden();
+        });
+      });
+      this.shadowRoot.querySelectorAll('input[data-p], select[data-p]').forEach((el) => {
+        el.addEventListener('change', () => {
+          const typ = el.dataset.typ;
+          let v = typ === 'bool' ? el.checked : el.value.trim();
+          if (typ === 'zahl' && v !== '') v = Number(v);
+          this._set(el.dataset.p, v);
+          this._senden();
+          if (el.tagName === 'SELECT' || el.type === 'color' || el.dataset.p.endsWith('farbe')) this._render();
+        });
+      });
+      this.shadowRoot.querySelectorAll('[data-akt]').forEach((el) => el.addEventListener('click', () => this._aktion(el)));
+    }
+
+    _aktion(el) {
+      const a = el.dataset.akt, i = +el.dataset.i, l = this._config.kalender;
+      const tausch = (x, y) => { if (y < 0 || y >= l.length) return false; [l[x], l[y]] = [l[y], l[x]]; return true; };
+      if (a === 'neu') l.push({ entity: '', farbe: PALETTE[l.length % PALETTE.length] });
+      else if (a === 'weg') l.splice(i, 1);
+      else if (a === 'hoch') { if (!tausch(i, i - 1)) return; }
+      else if (a === 'runter') { if (!tausch(i, i + 1)) return; }
+      else return;
+      this._senden();
+      this._render();
+    }
+  }
+
+  if (!customElements.get('kalender-karte')) customElements.define('kalender-karte', KalenderKarte);
+  if (!customElements.get('kalender-karte-editor')) customElements.define('kalender-karte-editor', KalenderKarteEditor);
+
+  window.customCards = window.customCards || [];
+  if (!window.customCards.some((c) => c.type === 'kalender-karte')) {
+    window.customCards.push({
+      type: 'kalender-karte',
+      name: 'Kalender-Karte',
+      description: 'Anstehende Termine (z. B. Google Kalender) auf der Kachel, Monatsansicht mit Tagesliste und neuem Termin im Pop-up',
+      preview: false,
+    });
+  }
+
+  console.info(`%c KALENDER-KARTE %c v${VERSION} `, 'background:#4f9dff;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
+})();
