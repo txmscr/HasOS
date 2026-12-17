@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte für **Präsenzmelder mit Zonen**, z. B. **Aqara FP400
 
 Die Kachel zeigt **wo gerade jemand ist** (Raum, Zone, seit wann), eine Leiste aller Räume, einen **kleinen Raumplan** des belegten Raums und die Infos, die **du im Editor auswählst**. Ein Tipp öffnet ein großes Pop-up mit frei anordnenbaren Blöcken. Herzstück sind die **Raumpläne**: Zonen wie „Bett“, „Schreibtisch“ oder „Sofa“ liegen als farbige Flächen im Grundriss, mit gezeichneten Möbeln, Türen und dem Sichtfeld des Sensors. **Ist jemand in einer Zone, leuchtet sie** und ein Personen-Punkt pulsiert. **Alles ist antippbar** und öffnet ein Detail mit Dauer und Verlauf.
 
-**Aktuelle Version:** 1.0.0
+**Aktuelle Version:** 1.0.1
 
 ## Schnellstart
 
@@ -87,14 +87,14 @@ Ohne HACS:
 
 1. [`anwesenheit-karte.js`](anwesenheit-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/anwesenheit-karte.js?v=1.0.0`
+   - URL: `/local/anwesenheit-karte.js?v=1.0.1`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Anwesenheit Karte“**.
 
 > **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
 
-Kontrolle: In der Browser-Konsole (F12) erscheint `ANWESENHEIT-KARTE v1.0.0`.
+Kontrolle: In der Browser-Konsole (F12) erscheint `ANWESENHEIT-KARTE v1.0.1`.
 
 ### Raster und Zonen
 
@@ -314,4 +314,5 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 
 | Version | Änderung |
 |---|---|
+| 1.0.1 | Fehler behoben: Die Datei ließ sich als JavaScript-Modul nicht laden (doppelte Funktion), dadurch fielen in HasOS 2.7.0 alle Karten und die Frei-Raster-Ansicht aus |
 | 1.0.0 | Erste Version: Kachel mit „wo ist jemand“, Raumleiste, kleinem Plan und wählbaren Infos; Pop-up mit Raumplänen (Zonen leuchten live, Möbel, Sensor-Sichtfeld), Räumen, Zonen, Aktivität, Belegung 24 h, Bewohnern und Helligkeit; Detail-Pop-ups mit Belegungs-Band und Zeitleiste; Editor mit „Automatisch suchen“ und Raumplan zum Malen |

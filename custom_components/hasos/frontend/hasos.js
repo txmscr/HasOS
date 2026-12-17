@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.7.0)
+/*! HasOS – Home Assistant Karten (Paket 2.7.1)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, frei-raster-ansicht, kalender-karte, kamera-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -8,10 +8,10 @@ const __hasosDefine = (name, klasse) => {
 };
 const __hasosKarten = [];
 
-/* ===== anwesenheit-karte v1.0.0 ===== */
+/* ===== anwesenheit-karte v1.0.1 ===== */
 try {
 /*
- * anwesenheit-karte.js  –  custom:anwesenheit-karte  v1.0.0
+ * anwesenheit-karte.js  –  custom:anwesenheit-karte  v1.0.1
  *
  * Für Präsenzmelder mit Zonen, z. B. Aqara FP400 / FP300 / FP2 (über Matter oder
  * die Aqara-Integration), aber auch für jeden anderen Belegungs-Sensor.
@@ -27,10 +27,10 @@ try {
  *          Möbel aufziehen, Sensor setzen.
  *
  * Installation:  /config/www/anwesenheit-karte.js
- *                Ressource: /local/anwesenheit-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
+ *                Ressource: /local/anwesenheit-karte.js?v=1.0.1   (Typ: JavaScript-Modul)
  */
 
-const AW_VERSION = "1.0.0";
+const AW_VERSION = "1.0.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -369,13 +369,6 @@ function awOptText(hass, s, o) {
   }
   return awSchoen(o);
 }
-/* Text einer Auswahl-Option (select) */
-function awOptText(hass, s, o) {
-  if (hass.formatEntityState) {
-    try { const t = hass.formatEntityState({ ...s, state: o }); if (t && t !== o) return t; } catch (e) { /* weiter */ }
-  }
-  return awSchoen(o);
-}
 
 /* Belegt? true / false / null (nicht verfügbar) */
 function awBelegt(s) {
@@ -399,15 +392,6 @@ function awDauer(ms) {
   return t === 1 ? "1 Tag" : `${t} Tage`;
 }
 
-function awZeit(t) {
-  if (!t || isNaN(t)) return "—";
-  const d = new Date(t), heute = new Date();
-  const z = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-  const tage = Math.round((new Date(heute.toDateString()) - new Date(d.toDateString())) / 86400000);
-  if (tage === 0) return z;
-  if (tage === 1) return `gestern ${z}`;
-  return `${d.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })} ${z}`;
-}
 
 /* Vergleichsschlüssel für Namen: klein, ohne Umlaute, nur Buchstaben und Ziffern */
 const awKey = (s) => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]/g, "");
@@ -3068,7 +3052,7 @@ if (!window.customCards.some((c) => c.type === "anwesenheit-karte")) {
 
 console.info(`%c ANWESENHEIT-KARTE %c v${AW_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("anwesenheit-karte 1.0.0");
+  __hasosKarten.push("anwesenheit-karte 1.0.1");
 } catch (e) {
   console.error("HasOS: anwesenheit-karte konnte nicht geladen werden", e);
 }
@@ -26005,7 +25989,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.7.0 ",
+  "%c HasOS %c 2.7.1 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
