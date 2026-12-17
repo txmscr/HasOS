@@ -12,7 +12,7 @@
  *                Ressource: /local/drucker-karte.js?v=1   (Typ: JavaScript-Modul)
  */
 
-const DK_VERSION = "1.6.0";
+const DK_VERSION = "1.6.1";
 
 const DK_TYPEN = {
   fortschritt: "Fortschritt",
@@ -410,7 +410,7 @@ ha-card.kachel:active { transform: scale(.985); }
 .fuellen .bg-bild { background-size: cover; background-position: center; }
 .fuellen .bg-blur { display: none; }
 .schatten { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,.05) 40%, rgba(0,0,0,.8) 100%); pointer-events: none; }
-.kein-bild .schatten { background: radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--dk-akzent) 18%, transparent), transparent 60%); }
+.kein-bild .schatten { background: radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--dk-akzent) 12%, transparent), transparent 60%); }
 .kein-bild { color: var(--dk-text); }
 .inhalt { position: relative; height: 100%; min-height: 170px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; text-shadow: 0 1px 3px rgba(0,0,0,.45); }
 .kein-bild .inhalt { text-shadow: none; }

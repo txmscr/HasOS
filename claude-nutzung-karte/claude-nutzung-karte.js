@@ -6,7 +6,7 @@
  * Version 1.3.0
  */
 
-const CNK_VERSION = '1.4.0';
+const CNK_VERSION = '1.4.1';
 
 const CNK_DEFAULTS = {
   title: 'Claude Nutzung',
@@ -297,7 +297,7 @@ class ClaudeNutzungKarte extends HTMLElement {
     const st = cnkClamp(Number(c.gradient_strength ?? 30), 0, 100);
     const pos = CNK_GRADIENT_POS[c.gradient_position] || CNK_GRADIENT_POS.oben_rechts;
     // Gleicher Verlauf wie bei Kalender- und Drucker-Karte: weicher Schein aus der Ecke
-    return `radial-gradient(120% 90% at ${pos}, color-mix(in srgb, ${col} ${Math.round(st * 0.4)}%, transparent), transparent 60%)`;
+    return `radial-gradient(120% 90% at ${pos}, color-mix(in srgb, ${col} ${Math.round(st * 0.27)}%, transparent), transparent 60%)`;
   }
 
   _themeVars(limits) {

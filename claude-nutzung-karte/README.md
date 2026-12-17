@@ -187,6 +187,9 @@ Farben kannst du als RGB-Liste (`[217, 119, 87]`, so speichert es der Editor) od
 
 ## Changelog
 
+### 1.4.1
+- Farbverlauf der Kachel etwas schwächer, gleich bei allen HasOS-Karten
+
 ### 1.4.0
 - Farbverlauf an Kalender- und Drucker-Karte angeglichen: gleiche Form und weicher Schein aus der Ecke. `gradient_strength: 30` entspricht jetzt genau dem Look der anderen Karten
 

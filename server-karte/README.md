@@ -146,6 +146,9 @@ server:
 
 ## Changelog
 
+### 1.4.1
+- Farbverlauf der Kachel etwas schwächer, gleich bei allen HasOS-Karten
+
 ### 1.4.0
 - Kachel-Hintergrund an Kalender- und Drucker-Karte angeglichen: dunkler Grund mit weichem Schein oben rechts (auch bei eigener Farbe), statt des grauen Verlaufs
 

@@ -146,6 +146,7 @@ background_dim: 35
 
 | Version | Änderungen |
 |---|---|
+| 1.10.1 | Farbverlauf der Kachel etwas schwächer, gleich bei allen HasOS-Karten |
 | 1.10.0 | Kachel-Hintergrund an Kalender- und Drucker-Karte angeglichen: dunkler Grund mit weichem Schein oben rechts (auch bei eigener Farbe), statt des grauen Verlaufs |
 | 1.9.1 | Kachel lässt sich beliebig schmal/niedrig ziehen (Mindestgröße 1×1), Inhalt passt sich an die Breite an |
 | 1.9.0 | Kachel-Hintergrund wählbar: Standard, Farbe oder Bild (mit Abdunkelung) |

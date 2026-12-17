@@ -14,7 +14,7 @@
  *                Ressource: /local/kalender-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
  */
 (() => {
-  const VERSION = '1.0.0';
+  const VERSION = '1.0.1';
 
   /* ---------- Hilfsfunktionen ---------- */
   const esc = (s) =>
@@ -172,7 +172,7 @@ ha-card.kachel {
   -webkit-tap-highlight-color: transparent;
 }
 ha-card.kachel:active { transform: scale(.985); }
-.glanz { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--kk-akzent) 12%, transparent), transparent 60%); }
+.glanz { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--kk-akzent) 8%, transparent), transparent 60%); }
 .k-inhalt { position: relative; height: 100%; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .kopf { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .ikon { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--kk-block2); color: var(--kk-akzent); --mdc-icon-size: 24px; }

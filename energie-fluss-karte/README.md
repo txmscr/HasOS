@@ -304,6 +304,7 @@ gruppen:
 
 | Version | Änderungen |
 |---|---|
+| 2.8.1 | Farbverlauf der Kachel etwas schwächer, gleich bei allen HasOS-Karten |
 | 2.8.0 | Kachel-Hintergrund an Kalender- und Drucker-Karte angeglichen: dunkler Grund mit weichem Schein oben rechts (auch bei eigener Farbe), statt des grauen Verlaufs |
 | 2.7.0 | Neuer Editor-Abschnitt „Farben für alle Blöcke“: eine Block-Farbe mit Deckkraft für alle Blöcke im Pop-up (Übersicht, Fluss, Verlauf) und eine Akzentfarbe für die Umschalter, bei hellen Block-Farben wird die Schrift automatisch dunkel |
 | 2.6.0 | Eigenes Verlaufs-Pop-up für einzelne Entitäten und Unterpunkte statt der Standard-Ansicht, Zahnrad öffnet bei Bedarf die Home-Assistant-Einstellungen |
