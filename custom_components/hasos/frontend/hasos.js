@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.0.2)
+/*! HasOS – Home Assistant Karten (Paket v2.0.3)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: claude-nutzung-karte, drucker-karte, energie-fluss-karte, frei-raster-ansicht, kalender-karte, kamera-karte, paket-karte, raum-karte, server-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -10077,10 +10077,10 @@ console.info(`%c KAMERA-KARTE %c v${KK_VERSION} `, 'background:#e6c463;color:#3b
   console.error("HasOS: kamera-karte konnte nicht geladen werden", e);
 }
 
-/* ===== paket-karte v1.3.0 ===== */
+/* ===== paket-karte v1.4.0 ===== */
 try {
 /*
- * paket-karte.js  –  v1.3.0
+ * paket-karte.js  –  v1.4.0
  * Home Assistant Custom Card: custom:paket-karte
  *
  * Datenquelle: HasOS-Integration (Domain hasos), E-Mail-Import für Pakete
@@ -10096,7 +10096,7 @@ try {
  *          Aktualisieren, „Erhalten“ (mit Rückfrage).
  */
 (() => {
-  const VERSION = '1.3.0';
+  const VERSION = '1.4.0';
 
   /* ---------- Hilfsfunktionen ---------- */
   const esc = (s) =>
@@ -10169,6 +10169,22 @@ try {
     outgoing: { title: 'Von dir verschickt', icon: 'mdi:package-up' },
     cancelled: { title: 'Storniert', icon: 'mdi:cancel' },
   };
+  /* Zähler auf der Kachel (Option zaehler) – Reihenfolge = Anzeige */
+  const ZAEHLER = {
+    shipped: { label: 'Versendet', sub: 'versendet', icon: 'mdi:truck-fast-outline', color: 'var(--pk-shipped)', filter: 'shipped' },
+    delivery: { label: 'In Zustellung', sub: 'in Zustellung', icon: 'mdi:truck-delivery', color: 'var(--pk-delivery)', filter: 'delivery' },
+    pickup: { label: 'Abholbereit', sub: 'abholbereit', icon: 'mdi:store-marker-outline', color: 'var(--pk-pickup)', filter: 'pickup' },
+    delivered: { label: 'Zugestellt', sub: 'zugestellt', icon: 'mdi:package-variant-closed-check', color: 'var(--pk-delivered)', filter: 'delivered' },
+    problem: { label: 'Problem', sub: 'mit Problem', icon: 'mdi:alert-circle-outline', color: 'var(--pk-problem)', filter: 'problem' },
+    unterwegs: { label: 'Unterwegs', sub: 'unterwegs', icon: 'mdi:package-variant', color: 'var(--pk-accent)', filter: 'all' },
+  };
+  const ZAEHLER_STD = ['shipped', 'delivery'];
+  const zaehlerListe = (c) => {
+    const w = Array.isArray(c.zaehler) ? c.zaehler : typeof c.zaehler === 'string' ? c.zaehler.split(',') : ZAEHLER_STD;
+    const l = Object.keys(ZAEHLER).filter((k) => w.map((x) => String(x).trim()).includes(k));
+    return l.length ? l : ZAEHLER_STD;
+  };
+
   const GROUP_ORDER = ['delivery', 'pickup', 'shipped', 'problem', 'delivered', 'outgoing', 'cancelled'];
 
   /* Paketdienste: Abzeichen-Farben */
@@ -10349,6 +10365,8 @@ try {
     .stale[hidden] { display:none; }
 
     .counts { display:grid; grid-template-columns:1fr 1fr; gap:calc(var(--s) * 8px); }
+    .counts.c3 .ci { display:none; }
+    .counts.c3 .cnt { padding:calc(var(--s) * 9px) calc(var(--s) * 11px); }
     .cnt {
       border-radius:calc(var(--s) * 16px); padding:calc(var(--s) * 9px) calc(var(--s) * 10px);
       background:var(--pk-blockbg, rgba(255,255,255,0.06)); border:1.5px solid rgba(255,255,255,0.05);
@@ -10683,7 +10701,16 @@ try {
         .filter((p) => p.eta)
         .sort((a, b) => a.eta - b.eta)[0];
       const stale = all.some((p) => p.stale && p.group !== 'delivered');
-      return { all, shipped, delivery, next, stale };
+      const grp = (g) => inc.filter((p) => p.group === g).length;
+      const counts = {
+        shipped: shipped.length,
+        delivery: delivery.length,
+        pickup: grp('pickup'),
+        delivered: grp('delivered'),
+        problem: grp('problem'),
+      };
+      counts.unterwegs = counts.shipped + counts.delivery + counts.pickup;
+      return { all, shipped, delivery, next, stale, counts };
     }
 
     _col(key, fallback) { return toCssColor(this._config[key], fallback); }
@@ -10784,14 +10811,6 @@ try {
             <div class="stale" title="Letzte Abfrage fehlgeschlagen – älterer Stand"><ha-icon icon="mdi:cloud-alert"></ha-icon><span>Alter Stand</span></div>
           </div>
           <div class="counts">
-            <div class="cnt sh" data-g="shipped" style="--c:var(--pk-shipped)">
-              <div class="ci"><ha-icon icon="mdi:truck-fast-outline"></ha-icon></div>
-              <div class="cv"><div class="n">0</div><div class="l">Versendet</div></div>
-            </div>
-            <div class="cnt dl" data-g="delivery" style="--c:var(--pk-delivery)">
-              <div class="ci"><ha-icon icon="mdi:truck-delivery"></ha-icon></div>
-              <div class="cv"><div class="n">0</div><div class="l">In Zustellung</div></div>
-            </div>
           </div>
           <div class="bottom">
             <div>
@@ -10823,13 +10842,28 @@ try {
       ic.querySelector('ha-icon').setAttribute('icon', c.icon || 'mdi:package-variant-closed');
       r.querySelector('.stale').hidden = !sum.stale;
 
-      const set = (sel, n) => {
-        const el = r.querySelector(sel);
+      // Zähler (Option zaehler)
+      const liste = zaehlerListe(c);
+      const box = r.querySelector('.counts');
+      const key = liste.join(',');
+      if (box.dataset.k !== key) {
+        box.dataset.k = key;
+        const n = liste.length;
+        box.style.gridTemplateColumns = `repeat(${n <= 3 ? n : n === 4 ? 2 : 3}, minmax(0, 1fr))`;
+        box.classList.toggle('c3', n === 3 || n > 4);
+        box.innerHTML = liste.map((k) => {
+          const z = ZAEHLER[k];
+          return `<div class="cnt" data-z="${k}" data-g="${z.filter}" style="--c:${z.color}">
+              <div class="ci"><ha-icon icon="${z.icon}"></ha-icon></div>
+              <div class="cv"><div class="n">0</div><div class="l">${z.label}</div></div>
+            </div>`;
+        }).join('');
+      }
+      box.querySelectorAll('.cnt').forEach((el) => {
+        const n = sum.counts[el.dataset.z] || 0;
         el.classList.toggle('act', n > 0);
         el.querySelector('.n').textContent = n;
-      };
-      set('.cnt.sh', sum.shipped.length);
-      set('.cnt.dl', sum.delivery.length);
+      });
 
       r.querySelector('.name').textContent = c.name || 'Pakete';
       const sub = r.querySelector('.sub');
@@ -11017,11 +11051,9 @@ try {
       [dlg, r.querySelector('.dt-layer'), r.querySelector('.cf-layer')].forEach((el) => this._applyVars(el, vars));
       dlg.style.background = c.bg_popup && this._bg() ? this._bg() : '';
 
-      const parts = [];
-      parts.push(`<b>${sum.shipped.length}</b> versendet`);
-      parts.push(`<b>${sum.delivery.length}</b> in Zustellung`);
-      const pickupN = vis.filter((p) => p.group === 'pickup').length;
-      if (pickupN) parts.push(`<b>${pickupN}</b> abholbereit`);
+      const liste = zaehlerListe(c);
+      const parts = liste.map((k) => `<b>${sum.counts[k] || 0}</b> ${ZAEHLER[k].sub}`);
+      if (!liste.includes('pickup') && !liste.includes('unterwegs') && sum.counts.pickup) parts.push(`<b>${sum.counts.pickup}</b> abholbereit`);
 
       r.querySelector('.head').innerHTML = `
         <div class="h-ic ${sum.shipped.length + sum.delivery.length ? 'on' : ''}"><ha-icon icon="${esc(c.icon)}"></ha-icon></div>
@@ -11303,6 +11335,14 @@ try {
     {
       type: 'expandable', name: '', flatten: true, title: 'Anzeige', icon: 'mdi:eye-outline',
       schema: [
+        { name: 'zaehler', selector: { select: { multiple: true, mode: 'list', options: [
+          { value: 'shipped', label: 'Versendet' },
+          { value: 'delivery', label: 'In Zustellung' },
+          { value: 'pickup', label: 'Abholbereit' },
+          { value: 'delivered', label: 'Zugestellt' },
+          { value: 'problem', label: 'Problem' },
+          { value: 'unterwegs', label: 'Unterwegs (alle offenen)' },
+        ] } } },
         { name: 'count_announced', selector: { boolean: {} } },
         { name: 'show_next', selector: { boolean: {} } },
         { name: 'show_delivered', selector: { boolean: {} } },
@@ -11401,6 +11441,7 @@ try {
   const LABELS = {
     name: 'Name',
     icon: 'Symbol',
+    zaehler: 'Zähler auf der Kachel',
     count_announced: '„Angekündigt“ bei Versendet mitzählen',
     show_next: 'Unter dem Namen den nächsten Liefertag zeigen',
     show_delivered: 'Zugestellte Pakete im Pop-up zeigen',
@@ -11432,6 +11473,7 @@ try {
   };
 
   const HELPERS = {
+    zaehler: 'Was auf der Kachel gezählt wird (Standard: Versendet und In Zustellung). Antippen öffnet das Pop-up mit dieser Gruppe.',
     count_announced: 'Aus: nur Pakete, die wirklich unterwegs sind',
     entity_prefix: 'Standard: sensor.paket_ (nur ändern, wenn du die Sensoren umbenannt hast)',
     gradient_color: 'Nur bei Farbe des Verlaufs = Eigene Farbe',
@@ -11444,6 +11486,7 @@ try {
   const EDITOR_DEFAULTS = {
     name: 'Pakete',
     icon: 'mdi:package-variant-closed',
+    zaehler: ['shipped', 'delivery'],
     count_announced: true,
     show_next: true,
     show_delivered: true,
@@ -11512,7 +11555,7 @@ try {
   console.info(`%c PAKET-KARTE %c v${VERSION} `, 'background:#e8a33d;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("paket-karte 1.3.0");
+  __hasosKarten.push("paket-karte 1.4.0");
 } catch (e) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
@@ -16309,7 +16352,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.0.2 ",
+  "%c HasOS %c v2.0.3 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
