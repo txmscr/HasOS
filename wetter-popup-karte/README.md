@@ -19,7 +19,8 @@ name: Zuhause
 **Kachel**
 - Große Uhrzeit (24 h oder 12 h, optional mit Sekunden) und Datum
 - Aktuelle Temperatur mit animiertem Wettersymbol (Sonne, Mond, Wolken, Regen, Schnee, Gewitter, Nebel, Wind)
-- Hintergrund mit Farbverlauf je nach Wetterlage und Tageszeit, mit Effekten wie Regentropfen, Schneeflocken, Sonnenschein oder Sternen
+- Dunkler Hintergrund mit weichem Schein oben rechts wie alle HasOS-Karten, bei `dynamisch` mit Effekten wie Regentropfen, Schneeflocken, Sonnenschein oder Sternen
+- **Farben einstellbar** (Editor → Farben): eigene Kachel-Farbe, Farbe und Stärke des Verlaufs, Block-Farbe mit Deckkraft und Akzentfarbe im Pop-up
 - Infozeile mit Höchst- und Tiefstwert, Regenwahrscheinlichkeit und Wind
 - **Passt sich automatisch an die Kartengröße an:** Schriften und Symbol werden kleiner, dann werden Infozeile, Datum und Wettertext ausgeblendet. Ist die Karte schmal und hoch, werden die Inhalte untereinander angeordnet.
 
@@ -76,7 +77,16 @@ sekunden: false
 datum_anzeigen: true
 kachel_layout: standard
 kachel_infos: true
-hintergrund: dynamisch
+hintergrund: dynamisch        # dynamisch | karte | farbe | transparent
+kachel_farbe: [30, 50, 80]    # nur bei hintergrund: farbe
+gradient: true
+gradient_color: [241, 237, 228]   # leer = Creme wie die anderen Karten
+gradient_strength: 30
+block_hintergrund: farbe      # standard | farbe
+block_farbe: [40, 40, 44]
+block_deckkraft: 80
+akzent: farbe                 # standard | farbe
+akzent_farbe: [241, 237, 228]
 partikel: true
 animationen: true
 auto_anpassen: true
@@ -128,7 +138,16 @@ entity: weather.forecast_home
 | `datum_anzeigen` | boolean | `true` | Datum unter der Uhr anzeigen |
 | `kachel_layout` | `standard` / `zentriert` | `standard` | Uhr links und Wetter rechts, oder alles zentriert untereinander |
 | `kachel_infos` | boolean | `true` | Infozeile mit Höchst/Tiefst, Regen und Wind |
-| `hintergrund` | `dynamisch` / `karte` / `transparent` | `dynamisch` | Farbverlauf je nach Wetter, Theme-Hintergrund oder transparent |
+| `hintergrund` | `dynamisch` / `karte` / `farbe` / `transparent` | `dynamisch` | Dunkel mit Wettereffekten (Pop-up in Wetterfarbe), Theme-Hintergrund, eigene Farbe oder transparent |
+| `kachel_farbe` | `[r, g, b]` | – | Kachel- und Pop-up-Farbe bei `hintergrund: farbe`, bei hellen Farben wird die Schrift dunkel |
+| `gradient` | boolean | `true` | Schein oben rechts anzeigen |
+| `gradient_color` | `[r, g, b]` | Creme `#f1ede4` | Farbe des Scheins |
+| `gradient_strength` | number (0–100) | `30` | Stärke des Scheins, 30 = wie die anderen HasOS-Karten |
+| `block_hintergrund` | `standard` / `farbe` | `standard` | Hintergrund der Blöcke im Pop-up |
+| `block_farbe` | `[r, g, b]` | – | Block-Farbe bei `block_hintergrund: farbe` |
+| `block_deckkraft` | number (0–100) | `100` | Deckkraft der Block-Farbe |
+| `akzent` | `standard` / `farbe` | `standard` | Farbe der aktiven Zeitraum-Knöpfe im Verlauf |
+| `akzent_farbe` | `[r, g, b]` | – | Akzent-Farbe bei `akzent: farbe`, die Schrift darauf passt sich an |
 | `partikel` | boolean | `true` | Wettereffekte im Hintergrund (nur bei `dynamisch`) |
 | `animationen` | boolean | `true` | Animierte Wettersymbole |
 | `auto_anpassen` | boolean | `true` | Inhalte automatisch an die Kartengröße anpassen |
@@ -156,7 +175,14 @@ entity: weather.forecast_home
 
 ![Pop-up](images/popup.png)
 
+**Farboptionen** (Standard, eigene Farbe dunkel/hell, eigene Verlaufsfarbe, ohne Verlauf; im Browser mit Testdaten)
+
+![Farboptionen](images/vorschau-farben.png)
+
 ## Changelog
+
+### 1.3.0
+- Neuer Editor-Abschnitt **Farben**: eigene Kachel-Farbe (`hintergrund: farbe`), Verlaufsfarbe und -stärke (`gradient`, `gradient_color`, `gradient_strength`), Block-Farbe mit Deckkraft und Akzentfarbe im Pop-up, wie bei den anderen HasOS-Karten
 
 ### 1.2.1
 - Kachel hat jetzt auch bei `hintergrund: dynamisch` genau denselben cremefarbenen Schein oben rechts wie Kalender- und Drucker-Karte (vorher kaum sichtbar in Wetterfarbe)
