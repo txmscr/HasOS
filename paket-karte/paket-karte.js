@@ -3,7 +3,6 @@
  * Home Assistant Custom Card: custom:paket-karte
  *
  * Datenquelle: Integration „HasOS Pakete“ (HACS, txmscr/HasOS_Mail, hasos_pakete)
- *              – läuft weiter auch mit „Paket Tracker“ (parcel_tracker)
  *              – liest alle sensor.paket_<nummer> automatisch ein.
  *
  * Kachel:  nur zwei Zahlen: Pakete „Versendet“ und „In Zustellung“.
@@ -870,7 +869,7 @@
       if (isBg('backdrop')) this._closePopup();
     }
 
-    /* Eigene Integration (hasos_pakete), sonst die alte „Paket Tracker“ (parcel_tracker) */
+    /* Domain der Integration (hasos_pakete, ältere Installationen: parcel_tracker) */
     _domain() {
       const sv = (this._hass && this._hass.services) || {};
       return sv.hasos_pakete || !sv.parcel_tracker ? 'hasos_pakete' : 'parcel_tracker';

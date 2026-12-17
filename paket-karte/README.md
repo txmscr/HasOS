@@ -6,8 +6,6 @@ Eine eigene Home-Assistant-Karte für Paketsendungen im Stil der anderen HasOS-K
 
 > **Wichtig: Diese Karte braucht die Integration [HasOS Pakete](https://github.com/txmscr/HasOS_Mail).**
 > Sie liest Versand- und Zustellmails (Amazon, DHL, DPD, GLS, Hermes, UPS, eBay …) aus deinem Postfach und legt für jedes Paket einen Sensor `sensor.paket_…` an. Ohne sie zeigt die Karte „Keine Pakete gefunden“. Die Integration ist ein eigenes HACS-Repo (Typ Integration), weil eine Karte im Browser keine Mails abrufen kann. Die Einrichtung steht unten unter [Voraussetzung: HasOS Pakete](#voraussetzung-hasos-pakete).
->
-> Die alte Integration [Paket Tracker](https://github.com/SoerenKaiser99/parcel_tracker), auf der HasOS Pakete beruht, funktioniert weiterhin mit der Karte.
 
 ## Schnellstart
 
@@ -51,13 +49,12 @@ Entitäten musst du nicht eintragen. Die Karte findet alle `sensor.paket_…` vo
 5. **Einstellungen → Geräte & Dienste → Integration hinzufügen** → „HasOS Pakete“
 6. **HasOS Pakete → Konfigurieren → E-Mail-Import:** `imap.gmail.com`, Port `993`, Verschlüsselt (TLS, Standard), deine Gmail-Adresse und ein **App-Passwort** ([myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), 16 Buchstaben ohne Leerzeichen). Vorher in Gmail unter **Einstellungen → Weiterleitung und POP/IMAP** IMAP aktivieren.
 
-Die ausführliche Anleitung (Gmail, Fehlersuche, Umstieg von Paket Tracker) steht in der [README von HasOS Pakete](https://github.com/txmscr/HasOS_Mail#readme).
+Die ausführliche Anleitung (Gmail, Fehlersuche) steht in der [README von HasOS Pakete](https://github.com/txmscr/HasOS_Mail#readme).
 
 Gut zu wissen:
 
 - Gelesen werden nur **ungelesene** Mails. Eine schon geöffnete Versandmail wieder als ungelesen markieren, dann wird sie übernommen.
 - **„Der Mailserver ist nicht erreichbar“**, obwohl Server und Port stimmen: fast immer ist IMAP in Gmail aus oder es steht das normale Passwort statt des App-Passworts drin.
-- Nicht HasOS Pakete und Paket Tracker gleichzeitig betreiben, beide legen dieselben Sensoren an.
 
 ## Installation
 
@@ -166,8 +163,7 @@ Die Vorschaubilder sind mit Testpaketen erzeugt.
 
 ### 1.2.0
 
-- Läuft mit der eigenen Integration **HasOS Pakete** (`hasos_pakete`), Paket Tracker ist nicht mehr nötig
-- Erkennt automatisch, welche der beiden Integrationen installiert ist (Aktualisieren und Erhalten gehen an die richtige)
+- Läuft mit der eigenen Integration **HasOS Pakete** (`hasos_pakete`)
 
 ### 1.1.0
 
