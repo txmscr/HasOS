@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für Paketsendungen im Stil der anderen HasOS-Karten. Die Kachel zeigt nur zwei Zahlen: wie viele Pakete **versendet** und wie viele **in Zustellung** sind. Ein Klick öffnet ein Pop-up mit allen Paketen, und jedes Paket hat ein eigenes Detail-Pop-up mit Liefertag, Fortschritt und Sendungsverlauf.
 
-**Aktuelle Version:** 1.3.0
+**Aktuelle Version:** 1.4.0
 
 > **Die Pakete liefert die HasOS-Integration selbst.** Sie liest Versand- und Zustellmails (Amazon, DHL, DPD, GLS, Hermes, UPS, eBay …) aus deinem Postfach und legt für jedes Paket einen Sensor `sensor.paket_…` an. Eine weitere Integration brauchst du nicht. Du musst nur einmal den E-Mail-Import einrichten, siehe [Gmail einrichten](#gmail-einrichten).
 
@@ -20,7 +20,7 @@ Entitäten musst du nicht eintragen. Die Karte findet alle `sensor.paket_…` vo
 ## Funktionen
 
 - **Kachel**
-  - Nur zwei Zahlen: **Versendet** (Blau) und **In Zustellung** (Orange), aktive Gruppen leuchten in ihrer Farbe
+  - Zähler frei wählbar (`zaehler`): **Versendet**, **In Zustellung**, **Abholbereit**, **Zugestellt**, **Problem** oder **Unterwegs** (alle offenen). Standard sind Versendet und In Zustellung. Aktive Gruppen leuchten in ihrer Farbe
   - Klick auf eine Zahl öffnet das Pop-up direkt mit dieser Gruppe, Klick auf den Rest mit allen Paketen
   - Unter dem Namen „Kommt heute“ oder „Nächstes: Morgen“ (abschaltbar)
   - Hinweis „Alter Stand“, wenn die letzte Abfrage fehlgeschlagen ist
@@ -83,6 +83,9 @@ type: custom:paket-karte
 name: Pakete
 icon: mdi:package-variant-closed
 entity_prefix: sensor.paket_
+zaehler:                       # Zähler auf der Kachel (Reihenfolge fest)
+  - shipped                    # shipped | delivery | pickup | delivered | problem | unterwegs
+  - delivery
 count_announced: true          # „Angekündigt“ bei Versendet mitzählen
 show_next: true                # „Kommt heute“ / „Nächstes: …“ unter dem Namen
 show_delivered: true
@@ -119,6 +122,7 @@ akzent_farbe: '#4caf50'        # aktiver Filter und „Verfolgen“-Knopf
 | `name` | string | `Pakete` | Name auf der Kachel und im Pop-up |
 | `icon` | string | `mdi:package-variant-closed` | Symbol |
 | `entity_prefix` | string | `sensor.paket_` | Nur ändern, wenn du die Sensoren umbenannt hast |
+| `zaehler` | Liste | `[shipped, delivery]` | Zähler auf der Kachel und im Pop-up-Kopf: `shipped` (Versendet), `delivery` (In Zustellung), `pickup` (Abholbereit), `delivered` (Zugestellt), `problem` (Problem), `unterwegs` (alle offenen). 1–6 Stück; ab 3 nebeneinander ohne Symbol, bei 4 zwei Reihen |
 | `count_announced` | bool | `true` | Pakete mit Status „Angekündigt“ bei „Versendet“ mitzählen |
 | `show_next` | bool | `true` | Nächsten Liefertag unter dem Namen zeigen |
 | `show_delivered` | bool | `true` | Zugestellte Pakete im Pop-up zeigen |
@@ -161,9 +165,18 @@ Farben gehen als `'#hex'`, `rgba(…)` oder `[r, g, b]` (so speichert sie der vi
 |---|---|
 | <img src="images/vorschau-blau-gruen.png" width="380"> | <img src="images/vorschau-hell-lila.png" width="380"> |
 
+**Eigene Zähler** (`zaehler: [delivery, delivered, problem]`):
+
+<img src="images/vorschau-zaehler.png" width="380">
+
 Die Vorschaubilder sind mit Testpaketen erzeugt.
 
 ## Changelog
+
+### 1.4.0
+
+- Neu: **Zähler frei wählbar** (`zaehler`): Versendet, In Zustellung, Abholbereit, Zugestellt, Problem, Unterwegs; im visuellen Editor unter „Anzeige“
+- Der Pop-up-Kopf zeigt dieselben Zähler
 
 ### 1.3.0
 
