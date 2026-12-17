@@ -1,5 +1,5 @@
 /*
- * anwesenheit-karte.js  –  custom:anwesenheit-karte  v1.0.0
+ * anwesenheit-karte.js  –  custom:anwesenheit-karte  v1.0.1
  *
  * Für Präsenzmelder mit Zonen, z. B. Aqara FP400 / FP300 / FP2 (über Matter oder
  * die Aqara-Integration), aber auch für jeden anderen Belegungs-Sensor.
@@ -15,10 +15,10 @@
  *          Möbel aufziehen, Sensor setzen.
  *
  * Installation:  /config/www/anwesenheit-karte.js
- *                Ressource: /local/anwesenheit-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
+ *                Ressource: /local/anwesenheit-karte.js?v=1.0.1   (Typ: JavaScript-Modul)
  */
 
-const AW_VERSION = "1.0.0";
+const AW_VERSION = "1.0.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -357,13 +357,6 @@ function awOptText(hass, s, o) {
   }
   return awSchoen(o);
 }
-/* Text einer Auswahl-Option (select) */
-function awOptText(hass, s, o) {
-  if (hass.formatEntityState) {
-    try { const t = hass.formatEntityState({ ...s, state: o }); if (t && t !== o) return t; } catch (e) { /* weiter */ }
-  }
-  return awSchoen(o);
-}
 
 /* Belegt? true / false / null (nicht verfügbar) */
 function awBelegt(s) {
@@ -387,15 +380,6 @@ function awDauer(ms) {
   return t === 1 ? "1 Tag" : `${t} Tage`;
 }
 
-function awZeit(t) {
-  if (!t || isNaN(t)) return "—";
-  const d = new Date(t), heute = new Date();
-  const z = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-  const tage = Math.round((new Date(heute.toDateString()) - new Date(d.toDateString())) / 86400000);
-  if (tage === 0) return z;
-  if (tage === 1) return `gestern ${z}`;
-  return `${d.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })} ${z}`;
-}
 
 /* Vergleichsschlüssel für Namen: klein, ohne Umlaute, nur Buchstaben und Ziffern */
 const awKey = (s) => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]/g, "");
