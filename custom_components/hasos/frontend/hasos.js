@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.2.0)
+/*! HasOS – Home Assistant Karten (Paket v2.3.0)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: claude-nutzung-karte, drucker-karte, energie-fluss-karte, frei-raster-ansicht, kalender-karte, kamera-karte, paket-karte, raum-karte, server-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -8,7 +8,7 @@ const __hasosDefine = (name, klasse) => {
 };
 const __hasosKarten = [];
 
-/* ===== claude-nutzung-karte v1.3.0 ===== */
+/* ===== claude-nutzung-karte v1.4.0 ===== */
 try {
 /*
  * custom:claude-nutzung-karte
@@ -18,7 +18,7 @@ try {
  * Version 1.3.0
  */
 
-const CNK_VERSION = '1.3.0';
+const CNK_VERSION = '1.4.0';
 
 const CNK_DEFAULTS = {
   title: 'Claude Nutzung',
@@ -308,7 +308,8 @@ class ClaudeNutzungKarte extends HTMLElement {
     const col = this._gradientColor(limits);
     const st = cnkClamp(Number(c.gradient_strength ?? 30), 0, 100);
     const pos = CNK_GRADIENT_POS[c.gradient_position] || CNK_GRADIENT_POS.oben_rechts;
-    return `radial-gradient(circle at ${pos}, color-mix(in srgb, ${col} ${st}%, transparent) 0%, color-mix(in srgb, ${col} ${Math.round(st * 0.35)}%, transparent) 40%, transparent 80%)`;
+    // Gleicher Verlauf wie bei Kalender- und Drucker-Karte: weicher Schein aus der Ecke
+    return `radial-gradient(120% 90% at ${pos}, color-mix(in srgb, ${col} ${Math.round(st * 0.4)}%, transparent), transparent 60%)`;
   }
 
   _themeVars(limits) {
@@ -1353,7 +1354,7 @@ if (!window.customCards.some((c) => c.type === 'claude-nutzung-karte')) {
 
 console.info(`%c CLAUDE-NUTZUNG-KARTE %c v${CNK_VERSION} `, 'background:#d97757;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 3px 3px 0;padding:2px 4px');
 
-  __hasosKarten.push("claude-nutzung-karte 1.3.0");
+  __hasosKarten.push("claude-nutzung-karte 1.4.0");
 } catch (e) {
   console.error("HasOS: claude-nutzung-karte konnte nicht geladen werden", e);
 }
@@ -3530,7 +3531,7 @@ console.info(`%c DRUCKER-KARTE %c v${DK_VERSION} `, "background:#ff8a3d;color:#f
   console.error("HasOS: drucker-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-fluss-karte v2.7.0 ===== */
+/* ===== energie-fluss-karte v2.8.0 ===== */
 try {
 /*
  * Energie-Fluss-Karte (custom:energie-fluss-karte)
@@ -3543,7 +3544,7 @@ try {
  *   3. Browser neu laden (Strg+F5), Karte "Energie-Fluss-Karte" hinzufügen
  */
 
-const EFK_VERSION = "2.7.0";
+const EFK_VERSION = "2.8.0";
 
 const EFK_DEFAULTS = {
   netzBezug: "#ff5722",
@@ -4422,7 +4423,7 @@ const efkEsc = (s) =>
 const EFK_TILE_CSS = `
 :host{display:block;height:100%}
 ha-card{height:100%;min-height:170px;box-sizing:border-box;padding:16px 18px 16px;border-radius:26px;
-  background:var(--raum-tile-bg,linear-gradient(165deg,#4b4b4e 0%,#3d3d40 100%));
+  background:var(--raum-tile-bg,radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 12%, transparent), transparent 60%),var(--ha-card-background, var(--card-background-color, #1c1c1e)));
   border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;justify-content:space-between;gap:12px;
   cursor:pointer;color:#f4f4f4;transition:border-color .3s,box-shadow .3s;user-select:none;-webkit-tap-highlight-color:transparent}
 ha-card.direkt{cursor:default;justify-content:flex-start;padding:14px 14px 12px}
@@ -4490,11 +4491,11 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 function efkBgStyle(c) {
   const h = c.hintergrund || {};
   if (h.art === "farbe" && h.farbe) {
-    // wie bei raum-karte / server-karte: leichter Verlauf über der gewählten Farbe
+    // einheitlicher HasOS-Verlauf (wie Kalender- und Drucker-Karte) über der gewählten Farbe
     const f = Array.isArray(h.farbe)
       ? `rgb(${h.farbe.slice(0, 3).map((x) => Number(x) || 0).join(",")})`
       : String(h.farbe).replace(/[;"'<>]/g, "");
-    return `background:linear-gradient(160deg,rgba(255,255,255,.06) 0%,rgba(0,0,0,.18) 100%),${f};`;
+    return `background:radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 12%, transparent), transparent 60%),${f};`;
   }
   if (h.art === "bild" && h.bild) {
     const url = String(h.bild).replace(/["'\\<>()]/g, (ch) => encodeURIComponent(ch));
@@ -6740,7 +6741,7 @@ console.info(
   "color:#ff5722;background:#1c1c1c;border-radius:0 4px 4px 0"
 );
 
-  __hasosKarten.push("energie-fluss-karte 2.7.0");
+  __hasosKarten.push("energie-fluss-karte 2.8.0");
 } catch (e) {
   console.error("HasOS: energie-fluss-karte konnte nicht geladen werden", e);
 }
@@ -8409,7 +8410,7 @@ label.cb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin
   console.error("HasOS: kalender-karte konnte nicht geladen werden", e);
 }
 
-/* ===== kamera-karte v1.3.0 ===== */
+/* ===== kamera-karte v1.4.0 ===== */
 try {
 /*
  * kamera-karte.js – Home Assistant Custom Card
@@ -8417,7 +8418,7 @@ try {
  * Stil passend zu raum-karte / server-karte / energie-fluss-karte.
  * Version 1.3.0
  */
-const KK_VERSION = '1.3.0';
+const KK_VERSION = '1.4.0';
 
 const KK_FORMATE = {
   '16:9': '16 / 9',
@@ -8585,7 +8586,7 @@ const KK_KARTE_CSS = `
     position: relative; height: 100%; min-height: var(--kk-h, 190px);
     overflow: hidden; border-radius: 22px;
     border: 1px solid rgba(255,255,255,0.12);
-    background: linear-gradient(145deg, rgba(80,80,82,0.6), rgba(50,50,52,0.6));
+    background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 12%, transparent), transparent 60%), var(--ha-card-background, var(--card-background-color, #1c1c1e));
     box-shadow: none; cursor: pointer; isolation: isolate; outline: none;
     color: #fff; box-sizing: border-box;
     transition: border-color .2s ease, transform .15s ease;
@@ -10072,12 +10073,12 @@ if (!window.customCards.some((c) => c.type === 'kamera-karte')) {
 
 console.info(`%c KAMERA-KARTE %c v${KK_VERSION} `, 'background:#e6c463;color:#3b3220;font-weight:700', 'background:#333;color:#fff');
 
-  __hasosKarten.push("kamera-karte 1.3.0");
+  __hasosKarten.push("kamera-karte 1.4.0");
 } catch (e) {
   console.error("HasOS: kamera-karte konnte nicht geladen werden", e);
 }
 
-/* ===== paket-karte v1.4.0 ===== */
+/* ===== paket-karte v1.5.0 ===== */
 try {
 /*
  * paket-karte.js  –  v1.4.0
@@ -10096,7 +10097,7 @@ try {
  *          Aktualisieren, „Erhalten“ (mit Rückfrage).
  */
 (() => {
-  const VERSION = '1.4.0';
+  const VERSION = '1.5.0';
 
   /* ---------- Hilfsfunktionen ---------- */
   const esc = (s) =>
@@ -10341,7 +10342,7 @@ try {
       --s:1;
       position:relative; height:100%; min-height:150px; box-sizing:border-box;
       padding:calc(var(--s) * 14px); border-radius:22px; cursor:pointer; overflow:hidden;
-      background:var(--pk-bg, linear-gradient(160deg,#4a4a4c 0%,#353537 100%));
+      background:var(--pk-bg, var(--ha-card-background, var(--card-background-color, #1c1c1e)));
       border:1px solid rgba(255,255,255,0.06);
       display:flex; flex-direction:column; justify-content:space-between; gap:calc(var(--s) * 10px);
       color:#fff; -webkit-tap-highlight-color:transparent; transition:transform .12s ease, border-color .3s;
@@ -10722,7 +10723,8 @@ try {
       if (mode === 'akzent') return this._col('accent_color', COLORS.accent);
       if (sum.delivery.length) return this._col('delivery_color', COLORS.delivery);
       if (sum.shipped.length) return this._col('shipped_color', COLORS.shipped);
-      return null;
+      // Nichts unterwegs: Schein in der Akzentfarbe wie bei den anderen HasOS-Karten
+      return 'var(--pk-akzent, #efeae2)';
     }
 
     _glow(sum) {
@@ -10732,7 +10734,8 @@ try {
       if (!col) return 'none';
       const st = clamp(Number(c.gradient_strength ?? 30), 0, 100);
       const pos = GRADIENT_POS[c.gradient_position] || GRADIENT_POS.oben_rechts;
-      return `radial-gradient(circle at ${pos}, color-mix(in srgb, ${col} ${st}%, transparent) 0%, color-mix(in srgb, ${col} ${Math.round(st * 0.35)}%, transparent) 40%, transparent 80%)`;
+      // Gleicher Verlauf wie bei Kalender- und Drucker-Karte: weicher Schein aus der Ecke
+      return `radial-gradient(120% 90% at ${pos}, color-mix(in srgb, ${col} ${Math.round(st * 0.4)}%, transparent), transparent 60%)`;
     }
 
     _bg() {
@@ -10740,7 +10743,7 @@ try {
       const type = c.bg_type || 'standard';
       if (type === 'color') {
         const col = toCssColor(c.bg_color);
-        if (col) return `linear-gradient(160deg, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.18) 100%), ${col}`;
+        if (col) return col;
       }
       if (type === 'image' && c.bg_image) {
         const dim = clamp(Number(c.bg_dim ?? 40), 0, 90) / 100;
@@ -11555,12 +11558,12 @@ try {
   console.info(`%c PAKET-KARTE %c v${VERSION} `, 'background:#e8a33d;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("paket-karte 1.4.0");
+  __hasosKarten.push("paket-karte 1.5.0");
 } catch (e) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
 
-/* ===== raum-karte v1.9.1 ===== */
+/* ===== raum-karte v1.10.0 ===== */
 try {
 /*
  * Raum-Karte für Home Assistant – v1.9.1
@@ -11568,7 +11571,7 @@ try {
  * Einbinden: /config/www/raum-karte.js  ->  Ressource: /local/raum-karte.js?v=16 (JavaScript-Modul)
  */
 
-const RK_VERSION = "1.9.1";
+const RK_VERSION = "1.10.0";
 
 /* ---------------- Hilfsfunktionen ---------------- */
 const esc = (s) =>
@@ -11686,7 +11689,7 @@ const DOMAIN_ICON = {
 const TILE_CSS = `
 :host{display:block;height:100%;min-width:0;container-type:inline-size;container-name:rk}
 ha-card{height:100%;min-height:110px;min-width:0;overflow:hidden;box-sizing:border-box;padding:16px 18px 16px;border-radius:26px;
-  background:var(--raum-tile-bg,linear-gradient(165deg,#4b4b4e 0%,#3d3d40 100%));
+  background:var(--raum-tile-bg,radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 12%, transparent), transparent 60%),var(--ha-card-background, var(--card-background-color, #1c1c1e)));
   border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;justify-content:space-between;
   cursor:pointer;color:#f4f4f4;transition:border-color .3s,box-shadow .3s;user-select:none;-webkit-tap-highlight-color:transparent}
 ha-card.active{border-color:rgba(120,160,255,.6);box-shadow:0 0 0 1px rgba(120,160,255,.12),0 0 18px rgba(120,160,255,.08)}
@@ -12056,7 +12059,7 @@ class RaumKarte extends HTMLElement {
     const dim = Math.min(90, Math.max(0, Number(c.background_dim ?? 35))) / 100;
     if (c.background_type === "color" && Array.isArray(c.background_color)) {
       const [R, G, B] = c.background_color;
-      return `background:linear-gradient(165deg,rgba(255,255,255,.07),rgba(0,0,0,.14)),rgb(${R},${G},${B})`;
+      return `background:radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 12%, transparent), transparent 60%),rgb(${R},${G},${B})`;
     }
     if (c.background_type === "image" && c.background_image) {
       const url = encodeURI(String(c.background_image).trim()).replace(/['"()\\]/g, (m) => "%" + m.charCodeAt(0).toString(16));
@@ -13399,12 +13402,12 @@ if (!window.customCards.some((c) => c.type === "raum-karte"))
 
 console.info(`%c RAUM-KARTE %c v${RK_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
 
-  __hasosKarten.push("raum-karte 1.9.1");
+  __hasosKarten.push("raum-karte 1.10.0");
 } catch (e) {
   console.error("HasOS: raum-karte konnte nicht geladen werden", e);
 }
 
-/* ===== server-karte v1.3.0 ===== */
+/* ===== server-karte v1.4.0 ===== */
 try {
 /*
  * server-karte.js  –  v1.3.0
@@ -13416,7 +13419,7 @@ try {
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.3.0';
+  const VERSION = '1.4.0';
 
   /* ---------- Hilfsfunktionen ---------- */
   const esc = (s) =>
@@ -13458,13 +13461,16 @@ try {
     return null;
   };
 
+  /* Einheitlicher HasOS-Verlauf (wie Kalender- und Drucker-Karte): weicher Schein oben rechts */
+  const GLOW = 'radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 12%, transparent), transparent 60%)';
+
   /* Hintergrund aus der Konfiguration: Standard, Farbe oder Bild */
   const bgStyle = (c) => {
     const type = c.bg_type || 'standard';
     if (type === 'color') {
       const col = toCssColor(c.bg_color);
       if (!col) return '';
-      return `linear-gradient(160deg, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.18) 100%), ${col}`;
+      return `${GLOW}, ${col}`;
     }
     if (type === 'image' && c.bg_image) {
       const dim = Math.min(90, Math.max(0, Number(c.bg_dim ?? 40))) / 100;
@@ -13588,7 +13594,7 @@ try {
     ha-card.tile {
       position:relative; height:100%; min-height:165px; box-sizing:border-box;
       padding:14px; border-radius:22px; cursor:pointer; overflow:hidden;
-      background:linear-gradient(160deg,#4a4a4c 0%,#353537 100%);
+      background:${GLOW}, var(--ha-card-background, var(--card-background-color, #1c1c1e));
       border:1px solid rgba(255,255,255,0.06);
       display:flex; flex-direction:column; justify-content:space-between; gap:10px;
       color:#fff; -webkit-tap-highlight-color:transparent;
@@ -14423,12 +14429,12 @@ try {
   console.info(`%c SERVER-KARTE %c v${VERSION} `, 'background:#6dbf94;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("server-karte 1.3.0");
+  __hasosKarten.push("server-karte 1.4.0");
 } catch (e) {
   console.error("HasOS: server-karte konnte nicht geladen werden", e);
 }
 
-/* ===== wetter-popup-karte v1.1.0 ===== */
+/* ===== wetter-popup-karte v1.2.0 ===== */
 try {
 /*
  * Wetter Pop-up Karte – custom:wetter-popup-karte
@@ -14438,7 +14444,7 @@ try {
  *         alles anklickbar: Verlaufsgraphen, Stunden-Details, Tages-Details
  * Alles über den visuellen Editor anpassbar.
  */
-const WPK_VERSION = '1.1.0';
+const WPK_VERSION = '1.2.0';
 const WPK_TAG = 'wetter-popup-karte';
 
 const WPK_DEFAULTS = {
@@ -14579,6 +14585,11 @@ function bgFor(cond, night) {
   }
   const [a, b] = WPK_BG[k];
   return `linear-gradient(160deg, ${a} 0%, ${b} 100%)`;
+}
+// Kachel: einheitlicher HasOS-Verlauf (wie Kalender- und Drucker-Karte), Schein in der Wetterfarbe
+function glowFor(cond, night) {
+  const m = bgFor(cond, night).match(/#[0-9a-f]{6}/gi);
+  return m ? m[1] : '#f1ede4';
 }
 
 function smoothPath(p) {
@@ -14801,9 +14812,9 @@ ha-card.tile{--s:1;position:relative;overflow:hidden;height:100%;min-height:var(
   transition:transform .2s ease,box-shadow .2s ease;-webkit-tap-highlight-color:transparent;user-select:none;outline:none}
 ha-card.tile:active{transform:scale(.985)}
 ha-card.tile:focus-visible{box-shadow:0 0 0 2px var(--primary-color)}
-.bg-dynamisch{background:var(--wbg);color:#fff;border:none}
-.bg-dynamisch::after{content:'';position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.16),transparent 55%),linear-gradient(0deg,rgba(0,0,0,.12),transparent 45%)}
+.bg-dynamisch{background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--wglow,#f1ede4) 30%,transparent),transparent 60%),var(--ha-card-background,var(--card-background-color,#1c1c1e));
+  color:#fff;border:1px solid rgba(255,255,255,.07)}
+.bg-karte{background-image:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,#f1ede4 12%,transparent),transparent 60%)}
 .bg-transparent{background:transparent;box-shadow:none;border:none}
 .clockwrap{grid-area:clock;align-self:center;z-index:1;min-width:0}
 .time{font-size:calc(var(--clock) * var(--s));font-weight:600;line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -16050,7 +16061,7 @@ class WetterPopupKarte extends HTMLElement {
 
     this.shadowRoot.innerHTML = `<style>${WPK_ICON_CSS}${WPK_TILE_CSS}</style>
       <ha-card class="tile bg-${esc(c.hintergrund)} lay-${esc(c.kachel_layout)}" role="button" tabindex="0" aria-label="Wetter-Details öffnen"
-        style="--tile-h:${Number(c.kachel_hoehe) || 180}px;--clock:${Number(c.uhr_groesse) || 64}px;--icon:${Number(c.icon_groesse) || 84}px;${dyn ? `--wbg:${bgFor(cond, night)};` : ''}">
+        style="--tile-h:${Number(c.kachel_hoehe) || 180}px;--clock:${Number(c.uhr_groesse) || 64}px;--icon:${Number(c.icon_groesse) || 84}px;${dyn ? `--wglow:${glowFor(cond, night)};` : ''}">
         ${dyn && c.partikel && c.animationen ? particles(cond, night) : ''}
         <div class="clockwrap">
           <div class="time"><span class="hm">${t.hm}</span><span class="sec">${t.sec}</span><span class="ap">${t.ap}</span></div>
@@ -16346,13 +16357,13 @@ if (!window.customCards.some((c) => c.type === WPK_TAG)) {
 
 console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#5089a6;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 
-  __hasosKarten.push("wetter-popup-karte 1.1.0");
+  __hasosKarten.push("wetter-popup-karte 1.2.0");
 } catch (e) {
   console.error("HasOS: wetter-popup-karte konnte nicht geladen werden", e);
 }
 
 console.info(
-  "%c HasOS %c v2.2.0 ",
+  "%c HasOS %c v2.3.0 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
