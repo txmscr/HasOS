@@ -271,7 +271,7 @@ kalender:
 
 <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/paket-karte/images/kachel.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/paket-karte/images/popup.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/paket-karte/images/paket.png" width="260">
 
-Pakete „Versendet“ und „In Zustellung“, Pop-up mit allen Sendungen. Die Pakete kommen aus dem E-Mail-Import der HasOS-Integration (Einstellungen → Geräte & Dienste → HasOS → Konfigurieren). Entitäten musst du nicht eintragen.
+Pakete „Versendet“ und „In Zustellung“, Pop-up mit allen Sendungen. Die Pakete kommen aus dem E-Mail-Import der HasOS-Integration (Einstellungen → Geräte & Dienste → HasOS → Konfigurieren). Entitäten musst du nicht eintragen. Mit „Mails ungelesen lassen“ bleiben deine Mails im Postfach unverändert ungelesen.
 
 ```yaml
 type: custom:paket-karte

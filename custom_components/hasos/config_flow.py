@@ -75,6 +75,7 @@ from .const import (
     CONF_IMAP_SECURITY,
     CONF_IMAP_USER,
     CONF_KEEP_DELIVERED_DAYS,
+    CONF_KEEP_UNSEEN,
     CONF_MAIL_ENABLED,
     CONF_MAIL_INTERVAL,
     CONF_MAIL_SECTION,
@@ -107,6 +108,7 @@ from .const import (
     DEFAULT_IMAP_PORT,
     DEFAULT_IMAP_SECURITY,
     DEFAULT_KEEP_DELIVERED_DAYS,
+    DEFAULT_KEEP_UNSEEN,
     DEFAULT_MAIL_INTERVAL,
     DEFAULT_MOVE_PROCESSED,
     DEFAULT_NOTIFY_EVENTS,
@@ -501,6 +503,10 @@ def _mail_section(current: Mapping[str, Any]) -> section:
                 vol.Optional(
                     CONF_IMAP_FOLDER, default=_shown_folder(current.get(CONF_IMAP_FOLDER))
                 ): str,
+                vol.Optional(
+                    CONF_KEEP_UNSEEN,
+                    default=current.get(CONF_KEEP_UNSEEN, DEFAULT_KEEP_UNSEEN),
+                ): bool,
                 vol.Optional(
                     CONF_MOVE_PROCESSED,
                     default=current.get(CONF_MOVE_PROCESSED, DEFAULT_MOVE_PROCESSED),
@@ -1402,6 +1408,9 @@ class ParcelTrackerOptionsFlow(OptionsFlow):
                     CONF_NOTIFY_TARGETS: targets,
                     CONF_NOTIFY_EVENTS: events,
                 }
+                # Only stored when on: an entry without it keeps reading as before.
+                if mail.get(CONF_KEEP_UNSEEN, options.get(CONF_KEEP_UNSEEN, DEFAULT_KEEP_UNSEEN)):
+                    new_options[CONF_KEEP_UNSEEN] = True
                 # Set up under "Personen"; this form leaves them as they are.
                 for key in (CONF_PERSONS, CONF_DEFAULT_OWNER, CONF_SHARED_ADDRESSES):
                     if key in options:

@@ -35,6 +35,8 @@ CONF_IMAP_FOLDER = "imap_folder"
 CONF_IMAP_PORT = "imap_port"
 CONF_IMAP_SECURITY = "imap_security"
 CONF_MOVE_PROCESSED = "move_processed"
+# Mails ungelesen lassen: nichts markieren/verschieben, neue Mails über die UID merken.
+CONF_KEEP_UNSEEN = "keep_unseen"
 CONF_DELETE_PROCESSED_DAYS = "delete_processed_days"
 CONF_READ_OTP = "read_otp"
 CONF_PLAIN_NAMES = "plain_names"
@@ -102,6 +104,9 @@ IMAP_SECURITY_PLAIN = "plain"
 IMAP_SECURITIES = (IMAP_SECURITY_SSL, IMAP_SECURITY_NOVERIFY, IMAP_SECURITY_PLAIN)
 DEFAULT_IMAP_SECURITY = IMAP_SECURITY_SSL
 DEFAULT_MOVE_PROCESSED = True
+DEFAULT_KEEP_UNSEEN = False
+# Beim ersten Lesen mit „ungelesen lassen“: Mails der letzten so vielen Tage.
+KEEP_UNSEEN_FIRST_DAYS = 7
 # Recognised mails in Paket-Tracker-Verarbeitet are deleted after this many days; 0: never.
 DEFAULT_DELETE_PROCESSED_DAYS = 0
 MIN_DELETE_PROCESSED_DAYS = 1

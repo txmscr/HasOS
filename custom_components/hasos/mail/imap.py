@@ -34,6 +34,7 @@ from ..const import (
     IMAP_SECURITIES,
     IMAP_SECURITY_NOVERIFY,
     IMAP_SECURITY_PLAIN,
+    KEEP_UNSEEN_FIRST_DAYS,
     MAX_DELETE_PROCESSED_DAYS,
     MAX_IMAP_PORT,
     MIN_DELETE_PROCESSED_DAYS,
@@ -430,6 +431,27 @@ class _Filing:
         return None, "missing", None
 
 
+def _uids(data: Any) -> list[int]:
+    """UIDs of a SEARCH answer as numbers."""
+    out: list[int] = []
+    first = data[0] if data else None
+    for part in (first or b"").split():
+        try:
+            out.append(int(part))
+        except ValueError:
+            continue
+    return out
+
+
+def _uidvalidity(conn: Any) -> int | None:
+    """UIDVALIDITY of the selected folder (from the SELECT answer), None if unknown."""
+    try:
+        _, data = conn.response("UIDVALIDITY")
+        return int(data[0]) if data and data[0] is not None else None
+    except (AttributeError, TypeError, ValueError, IndexError):
+        return None
+
+
 def imap_date(day: date) -> str:
     """A day as IMAP SEARCH takes it (RFC 3501 date): 01-Oct-2026."""
     return f"{day.day:02d}-{_MONTHS[day.month - 1]}-{day.year}"
@@ -649,6 +671,50 @@ class MailboxClient:
                 if status == "OK" and raw:
                     mails.append((uid, raw))
             return mails
+        except (OSError, imaplib.IMAP4.error) as err:
+            raise ImapUnavailable(type(err).__name__) from err
+        finally:
+            self._logout(conn)
+
+    def fetch_new(
+        self, cursor: tuple[int, int] | None, today: date
+    ) -> tuple[list[tuple[str, bytes]], tuple[int, int] | None]:
+        """New mails since ``cursor`` (UIDVALIDITY, last UID), read or not; nothing is marked.
+
+        For the option "Mails ungelesen lassen": the read state stays as it is, so the
+        mails are found by their UID instead of UNSEEN. Without a cursor (first run, or the
+        folder was rebuilt: other UIDVALIDITY) the mails of the last KEEP_UNSEEN_FIRST_DAYS
+        days are read and the highest UID of the folder becomes the cursor. Returns the
+        mails (oldest first, at most FETCH_LIMIT) and the new cursor (None: no UIDVALIDITY).
+        """
+        conn = self._connect()
+        try:
+            validity = _uidvalidity(conn)
+            if validity is not None and cursor is not None and cursor[0] == validity:
+                last = cursor[1]
+                status, data = conn.uid("SEARCH", None, f"UID {last + 1}:*")
+                if status != "OK":
+                    raise ImapUnavailable("search failed")
+                # "n:*" also answers the highest UID when it is below n: filter.
+                uids = sorted(u for u in _uids(data) if u > last)[:FETCH_LIMIT]
+                top = max(uids, default=last)
+            else:
+                status, data = conn.uid("SEARCH", None, "ALL")
+                if status != "OK":
+                    raise ImapUnavailable("search failed")
+                top = max(_uids(data), default=0)
+                since = imap_date(today - timedelta(days=KEEP_UNSEEN_FIRST_DAYS))
+                status, data = conn.uid("SEARCH", None, "SINCE", since)
+                if status != "OK":
+                    raise ImapUnavailable("search failed")
+                uids = sorted(_uids(data))[-FETCH_LIMIT:]
+            mails: list[tuple[str, bytes]] = []
+            for uid in uids:
+                status, parts = conn.uid("FETCH", str(uid), "(BODY.PEEK[])")
+                raw = next((p[1] for p in parts or [] if isinstance(p, tuple)), None)
+                if status == "OK" and raw:
+                    mails.append((str(uid), raw))
+            return mails, (validity, top) if validity is not None else None
         except (OSError, imaplib.IMAP4.error) as err:
             raise ImapUnavailable(type(err).__name__) from err
         finally:

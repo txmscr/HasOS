@@ -77,6 +77,8 @@ class ParcelStore:
         self._store: Store[dict] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
         self.parcels: dict[str, Parcel] = {}
         self.message_ids: list[str] = []
+        # „Mails ungelesen lassen“: (UIDVALIDITY, höchste gelesene UID) des Ordners.
+        self.mail_cursor: tuple[int, int] | None = None
         # Numbers (and their carrier numbers) the cleanup removed lately, with the time:
         # a mail read after that must not bring the parcel back (``was_removed``).
         self.removed: dict[str, datetime] = {}
@@ -112,6 +114,12 @@ class ParcelStore:
         ids = data.get("message_ids", [])
         self.message_ids = [i for i in ids if isinstance(i, str)] if isinstance(ids, list) else []
         self.gift_mode = data.get("gift_mode") is True
+        cur = data.get("mail_cursor")
+        self.mail_cursor = (
+            (int(cur[0]), int(cur[1]))
+            if isinstance(cur, list) and len(cur) == 2 and all(isinstance(x, int) for x in cur)
+            else None
+        )
         self.removed = {}
         stored = data.get("removed")
         for number, when in (stored.items() if isinstance(stored, dict) else ()):
@@ -136,6 +144,7 @@ class ParcelStore:
                 "message_ids": self.message_ids[-MAIL_DEDUP_KEEP:],
                 "ups_budget": self.ups_budget.to_dict(),
                 "gift_mode": self.gift_mode,
+                "mail_cursor": list(self.mail_cursor) if self.mail_cursor else None,
                 "removed": {n: at.isoformat() for n, at in self.removed.items()},
             }
         )
