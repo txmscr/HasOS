@@ -34,14 +34,14 @@ Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [p
 
 | Name | Kurzbeschreibung | Version | Link |
 |---|---|---|---|
-| drucker-karte | 3D-Drucker-Kachel (Bambu H2D) mit Titelbild, Fortschritt und Restzeit; Pop-up mit Kamera, AMS, Temperaturen, Lüftern und Detail-Pop-ups mit Verlauf | 1.6.0 | [drucker-karte/](https://github.com/txmscr/HasOS/tree/main/drucker-karte) |
-| server-karte | Serverraum-Kachel mit Verbrauch je Server, schaltbarem Licht, Pop-up mit Ausschalt-Bestätigung und Verlaufsgraphen | 1.3.0 | [server-karte/](https://github.com/txmscr/HasOS/tree/main/server-karte) |
-| claude-nutzung-karte | Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown, Farbverlauf und Verlaufs-Pop-ups | 1.3.0 | [claude-nutzung-karte/](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-karte) |
 | frei-raster-ansicht | Ansichtstyp mit freiem Raster: Karten frei verschieben und skalieren, feste Größen, mittig ausgerichtet, Handy-Layout | 3.5.0 | [frei-raster-ansicht/](https://github.com/txmscr/HasOS/tree/main/frei-raster-ansicht) |
-| wetter-popup-karte | Große Uhr mit aktuellem Wetter, Pop-up mit Stundenverlauf, Regen, nächsten Tagen, Details und Verlaufsgraphen | 1.1.0 | [wetter-popup-karte/](https://github.com/txmscr/HasOS/tree/main/wetter-popup-karte) |
 | raum-karte | Raum-Kachel mit Status und Alle-Lichter-Knopf, Pop-up mit Heizung (Thermostat + Verlauf), Rollos, Licht (inkl. Lampen-Pop-up) und Schaltern | 1.9.1 | [raum-karte/](https://github.com/txmscr/HasOS/tree/main/raum-karte) |
+| server-karte | Serverraum-Kachel mit Verbrauch je Server, schaltbarem Licht, Pop-up mit Ausschalt-Bestätigung und Verlaufsgraphen | 1.3.0 | [server-karte/](https://github.com/txmscr/HasOS/tree/main/server-karte) |
 | energie-fluss-karte | Energie-Kachel (Netz, PV, Stockwerke) mit Pop-up-Übersicht aller Stockwerke, Räume und Geräte, Fluss-Diagramm und Verlaufs-Pop-ups für jeden Wert | 2.7.0 | [energie-fluss-karte/](https://github.com/txmscr/HasOS/tree/main/energie-fluss-karte) |
+| wetter-popup-karte | Große Uhr mit aktuellem Wetter, Pop-up mit Stundenverlauf, Regen, nächsten Tagen, Details und Verlaufsgraphen | 1.1.0 | [wetter-popup-karte/](https://github.com/txmscr/HasOS/tree/main/wetter-popup-karte) |
 | kamera-karte | Kamera-Kachel mit Live-Hintergrund und Pop-up aller Kameras (frei anpassbare Anordnung), dazu ein unsichtbares Bewegungs-Pop-up | 1.3.0 | [kamera-karte/](https://github.com/txmscr/HasOS/tree/main/kamera-karte) |
+| drucker-karte | 3D-Drucker-Kachel (Bambu H2D) mit Titelbild, Fortschritt und Restzeit; Pop-up mit Kamera, AMS, Temperaturen, Lüftern und Detail-Pop-ups mit Verlauf | 1.6.0 | [drucker-karte/](https://github.com/txmscr/HasOS/tree/main/drucker-karte) |
+| claude-nutzung-karte | Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown, Farbverlauf und Verlaufs-Pop-ups | 1.3.0 | [claude-nutzung-karte/](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-karte) |
 | kalender-karte | Kalender-Kachel mit anstehenden Terminen (z. B. Google Kalender), Pop-up mit Monatsansicht, Tagesliste, Termin-Details und neuem Termin | 1.0.0 | [kalender-karte/](https://github.com/txmscr/HasOS/tree/main/kalender-karte) |
 | paket-karte | Paket-Kachel mit „Versendet“ und „In Zustellung“, Pop-up mit allen Sendungen, Liefertag, Fortschritt und Verlauf; Pakete kommen per E-Mail-Import der HasOS-Integration | 1.3.0 | [paket-karte/](https://github.com/txmscr/HasOS/tree/main/paket-karte) |
 
@@ -259,16 +259,15 @@ name: Pakete
 
 ## Vorschau
 
-| Raum-Karte | Energie-Fluss-Karte | Server-Karte |
-|---|---|---|
-| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/raum-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/energie-fluss-karte/images/popup-uebersicht.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/server-karte/images/popup.png" width="260"> |
-| **Wetter-Pop-up-Karte** | **Drucker-Karte** | **Claude-Nutzung-Karte** |
-| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/wetter-popup-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/drucker-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/claude-nutzung-karte/images/kachel.png" width="260"> |
+In derselben Reihenfolge wie oben. Mehr Bilder, alle Optionen und den Changelog findest du in der Anleitung der jeweiligen Karte.
 
-| **Kalender-Karte** | **Paket-Karte** | **Frei-Raster-Ansicht** |
-| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/kalender-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/paket-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/frei-raster-ansicht/images/vorschau-ansicht.png" width="260"> |
-
-Weitere Bilder in den Projektordnern.
+| Frei-Raster-Ansicht | Raum-Karte | Server-Karte |
+|:---:|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/frei-raster-ansicht/images/vorschau-ansicht.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/raum-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/server-karte/images/popup.png" width="260"> |
+| **Energie-Fluss-Karte** | **Wetter-Pop-up-Karte** | **Drucker-Karte** |
+| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/energie-fluss-karte/images/popup-uebersicht.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/wetter-popup-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/drucker-karte/images/popup.png" width="260"> |
+| **Claude-Nutzung-Karte** | **Kalender-Karte** | **Paket-Karte** |
+| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/claude-nutzung-karte/images/kachel.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/kalender-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/paket-karte/images/popup.png" width="260"> |
 
 ## Manuelle Installation (ohne HACS)
 
