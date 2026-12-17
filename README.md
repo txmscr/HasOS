@@ -46,6 +46,7 @@ Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [p
 | paket-karte | Paket-Kachel mit frei wählbaren Zählern (Versendet, In Zustellung, Zugestellt …), Pop-up mit allen Sendungen, Liefertag, Fortschritt und Verlauf; Pakete kommen per E-Mail-Import der HasOS-Integration | 1.6.0 | [paket-karte/](https://github.com/txmscr/HasOS/tree/main/paket-karte) |
 | auto-karte | Auto-Kachel (E-Auto, z. B. Tesla) mit Bild des Autos, Akku, Reichweite und frei wählbaren Infos; Pop-up wie bei der Drucker-Karte mit verschiebbaren Blöcken (Akku, Reichweite, Laden, Schlösser/Klappen, Klima, Standort …), alles antippbar mit Steuerung und Verlauf | 1.0.0 | [auto-karte/](https://github.com/txmscr/HasOS/tree/main/auto-karte) |
 | saugroboter-karte | Saugroboter- und Saug-Wisch-Roboter-Kachel mit Bild, Status, Akku, Start/Pause und frei wählbaren Infos; Pop-up mit verschiebbaren Blöcken (Steuerung, Karte, Saugstufe, Wischen, Räume reinigen, Station, Wartung, Statistik), alles antippbar | 1.0.0 | [saugroboter-karte/](https://github.com/txmscr/HasOS/tree/main/saugroboter-karte) |
+| anwesenheit-karte | Präsenzmelder-Kachel (z. B. Aqara FP400): wo gerade jemand ist, Raumleiste und kleiner Raumplan; Pop-up mit Raumplänen, deren Zonen live leuchten (Möbel, Sensor-Sichtfeld), Räumen, Aktivität und Belegung 24 h, alles antippbar; Zonen im Editor anmalen | 1.0.0 | [anwesenheit-karte/](https://github.com/txmscr/HasOS/tree/main/anwesenheit-karte) |
 | abfallkalender | Abfuhrtermine als Kalender `calendar.abfall` und Sensoren (nächste Abholung, je Tonne), eingerichtet in der HasOS-Integration: 22 Entsorger direkt (z. B. ZAW Darmstadt-Dieburg, MyMüll.de), alle anderen per iCal-Adresse; Anzeige mit der Kalender-Karte | 1.1.0 | [abfallkalender/](https://github.com/txmscr/HasOS/tree/main/abfallkalender) |
 
 ## Farben – bei allen Karten gleich
@@ -365,6 +366,51 @@ bloecke:
         max: 300
 ```
 
+### Anwesenheits-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/anwesenheit-karte)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/anwesenheit-karte/images/kachel-kombi.png" width="420"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/anwesenheit-karte/images/popup.png" width="420">
+
+Für Präsenzmelder mit Zonen (Aqara FP400, FP300, FP2 oder jeder Belegungs-Sensor). Am einfachsten über **+ Karte hinzufügen → „Anwesenheit Karte“**: Die Karte findet deine Präsenzmelder und ordnet Geräte wie „Presence Schlafzimmer Bett“ als Zone „Bett“ dem Schlafzimmer zu. Die Lage der Zonen und die Möbel malst du im Editor ins Raster.
+
+```yaml
+type: custom:anwesenheit-karte
+name: Anwesenheit
+kachel_plan: alle            # alle Raumpläne nebeneinander auf der Kachel
+kachel_infos: [zone, personen]
+raeume:
+  - name: Schlafzimmer
+    belegung: binary_sensor.praesenz_schlafzimmer_belegung
+    lux: sensor.praesenz_schlafzimmer_helligkeit
+    spalten: 10
+    reihen: 16
+    sensor: "6,0"
+    zonen:
+      - name: Schreibtisch
+        entity: binary_sensor.praesenz_schlafzimmer_schreibtisch_belegung
+        bereich: "1,0,4,5"
+      - name: Bett
+        entity: binary_sensor.praesenz_schlafzimmer_bett_belegung
+        bereich: "4,12,4,3"
+    moebel:
+      - typ: schreibtisch
+        bereich: "1,0,1.7,4.7"
+        drehung: 270
+      - typ: bett
+        bereich: "4.3,12.1,3.7,3"
+        drehung: 90
+bloecke:
+  - typ: plan
+    raum: Schlafzimmer
+    breite: 2
+    hoehe: 2
+  - typ: aktivitaet
+    titel: Aktivität
+    hoehe: 2
+  - typ: statistik
+    titel: Belegung 24 h
+    hoehe: 2
+```
+
 ## Vorschau
 
 In derselben Reihenfolge wie oben. Mehr Bilder, alle Optionen und den Changelog findest du in der Anleitung der jeweiligen Karte.
@@ -378,6 +424,8 @@ In derselben Reihenfolge wie oben. Mehr Bilder, alle Optionen und den Changelog 
 | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/claude-nutzung-karte/images/kachel.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/kalender-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/paket-karte/images/popup.png" width="260"> |
 | **Abfallkalender** | **Auto-Karte** | **Saugroboter-Karte** |
 | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/abfallkalender/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/auto-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/saugroboter-karte/images/popup.png" width="260"> |
+| **Anwesenheits-Karte** | | |
+| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/anwesenheit-karte/images/popup.png" width="260"> | | |
 
 ## Manuelle Installation (ohne HACS)
 
