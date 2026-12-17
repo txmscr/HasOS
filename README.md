@@ -44,6 +44,7 @@ Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [p
 | claude-nutzung-karte | Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown, Farbverlauf und Verlaufs-Pop-ups | 1.5.0 | [claude-nutzung-karte/](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-karte) |
 | kalender-karte | Kalender-Kachel mit anstehenden Terminen (z. B. Google Kalender), Pop-up mit Monatsansicht, Tagesliste, Termin-Details und neuem Termin | 1.1.0 | [kalender-karte/](https://github.com/txmscr/HasOS/tree/main/kalender-karte) |
 | paket-karte | Paket-Kachel mit frei wählbaren Zählern (Versendet, In Zustellung, Zugestellt …), Pop-up mit allen Sendungen, Liefertag, Fortschritt und Verlauf; Pakete kommen per E-Mail-Import der HasOS-Integration | 1.6.0 | [paket-karte/](https://github.com/txmscr/HasOS/tree/main/paket-karte) |
+| auto-karte | Auto-Kachel (E-Auto, z. B. Tesla) mit Bild des Autos, Akku, Reichweite und frei wählbaren Infos; Pop-up wie bei der Drucker-Karte mit verschiebbaren Blöcken (Akku, Reichweite, Laden, Schlösser/Klappen, Klima, Standort …), alles antippbar mit Steuerung und Verlauf | 1.0.0 | [auto-karte/](https://github.com/txmscr/HasOS/tree/main/auto-karte) |
 | abfallkalender | Abfuhrtermine als Kalender `calendar.abfall` und Sensoren (nächste Abholung, je Tonne), eingerichtet in der HasOS-Integration: 22 Entsorger direkt (z. B. ZAW Darmstadt-Dieburg, MyMüll.de), alle anderen per iCal-Adresse; Anzeige mit der Kalender-Karte | 1.1.0 | [abfallkalender/](https://github.com/txmscr/HasOS/tree/main/abfallkalender) |
 
 ## Farben – bei allen Karten gleich
@@ -294,6 +295,37 @@ kalender:
     farbe: "#7bc67e"
 ```
 
+### Auto-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/auto-karte)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/auto-karte/images/kachel.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/auto-karte/images/popup.png" width="420">
+
+Auto-Kachel mit Bild, Akku und Reichweite; die Infos auf der Kachel wählst du im Editor per Haken. Am einfachsten über **+ Karte hinzufügen → „Auto Karte“**: Die Karte sucht die Entitäten deines Autos selbst und legt das Pop-up fertig an. Eigenes Bild als PNG nach `/config/www/auto.png` legen.
+
+```yaml
+type: custom:auto-karte
+name: Mein Auto
+bild: /local/auto.png
+akku: sensor.mein_auto_akkustand
+reichweite: sensor.mein_auto_reichweite
+laden: sensor.mein_auto_ladestatus
+standort: device_tracker.mein_auto_standort
+schloss: lock.mein_auto_tueren
+klima: climate.mein_auto_klima
+kachel_infos: [schloss, klima, aussen_temp]
+bloecke:
+  - typ: akku
+  - typ: reichweite
+  - typ: klima
+    hoehe: 2
+  - typ: schloesser
+    breite: 2
+    eintraege:
+      - entity: lock.mein_auto_tueren
+        name: Türen
+      - entity: cover.mein_auto_heckklappe
+        name: Heckklappe
+```
+
 ## Vorschau
 
 In derselben Reihenfolge wie oben. Mehr Bilder, alle Optionen und den Changelog findest du in der Anleitung der jeweiligen Karte.
@@ -305,8 +337,8 @@ In derselben Reihenfolge wie oben. Mehr Bilder, alle Optionen und den Changelog 
 | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/energie-fluss-karte/images/popup-uebersicht.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/wetter-popup-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/drucker-karte/images/popup.png" width="260"> |
 | **Claude-Nutzung-Karte** | **Kalender-Karte** | **Paket-Karte** |
 | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/claude-nutzung-karte/images/kachel.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/kalender-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/paket-karte/images/popup.png" width="260"> |
-| **Abfallkalender** | | |
-| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/abfallkalender/images/popup.png" width="260"> | | |
+| **Abfallkalender** | **Auto-Karte** | |
+| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/abfallkalender/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/auto-karte/images/popup.png" width="260"> | |
 
 ## Manuelle Installation (ohne HACS)
 
