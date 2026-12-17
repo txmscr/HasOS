@@ -45,6 +45,7 @@ Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [p
 | kalender-karte | Kalender-Kachel mit anstehenden Terminen (z. B. Google Kalender), Pop-up mit Monatsansicht, Tagesliste, Termin-Details und neuem Termin | 1.1.0 | [kalender-karte/](https://github.com/txmscr/HasOS/tree/main/kalender-karte) |
 | paket-karte | Paket-Kachel mit frei wählbaren Zählern (Versendet, In Zustellung, Zugestellt …), Pop-up mit allen Sendungen, Liefertag, Fortschritt und Verlauf; Pakete kommen per E-Mail-Import der HasOS-Integration | 1.6.0 | [paket-karte/](https://github.com/txmscr/HasOS/tree/main/paket-karte) |
 | auto-karte | Auto-Kachel (E-Auto, z. B. Tesla) mit Bild des Autos, Akku, Reichweite und frei wählbaren Infos; Pop-up wie bei der Drucker-Karte mit verschiebbaren Blöcken (Akku, Reichweite, Laden, Schlösser/Klappen, Klima, Standort …), alles antippbar mit Steuerung und Verlauf | 1.0.0 | [auto-karte/](https://github.com/txmscr/HasOS/tree/main/auto-karte) |
+| saugroboter-karte | Saugroboter- und Saug-Wisch-Roboter-Kachel mit Bild, Status, Akku, Start/Pause und frei wählbaren Infos; Pop-up mit verschiebbaren Blöcken (Steuerung, Karte, Saugstufe, Wischen, Räume reinigen, Station, Wartung, Statistik), alles antippbar | 1.0.0 | [saugroboter-karte/](https://github.com/txmscr/HasOS/tree/main/saugroboter-karte) |
 | abfallkalender | Abfuhrtermine als Kalender `calendar.abfall` und Sensoren (nächste Abholung, je Tonne), eingerichtet in der HasOS-Integration: 22 Entsorger direkt (z. B. ZAW Darmstadt-Dieburg, MyMüll.de), alle anderen per iCal-Adresse; Anzeige mit der Kalender-Karte | 1.1.0 | [abfallkalender/](https://github.com/txmscr/HasOS/tree/main/abfallkalender) |
 
 ## Farben – bei allen Karten gleich
@@ -326,6 +327,44 @@ bloecke:
         name: Heckklappe
 ```
 
+### Saugroboter-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/saugroboter-karte)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/saugroboter-karte/images/kachel.png" width="420"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/saugroboter-karte/images/popup.png" width="420">
+
+Für Saugroboter und Saug-Wisch-Roboter (Roborock, Dreame, Ecovacs, Xiaomi …). Am einfachsten über **+ Karte hinzufügen → „Saugroboter Karte“**: Die Karte sucht die Entitäten deines Roboters selbst (Akku, Karte, Wischmodus, Verbrauchsteile, Station …) und legt das Pop-up fertig an.
+
+```yaml
+type: custom:saugroboter-karte
+name: Saugroboter
+entity: vacuum.saugroboter
+roboter_art: saug_wisch
+karte: image.saugroboter_karte
+kachel_infos: [saugstufe, wasserstufe, raum, flaeche]
+bloecke:
+  - typ: roboter
+    breite: 2
+    hoehe: 2
+  - typ: karte
+    hoehe: 2
+  - typ: saugstufe
+  - typ: raeume
+    breite: 2
+    eintraege:
+      - name: Wohnzimmer
+        icon: mdi:sofa-outline
+        bereich: wohnzimmer
+      - name: Küche
+        icon: mdi:countertop-outline
+        bereich: kueche
+  - typ: wartung
+    breite: 2
+    hoehe: 2
+    eintraege:
+      - entity: sensor.saugroboter_hauptbuerste
+        name: Hauptbürste
+        max: 300
+```
+
 ## Vorschau
 
 In derselben Reihenfolge wie oben. Mehr Bilder, alle Optionen und den Changelog findest du in der Anleitung der jeweiligen Karte.
@@ -337,8 +376,8 @@ In derselben Reihenfolge wie oben. Mehr Bilder, alle Optionen und den Changelog 
 | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/energie-fluss-karte/images/popup-uebersicht.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/wetter-popup-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/drucker-karte/images/popup.png" width="260"> |
 | **Claude-Nutzung-Karte** | **Kalender-Karte** | **Paket-Karte** |
 | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/claude-nutzung-karte/images/kachel.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/kalender-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/paket-karte/images/popup.png" width="260"> |
-| **Abfallkalender** | **Auto-Karte** | |
-| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/abfallkalender/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/auto-karte/images/popup.png" width="260"> | |
+| **Abfallkalender** | **Auto-Karte** | **Saugroboter-Karte** |
+| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/abfallkalender/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/auto-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/saugroboter-karte/images/popup.png" width="260"> |
 
 ## Manuelle Installation (ohne HACS)
 
