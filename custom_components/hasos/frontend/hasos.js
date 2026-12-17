@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.0.1)
+/*! HasOS – Home Assistant Karten (Paket v2.0.2)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: claude-nutzung-karte, drucker-karte, energie-fluss-karte, frei-raster-ansicht, kalender-karte, kamera-karte, paket-karte, raum-karte, server-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -16309,7 +16309,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.0.1 ",
+  "%c HasOS %c v2.0.2 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
