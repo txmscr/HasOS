@@ -103,7 +103,7 @@ async def test_user_flow_postcode_is_optional(hass):
     assert result["data"][CONF_POSTCODE] == ""
 
 
-ORTE = "custom_components.hasos.config_flow.ZawClient.orte"
+ORTE = "custom_components.hasos.config_flow.JumomindClient.orte"
 
 
 async def test_single_instance(hass):

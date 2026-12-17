@@ -6,7 +6,7 @@
         "description": "Was möchtest du einrichten?",
         "menu_options": {
           "pakete": "Paketverfolgung",
-          "abfall": "Abfallkalender (ZAW Darmstadt-Dieburg)"
+          "abfall": "Abfallkalender (Abfuhrtermine)"
         }
       },
       "pakete": {
@@ -25,8 +25,15 @@
         }
       },
       "abfall": {
+        "title": "Abfallkalender: Entsorger",
+        "description": "Wähle deinen Entsorger. Nicht in der Liste? Dann „Anderer Entsorger: eigene iCal-Adresse“ wählen und den Kalender-Link (.ics) von der Webseite deines Entsorgers einfügen.",
+        "data": {
+          "anbieter": "Entsorger"
+        }
+      },
+      "abfall_ort": {
         "title": "Abfallkalender: Ort",
-        "description": "Abfuhrtermine des ZAW Darmstadt-Dieburg. Wähle deinen Ort, danach die Straße. Die Adresse bleibt in Home Assistant.",
+        "description": "Ort bei {anbieter}. Danach kommt die Straße. Die Adresse bleibt in Home Assistant.",
         "data": {
           "ort": "Ort"
         }
@@ -36,6 +43,21 @@
         "description": "Straße in {ort}.",
         "data": {
           "strasse": "Straße"
+        }
+      },
+      "abfall_hausnummer": {
+        "title": "Abfallkalender: Hausnummer",
+        "description": "{strasse} liegt in mehreren Abfuhrbezirken.",
+        "data": {
+          "hausnummer": "Hausnummer"
+        }
+      },
+      "abfall_ical": {
+        "title": "Abfallkalender: iCal-Adresse",
+        "description": "Fast jeder Entsorger bietet seinen Abfuhrkalender auf der Webseite als iCal- oder „Kalender abonnieren“-Link an (endet auf .ics oder beginnt mit webcal://). Füg ihn hier ein; er wird gleich geprüft und bleibt in Home Assistant.",
+        "data": {
+          "url": "iCal-Adresse",
+          "ort": "Name (optional, z. B. der Ort)"
         }
       },
       "reauth_confirm": {
@@ -51,13 +73,16 @@
       "cannot_connect": "DHL ist gerade nicht erreichbar. Versuch es später noch einmal.",
       "invalid_postcode": "Gib eine 5-stellige PLZ ein.",
       "invalid_postcode_4": "Gib eine 4-stellige PLZ ein.",
-      "abfall_cannot_connect": "Der ZAW ist gerade nicht erreichbar. Versuch es später noch einmal.",
-      "abfall_unknown": "Beim ZAW nicht gefunden. Wähle einen Eintrag aus der Liste."
+      "abfall_cannot_connect": "Der Entsorger ist gerade nicht erreichbar. Versuch es später noch einmal.",
+      "abfall_unknown": "Beim Entsorger nicht gefunden. Wähle einen Eintrag aus der Liste.",
+      "abfall_ical_url": "Gib eine Adresse ein, die mit https://, http:// oder webcal:// beginnt.",
+      "abfall_ical_invalid": "Unter dieser Adresse ließ sich kein Kalender laden.",
+      "abfall_ical_empty": "Der Kalender hat keine anstehenden Termine."
     },
     "abort": {
       "single_instance_allowed": "HasOS ist bereits eingerichtet.",
       "reauth_successful": "API-Key aktualisiert.",
-      "abfall_cannot_connect": "Der ZAW ist gerade nicht erreichbar. Versuch es später noch einmal.",
+      "abfall_cannot_connect": "Der Entsorger ist gerade nicht erreichbar. Versuch es später noch einmal.",
       "already_configured": "Diese Adresse ist schon eingerichtet."
     },
     "create_entry": {
@@ -238,7 +263,7 @@
       "address_invalid": "Ein Eintrag ist keine Mailadresse."
     },
     "abort": {
-      "abfall_not_loaded": "Der Abfallkalender ist noch nicht geladen (ZAW nicht erreichbar). Versuch es später noch einmal."
+      "abfall_not_loaded": "Der Abfallkalender ist noch nicht geladen (Entsorger nicht erreichbar). Versuch es später noch einmal."
     }
   },
   "issues": {

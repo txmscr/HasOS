@@ -5,7 +5,7 @@ from datetime import timedelta
 from typing import Any, Protocol
 
 DOMAIN = "hasos"
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 
 # Art eines Eintrags: ohne Angabe die Paketverfolgung (wie vor v2.1.0), sonst "abfall".
 CONF_TYP = "typ"
@@ -15,6 +15,9 @@ CONF_ABFALL_STRASSE = "strasse"
 CONF_ABFALL_CITY_ID = "city_id"
 CONF_ABFALL_AREA_ID = "area_id"
 CONF_ABFALL_ARTEN = "arten"
+CONF_ABFALL_ANBIETER = "anbieter"
+CONF_ABFALL_URL = "url"
+CONF_ABFALL_HAUSNR = "hausnummer"
 
 CONF_DHL_API_KEY = "dhl_api_key"
 CONF_COUNTRY = "country"

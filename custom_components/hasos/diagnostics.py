@@ -232,6 +232,7 @@ async def async_get_config_entry_diagnostics(
             "integration_version": VERSION,
             "home_assistant_version": HA_VERSION,
             "typ": "abfall",
+            "anbieter": abfall.anbieter,
             "last_update_success": abfall.last_update_success,
             "arten": sorted(daten.arten) if daten else [],
             "termine": len(daten.termine) if daten else 0,
