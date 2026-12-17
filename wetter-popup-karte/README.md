@@ -77,16 +77,6 @@ sekunden: false
 datum_anzeigen: true
 kachel_layout: standard
 kachel_infos: true
-hintergrund: dynamisch        # dynamisch | karte | farbe | transparent
-kachel_farbe: [30, 50, 80]    # nur bei hintergrund: farbe
-gradient: true
-gradient_color: [241, 237, 228]   # leer = Creme wie die anderen Karten
-gradient_strength: 30
-block_hintergrund: farbe      # standard | farbe
-block_farbe: [40, 40, 44]
-block_deckkraft: 80
-akzent: farbe                 # standard | farbe
-akzent_farbe: [241, 237, 228]
 partikel: true
 animationen: true
 auto_anpassen: true
@@ -103,7 +93,6 @@ popup_bereiche:
 stunden: 24
 stunden_regen: auto
 tage: 7
-verlauf_zeitraum: "24"
 details:
   - gefuehlt
   - luftfeuchte
@@ -138,16 +127,7 @@ entity: weather.forecast_home
 | `datum_anzeigen` | boolean | `true` | Datum unter der Uhr anzeigen |
 | `kachel_layout` | `standard` / `zentriert` | `standard` | Uhr links und Wetter rechts, oder alles zentriert untereinander |
 | `kachel_infos` | boolean | `true` | Infozeile mit Höchst/Tiefst, Regen und Wind |
-| `hintergrund` | `dynamisch` / `karte` / `farbe` / `transparent` | `dynamisch` | Dunkel mit Wettereffekten (Pop-up in Wetterfarbe), Theme-Hintergrund, eigene Farbe oder transparent |
-| `kachel_farbe` | `[r, g, b]` | – | Kachel- und Pop-up-Farbe bei `hintergrund: farbe`, bei hellen Farben wird die Schrift dunkel |
-| `gradient` | boolean | `true` | Schein oben rechts anzeigen |
-| `gradient_color` | `[r, g, b]` | Creme `#f1ede4` | Farbe des Scheins |
-| `gradient_strength` | number (0–100) | `30` | Stärke des Scheins, 30 = wie die anderen HasOS-Karten |
-| `block_hintergrund` | `standard` / `farbe` | `standard` | Hintergrund der Blöcke im Pop-up |
-| `block_farbe` | `[r, g, b]` | – | Block-Farbe bei `block_hintergrund: farbe` |
-| `block_deckkraft` | number (0–100) | `100` | Deckkraft der Block-Farbe |
-| `akzent` | `standard` / `farbe` | `standard` | Farbe der aktiven Zeitraum-Knöpfe im Verlauf |
-| `akzent_farbe` | `[r, g, b]` | – | Akzent-Farbe bei `akzent: farbe`, die Schrift darauf passt sich an |
+| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
 | `partikel` | boolean | `true` | Wettereffekte im Hintergrund (nur bei `dynamisch`) |
 | `animationen` | boolean | `true` | Animierte Wettersymbole |
 | `auto_anpassen` | boolean | `true` | Inhalte automatisch an die Kartengröße anpassen |
@@ -160,10 +140,49 @@ entity: weather.forecast_home
 | `stunden` | number | `24` | Anzahl Stunden im Stundenverlauf |
 | `stunden_regen` | `auto` / `wahrscheinlichkeit` / `menge` | `auto` | Regenanzeige pro Stunde (auto: Wahrscheinlichkeit, wenn vorhanden, sonst Menge) |
 | `tage` | number | `7` | Anzahl Tage in „Nächste Tage“ |
-| `verlauf_zeitraum` | `"24"` / `"48"` / `"168"` | `"24"` | Standard-Zeitraum der Verlaufsgraphen in Stunden |
 | `details` | Liste | `[gefuehlt, luftfeuchte, wind, luftdruck, uv, sichtweite, taupunkt, sonne]` | Detail-Kacheln und Reihenfolge. Möglich: `gefuehlt`, `luftfeuchte`, `wind`, `boeen`, `luftdruck`, `uv`, `sichtweite`, `taupunkt`, `bewoelkung`, `niederschlag`, `sonne` |
 
 **Hinweis zum Regen:** Die Regenwahrscheinlichkeit pro Stunde liefern nur manche Integrationen (z. B. DWD, OpenWeatherMap). Met.no (Standard in Home Assistant) liefert nur die Regenmenge. Dann zeigt die Karte automatisch Millimeter an.
+
+## Farben
+
+Im Editor unter **Farben**, bei allen HasOS-Karten gleich aufgebaut: Kachel, Farbverlauf, Pop-up, Blöcke im Pop-up, Akzentfarbe. Farben gehen als `#hex`, `rgb(…)` oder `[r, g, b]`. Alte Schlüssel (`bg_*`, `background_*`, `gradient_*`, `hintergrund`) funktionieren weiter und werden beim Speichern im Editor umgestellt.
+
+```yaml
+kachel_hintergrund: standard   # standard | transparent | farbe | bild
+kachel_farbe: "#1c1c1e"        # nur bei farbe
+kachel_bild: /local/bild.jpg   # nur bei bild
+kachel_abdunkeln: 40
+verlauf: true
+verlauf_modus: standard        # standard | eigene
+verlauf_farbe: "#f1ede4"       # nur bei eigene
+verlauf_staerke: 30            # 30 = wie alle HasOS-Karten
+verlauf_position: oben_rechts
+popup_hintergrund: standard    # standard | farbe | bild | wetter
+block_hintergrund: standard    # standard | farbe
+block_farbe: "#2c2c2e"
+block_deckkraft: 100
+akzent: standard               # standard | farbe
+akzent_farbe: "#f1ede4"
+```
+
+| Name | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `kachel_hintergrund` | `standard` / `transparent` / `farbe` / `bild` | `standard` | Hintergrund der Kachel. `standard` = dunkel mit weichem Schein |
+| `kachel_farbe` | Farbe | – | bei `farbe`, bei hellen Farben wird die Schrift dunkel |
+| `kachel_bild` | URL | – | bei `bild`, z. B. `/local/bild.jpg` (Datei in `/config/www/`) |
+| `kachel_abdunkeln` | 0–95 % | `40` | Abdunkeln des Kachel-Bildes |
+| `verlauf` | ja/nein | `true` | Schein auf der Kachel anzeigen |
+| `verlauf_modus` | `standard` (Akzentfarbe) / `eigene` | `standard` | Farbe des Scheins |
+| `verlauf_farbe` | Farbe | – | bei `eigene` |
+| `verlauf_staerke` | 0–100 % | `30` | Stärke, 30 = wie alle HasOS-Karten |
+| `verlauf_position` | `oben_rechts` / `oben_links` / `oben` / `mitte` / `unten` / `unten_rechts` / `unten_links` | `oben_rechts` | Ecke, aus der der Schein kommt |
+| `popup_hintergrund` | `standard` / `farbe` / `bild` / `wetter` (Wetterfarbe, Standard bei dieser Karte) | `wetter` | Hintergrund des Pop-ups |
+| `popup_farbe` / `popup_bild` / `popup_abdunkeln` | wie bei der Kachel | `55` (Abdunkeln) | bei `farbe` bzw. `bild` |
+| `block_hintergrund` | `standard` / `farbe` | `standard` | Hintergrund der Blöcke: Kästen im Pop-up |
+| `block_farbe` / `block_deckkraft` | Farbe / 0–100 % | `100` (Deckkraft) | bei `farbe` |
+| `akzent` | `standard` / `farbe` | `standard` (Weiß bzw. Theme) | Akzentfarbe, färbt aktiven Zeitraum-Knöpfe im Verlauf |
+| `akzent_farbe` | Farbe | – | bei `farbe`, die Schrift darauf passt sich an |
 
 ## Vorschau
 
@@ -180,6 +199,9 @@ entity: weather.forecast_home
 ![Farboptionen](images/vorschau-farben.png)
 
 ## Changelog
+
+### 1.4.0
+- Einheitlicher Editor-Abschnitt **Farben** wie bei allen HasOS-Karten: Kachel (Standard, Farbe, Bild), Farbverlauf (Farbe, Stärke, Position), Pop-up-Hintergrund, Blöcke im Pop-up und Akzentfarbe. Neue Schlüssel `kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`. Die alte Option `hintergrund` (dynamisch/karte/farbe/transparent) funktioniert weiter; die Wetterfarbe im Pop-up ist jetzt `popup_hintergrund: wetter`
 
 ### 1.3.0
 - Neuer Editor-Abschnitt **Farben**: eigene Kachel-Farbe (`hintergrund: farbe`), Verlaufsfarbe und -stärke (`gradient`, `gradient_color`, `gradient_strength`), Block-Farbe mit Deckkraft und Akzentfarbe im Pop-up, wie bei den anderen HasOS-Karten

@@ -4,7 +4,248 @@
  * Einbinden: /config/www/raum-karte.js  ->  Ressource: /local/raum-karte.js?v=16 (JavaScript-Modul)
  */
 
-const RK_VERSION = "1.10.1";
+const RK_VERSION = "1.11.0";
+
+/* === HASOS-FARBEN START ===
+ * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
+ * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
+ * Nicht in den Karten selbst bearbeiten.
+ */
+const HF_VERSION = '1.0.0';
+const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
+const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
+const hfZahl = (v, std, min, max) => {
+  const n = parseFloat(v);
+  return Math.max(min, Math.min(max, isNaN(n) ? std : n));
+};
+/* Farbe aus [r, g, b], #hex oder rgb()/rgba() – sonst null */
+const hfFarbe = (c) => {
+  if (Array.isArray(c) && c.length >= 3) return `rgb(${c.slice(0, 3).map((x) => Math.max(0, Math.min(255, Number(x) || 0))).join(',')})`;
+  if (typeof c === 'string') {
+    const s = c.trim();
+    if (/^#[0-9a-f]{3,8}$/i.test(s) || /^rgba?\([\d\s.,%]+\)$/i.test(s)) return s;
+  }
+  return null;
+};
+const hfRgb = (c) => {
+  if (Array.isArray(c) && c.length >= 3) return c.slice(0, 3).map((x) => Number(x) || 0);
+  const s = String(c || '').trim();
+  let m = /^#([0-9a-f]{6})/i.exec(s);
+  if (m) { const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(s);
+  if (m) return [m[1], m[2], m[3]].map((x) => parseInt(x + x, 16));
+  m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(s);
+  if (m) return [m[1], m[2], m[3]].map(Number);
+  return null;
+};
+const hfHex = (c) => {
+  const r = hfRgb(c);
+  return r ? '#' + r.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('') : null;
+};
+const hfHell = (c) => {
+  const r = hfRgb(c);
+  return !!r && (0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2]) / 255 > 0.62;
+};
+const hfUrl = (u) => String(u || '').trim().replace(/["'()\\<>\s]/g, (ch) => '%' + ch.charCodeAt(0).toString(16).padStart(2, '0'));
+const hfDa = (v) => v !== undefined && v !== null && v !== '';
+
+/* Alte Schlüssel (bg_*, background_*, hintergrund{…}, gradient_*) auf die neuen umrechnen */
+const HF_ALT = ['bg_type', 'bg_color', 'bg_image', 'bg_dim', 'bg_popup', 'background_type', 'background_color', 'background_image', 'background_dim',
+  'gradient', 'gradient_mode', 'gradient_color', 'gradient_strength', 'gradient_position'];
+const hfNorm = (cfg) => {
+  const c = { ...(cfg || {}) };
+  const art = { color: 'farbe', image: 'bild', standard: 'standard', farbe: 'farbe', bild: 'bild' };
+  const von = (typ, farbe, bild, dim) => {
+    if (!hfDa(c.kachel_hintergrund) && hfDa(c[typ])) c.kachel_hintergrund = art[c[typ]] || 'standard';
+    if (!hfDa(c.kachel_farbe) && hfDa(c[farbe])) c.kachel_farbe = c[farbe];
+    if (!hfDa(c.kachel_bild) && hfDa(c[bild])) c.kachel_bild = c[bild];
+    if (!hfDa(c.kachel_abdunkeln) && hfDa(c[dim])) c.kachel_abdunkeln = c[dim];
+  };
+  von('bg_type', 'bg_color', 'bg_image', 'bg_dim');
+  von('background_type', 'background_color', 'background_image', 'background_dim');
+  if (c.hintergrund && typeof c.hintergrund === 'object') {
+    const h = c.hintergrund;
+    if (!hfDa(c.kachel_hintergrund) && hfDa(h.art)) c.kachel_hintergrund = art[h.art] || 'standard';
+    if (!hfDa(c.kachel_farbe) && hfDa(h.farbe)) c.kachel_farbe = h.farbe;
+    if (!hfDa(c.kachel_bild) && hfDa(h.bild)) c.kachel_bild = h.bild;
+    if (!hfDa(c.kachel_abdunkeln) && hfDa(h.abdunkeln)) c.kachel_abdunkeln = h.abdunkeln;
+  }
+  if (!hfDa(c.kachel_hintergrund) && hfDa(c.background_color)) c.kachel_hintergrund = 'farbe';
+  if (c.bg_popup === true && !hfDa(c.popup_hintergrund) && ['farbe', 'bild'].includes(c.kachel_hintergrund)) {
+    c.popup_hintergrund = c.kachel_hintergrund;
+    if (!hfDa(c.popup_farbe)) c.popup_farbe = c.kachel_farbe;
+    if (!hfDa(c.popup_bild)) c.popup_bild = c.kachel_bild;
+    if (!hfDa(c.popup_abdunkeln) && hfDa(c.kachel_abdunkeln)) c.popup_abdunkeln = c.kachel_abdunkeln;
+  }
+  if (typeof c.verlauf !== 'boolean' && typeof c.gradient === 'boolean') c.verlauf = c.gradient;
+  if (!hfDa(c.verlauf_modus) && hfDa(c.gradient_mode)) c.verlauf_modus = { status: 'status', akzent: 'standard', eigene: 'eigene' }[c.gradient_mode] || 'standard';
+  if (!hfDa(c.verlauf_farbe) && hfDa(c.gradient_color)) c.verlauf_farbe = c.gradient_color;
+  if (!hfDa(c.verlauf_staerke) && hfDa(c.gradient_strength)) c.verlauf_staerke = c.gradient_strength;
+  if (!hfDa(c.verlauf_position) && hfDa(c.gradient_position)) c.verlauf_position = c.gradient_position;
+  return c;
+};
+
+/* Akzent: { farbe, text } bei eigener Akzentfarbe, sonst null */
+const hfAkzent = (c) => {
+  const f = c.akzent === 'farbe' && hfFarbe(c.akzent_farbe);
+  return f ? { farbe: f, text: hfHell(c.akzent_farbe) ? '#1c1c1e' : '#fff' } : null;
+};
+/* Einheitlicher HasOS-Farbverlauf: weicher Schein aus der Ecke (Standard oben rechts) */
+const hfGlow = (c, o = {}) => {
+  if (c.verlauf === false) return 'none';
+  const modus = c.verlauf_modus || o.modus || 'standard';
+  let col = null;
+  if (modus === 'eigene') col = hfFarbe(c.verlauf_farbe);
+  else if (modus === 'status') col = o.status || null;
+  if (!col) col = (hfAkzent(c) || {}).farbe || o.akzent || '#f1ede4';
+  const st = hfZahl(c.verlauf_staerke, 30, 0, 100);
+  const pos = HF_POS[c.verlauf_position] || HF_POS.oben_rechts;
+  return `radial-gradient(120% 90% at ${pos}, color-mix(in srgb, ${col} ${Math.round(st * 0.27)}%, transparent), transparent 60%)`;
+};
+/* Kachel-Hintergrund: { bg, hell, art } – art ist standard, farbe, bild oder eine Karten-eigene Art */
+const hfKachel = (c, o = {}) => {
+  const art = c.kachel_hintergrund || o.standard || 'standard';
+  const glow = hfGlow(c, o);
+  const g = glow === 'none' ? '' : glow + ', ';
+  if (art === 'farbe' && hfFarbe(c.kachel_farbe)) return { bg: g + hfFarbe(c.kachel_farbe), hell: hfHell(c.kachel_farbe), art, glow };
+  if (art === 'bild' && hfDa(c.kachel_bild)) {
+    const a = hfZahl(c.kachel_abdunkeln, 40, 0, 95) / 100;
+    return { bg: `linear-gradient(rgba(0,0,0,${a}), rgba(0,0,0,${a})), url('${hfUrl(c.kachel_bild)}') center / cover no-repeat`, hell: false, art, glow };
+  }
+  return { bg: g + HF_BASIS, hell: false, art: art === 'farbe' || art === 'bild' ? 'standard' : art, glow };
+};
+/* Pop-up-Hintergrund: { farbe, bild, hell } – leer bei Standard */
+const hfPopup = (c) => {
+  const art = c.popup_hintergrund || 'standard';
+  if (art === 'farbe' && hfFarbe(c.popup_farbe)) return { farbe: hfFarbe(c.popup_farbe), hell: hfHell(c.popup_farbe) };
+  if (art === 'bild' && hfDa(c.popup_bild)) {
+    const a = hfZahl(c.popup_abdunkeln, 55, 0, 95) / 100;
+    return { bild: `linear-gradient(rgba(0,0,0,${a}), rgba(0,0,0,${a})), url('${hfUrl(c.popup_bild)}') center / cover no-repeat`, hell: false };
+  }
+  return {};
+};
+/* Block-Farbe im Pop-up (mit Deckkraft) oder null */
+const hfBlock = (c) => {
+  const f = c.block_hintergrund === 'farbe' && hfFarbe(c.block_farbe);
+  if (!f) return null;
+  const d = hfZahl(c.block_deckkraft, 100, 0, 100);
+  return d >= 100 ? f : `color-mix(in srgb, ${f} ${d}%, transparent)`;
+};
+const hfBlockHell = (c) => c.block_hintergrund === 'farbe' && hfHell(c.block_farbe) && hfZahl(c.block_deckkraft, 100, 0, 100) >= 50;
+
+/* Alle Farbschlüssel mit Standardwerten */
+const HF_STANDARD = {
+  kachel_hintergrund: 'standard', kachel_farbe: '', kachel_bild: '', kachel_abdunkeln: 40,
+  verlauf: true, verlauf_modus: 'standard', verlauf_farbe: '', verlauf_staerke: 30, verlauf_position: 'oben_rechts',
+  popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
+  block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
+  akzent: 'standard', akzent_farbe: '',
+};
+const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
+
+/* Werte aus dem Farben-Editor in eine Konfiguration übernehmen (alte Schlüssel fliegen raus) */
+const hfUebernehmen = (cfg, werte, o = {}) => {
+  const out = { ...cfg };
+  HF_ALT.forEach((k) => delete out[k]);
+  if (out.hintergrund && typeof out.hintergrund === 'object') delete out.hintergrund;
+  const std = { ...HF_STANDARD, kachel_hintergrund: o.standard || 'standard', popup_hintergrund: o.popupStandard || 'standard', verlauf_modus: o.modus || 'standard' };
+  for (const k of Object.keys(HF_STANDARD)) {
+    let v = werte[k];
+    if (HF_FARBFELDER.includes(k)) v = hfDa(v) ? hfHex(v) || v : '';
+    if (!hfDa(v) || v === std[k]) delete out[k];
+    else out[k] = v;
+  }
+  return out;
+};
+/* Wie hfUebernehmen, ändert aber das übergebene Objekt selbst (für Editoren mit Verweisen darauf) */
+const hfUebernehmenIn = (cfg, werte, o = {}) => {
+  const neu = hfUebernehmen(cfg, werte, o);
+  Object.keys(cfg).forEach((k) => delete cfg[k]);
+  Object.assign(cfg, neu);
+  return cfg;
+};
+
+const HF_LABEL = {
+  kachel_hintergrund: 'Hintergrund', kachel_farbe: 'Farbe', kachel_bild: 'Bild (URL, z. B. /local/bild.jpg)', kachel_abdunkeln: 'Bild abdunkeln',
+  verlauf: 'Farbverlauf anzeigen', verlauf_modus: 'Farbe des Verlaufs', verlauf_farbe: 'Eigene Verlaufsfarbe', verlauf_staerke: 'Stärke', verlauf_position: 'Position',
+  popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
+  block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
+  akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+};
+
+/* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
+ * Eigenschaften: hass, optionen, config. Meldet Änderungen mit dem Ereignis „farben-changed“ (detail.werte). */
+class HasosFarbenEditor extends HTMLElement {
+  set hass(h) { this._hass = h; if (this._form) this._form.hass = h; }
+  set optionen(o) { this._o = o || {}; this._render(); }
+  set config(c) { this._c = hfNorm(c || {}); this._render(); }
+
+  _schema(d) {
+    const o = this._o || {};
+    const wahl = (name, opts) => ({ name, selector: { select: { mode: 'dropdown', options: opts.map(([value, label]) => ({ value, label })) } } });
+    const farbe = (name) => ({ name, selector: { color_rgb: {} } });
+    const prozent = (name, max = 100, step = 5) => ({ name, selector: { number: { min: 0, max, step, mode: 'slider', unit_of_measurement: '%' } } });
+    const bild = (name) => ({ name, selector: { text: {} } });
+    const teil = (titel, icon, schema) => ({ type: 'expandable', name: '', flatten: true, title: titel, icon, schema });
+
+    const kachel = [wahl('kachel_hintergrund', [['standard', o.standardText || 'Standard (dunkel mit Schein)'], ...(o.kachelExtra || []), ['farbe', 'Eigene Farbe'], ['bild', 'Bild']])];
+    if (d.kachel_hintergrund === 'farbe') kachel.push(farbe('kachel_farbe'));
+    if (d.kachel_hintergrund === 'bild') kachel.push(bild('kachel_bild'), prozent('kachel_abdunkeln', 95));
+
+    const verlauf = [{ name: 'verlauf', selector: { boolean: {} } }];
+    if (d.verlauf !== false) {
+      verlauf.push(wahl('verlauf_modus', [['standard', 'Akzentfarbe'], ...(o.status ? [['status', o.status]] : []), ['eigene', 'Eigene Farbe']]));
+      if (d.verlauf_modus === 'eigene') verlauf.push(farbe('verlauf_farbe'));
+      verlauf.push(prozent('verlauf_staerke', 100, 1), wahl('verlauf_position', [['oben_rechts', 'Oben rechts'], ['oben_links', 'Oben links'], ['oben', 'Oben'],
+        ['mitte', 'Mitte'], ['unten', 'Unten'], ['unten_rechts', 'Unten rechts'], ['unten_links', 'Unten links']]));
+    }
+
+    const teile = [teil('Kachel', 'mdi:card-outline', kachel), teil('Farbverlauf', 'mdi:gradient-horizontal', verlauf)];
+    if (o.popup !== false) {
+      const popup = [wahl('popup_hintergrund', [['standard', 'Standard'], ...(o.popupExtra || []), ['farbe', 'Eigene Farbe'], ['bild', 'Bild']])];
+      if (d.popup_hintergrund === 'farbe') popup.push(farbe('popup_farbe'));
+      if (d.popup_hintergrund === 'bild') popup.push(bild('popup_bild'), prozent('popup_abdunkeln', 95));
+      const block = [wahl('block_hintergrund', [['standard', 'Standard (leicht transparent)'], ['farbe', 'Eigene Farbe']])];
+      if (d.block_hintergrund === 'farbe') block.push(farbe('block_farbe'), prozent('block_deckkraft'));
+      teile.push(teil('Pop-up', 'mdi:arrow-expand', popup), teil('Blöcke im Pop-up', 'mdi:view-grid-outline', block));
+    }
+    const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
+    if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
+    teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
+    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+  }
+
+  _daten() {
+    const o = this._o || {};
+    const d = { ...HF_STANDARD, kachel_hintergrund: o.standard || 'standard', popup_hintergrund: o.popupStandard || 'standard', verlauf_modus: o.modus || 'standard' };
+    for (const k of Object.keys(HF_STANDARD)) if (hfDa(this._c[k])) d[k] = this._c[k];
+    HF_FARBFELDER.forEach((k) => { if (hfDa(d[k])) { const r = hfRgb(d[k]); if (r) d[k] = r; else delete d[k]; } else delete d[k]; });
+    return d;
+  }
+
+  _render() {
+    if (!this._c || !this._o) return;
+    if (!this._form) {
+      this._form = document.createElement('ha-form');
+      this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.addEventListener('value-changed', (e) => {
+        e.stopPropagation();
+        const werte = { ...e.detail.value };
+        this._c = { ...this._c, ...werte };
+        this._render();
+        this.dispatchEvent(new CustomEvent('farben-changed', { detail: { werte }, bubbles: false, composed: false }));
+      });
+      this.appendChild(this._form);
+    }
+    if (this._hass) this._form.hass = this._hass;
+    const d = this._daten();
+    this._form.schema = this._schema(d);
+    this._form.data = d;
+  }
+}
+if (!customElements.get('hasos-farben-editor')) customElements.define('hasos-farben-editor', HasosFarbenEditor);
+/* === HASOS-FARBEN ENDE === */
 
 /* ---------------- Hilfsfunktionen ---------------- */
 const esc = (s) =>
@@ -186,7 +427,7 @@ const POPUP_CSS = `
 button{font-family:inherit;color:inherit;cursor:pointer}
 .backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:fade .2s ease-out}
 .dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(var(--rk-w,540px),calc(100vw - 20px));max-height:calc(100vh - 32px);
-  overflow:auto;padding:20px 22px 22px;background:#1d1d1f;border:1px solid rgba(255,255,255,.08);border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.6);
+  overflow:auto;padding:20px 22px 22px;background:var(--rk-popbg,#1d1d1f);border:1px solid rgba(255,255,255,.08);border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.6);
   animation:pop .22s ease-out;scrollbar-width:thin;scrollbar-color:#444 transparent}
 .dlg>*+*{margin-top:10px}
 @keyframes pop{from{opacity:0;transform:translate(-50%,-47%) scale(.97)}}
@@ -197,7 +438,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .x{width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px}
 
 /* Heizung (klein) */
-.thermo{position:relative;overflow:hidden;display:flex;align-items:center;gap:24px;padding:18px 20px;border-radius:24px;background:#2a2a2d;border:1px solid rgba(255,255,255,.08);cursor:pointer}
+.thermo{position:relative;overflow:hidden;display:flex;align-items:center;gap:24px;padding:18px 20px;border-radius:24px;background:var(--rk-blockbg,#2a2a2d);border:1px solid rgba(255,255,255,.08);cursor:pointer}
 .thermo::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 90px 50%,rgba(120,140,200,.20),transparent 150px)}
 .thermo.heat::before{background:radial-gradient(circle at 90px 50%,rgba(225,85,35,.55),transparent 160px)}
 .ring{position:relative;width:140px;height:140px;flex:none}
@@ -212,8 +453,8 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .act .s{font-size:12px;color:#9a9a9a;margin-top:2px}
 
 /* Kacheln */
-.tile{position:relative;overflow:hidden;padding:14px 16px;border-radius:22px;background:#2a2a2d;border:1px solid rgba(255,255,255,.08);cursor:pointer;transition:border-color .3s}
-.tile.lit{border-color:rgba(232,84,30,.65);background:radial-gradient(circle at 40px 50%,rgba(225,80,30,.42),transparent 220px),#2a2a2d}
+.tile{position:relative;overflow:hidden;padding:14px 16px;border-radius:22px;background:var(--rk-blockbg,#2a2a2d);border:1px solid rgba(255,255,255,.08);cursor:pointer;transition:border-color .3s}
+.tile.lit{border-color:rgba(232,84,30,.65);background:radial-gradient(circle at 40px 50%,rgba(225,80,30,.42),transparent 220px),var(--rk-blockbg,#2a2a2d)}
 .trow{display:flex;justify-content:space-between;align-items:flex-start}
 .brow{display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px}
 .hrow{display:flex;align-items:center;gap:16px}
@@ -236,7 +477,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .toprow{display:grid;grid-template-columns:1fr 150px;gap:10px}
 .toprow.solo{grid-template-columns:1fr}
 .rtile{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:16px;
-  background:repeating-linear-gradient(180deg,rgba(255,255,255,.05) 0 3px,transparent 3px 10px),#2a2a2d}
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.05) 0 3px,transparent 3px 10px),var(--rk-blockbg,#2a2a2d)}
 .rtile .rtop{display:flex;justify-content:space-between;align-items:flex-start}
 .rtile .rpct{font-size:22px;font-weight:700;letter-spacing:-.3px}
 .rtile .rpct small{font-size:13px;color:#a5a5a5;font-weight:600;margin-left:1px}
@@ -251,15 +492,15 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   background:repeating-linear-gradient(180deg,#5a5a5f 0 4px,#46464a 4px 6px);box-shadow:0 2px 4px rgba(0,0,0,.4)}
 
 /* Rollo-Pop-up */
-.ccard{padding:14px 16px 16px;border-radius:22px;background:#2a2a2d;border:1px solid rgba(255,255,255,.08)}
+.ccard{padding:14px 16px 16px;border-radius:22px;background:var(--rk-blockbg,#2a2a2d);border:1px solid rgba(255,255,255,.08)}
 .ccard+.ccard{margin-top:10px}
-.ccard.all{background:radial-gradient(circle at 12% 0%,rgba(160,180,225,.16),transparent 60%),#2a2a2d}
+.ccard.all{background:radial-gradient(circle at 12% 0%,rgba(160,180,225,.16),transparent 60%),var(--rk-blockbg,#2a2a2d)}
 .chd{display:flex;align-items:center;gap:14px}
 .chd .pct{font-size:24px;font-weight:700;letter-spacing:-.4px}
 .chd .pct small{font-size:13px;color:#a5a5a5;font-weight:600}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-top:12px;border-radius:16px;background:#232325}
 .seg button{border:none;background:transparent;padding:9px 0;border-radius:12px;font-size:13px;font-weight:700;transition:.2s}
-.seg button.on{background:#f1ede4;color:#222}
+.seg button.on{background:var(--rk-akzent,#f1ede4);color:var(--rk-akzent-text,#222)}
 .cbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
 .cbtns button{height:42px;border:none;border-radius:14px;background:#343437;display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px;transition:.15s}
 .cbtns button:active{transform:scale(.96);background:#3e3e42}
@@ -306,8 +547,8 @@ input[type=range]::-moz-range-thumb{width:4px;height:14px;border:none;border-rad
 .vf i{position:absolute;top:12px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:rgba(255,255,255,.85)}
 .bigpw{width:140px;height:140px;border-radius:50%;border:1px solid rgba(255,255,255,.08);background:#2f2f33;display:flex;align-items:center;justify-content:center;--mdc-icon-size:48px}
 .bigpw.on{background:var(--c);color:#1b1b1b;box-shadow:0 0 40px var(--c)}
-.lctl{display:flex;gap:10px;margin:18px 0 6px;padding:6px;border-radius:26px;background:#2a2a2d}
-.sw{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 16px;margin-top:14px;width:100%;padding:14px 10px;border-radius:22px;background:#2a2a2d}
+.lctl{display:flex;gap:10px;margin:18px 0 6px;padding:6px;border-radius:26px;background:var(--rk-blockbg,#2a2a2d)}
+.sw{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 16px;margin-top:14px;width:100%;padding:14px 10px;border-radius:22px;background:var(--rk-blockbg,#2a2a2d)}
 .swb{display:flex;flex-direction:column;align-items:center;gap:6px;border:none;background:none;padding:0;cursor:pointer;width:52px}
 .swb span{position:relative;width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.12),0 4px 12px rgba(0,0,0,.4);transition:transform .15s;overflow:hidden}
 .swb:hover span{transform:scale(1.08)}
@@ -331,10 +572,10 @@ input[type=range]::-moz-range-thumb{width:4px;height:14px;border:none;border-rad
 .knob{fill:#fff;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
 .pm{width:48px;height:48px;border-radius:50%;border:none;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;--mdc-icon-size:22px}
 .pm:active{transform:scale(.92)}
-.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;padding:8px;border-radius:24px;background:#2a2a2d}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;padding:8px;border-radius:24px;background:var(--rk-blockbg,#2a2a2d)}
 .chip{border:none;background:transparent;padding:6px 12px;border-radius:15px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;--mdc-icon-size:15px;transition:.2s}
-.chip.on{background:#f1ede4;color:#222}
-.card{padding:12px 16px;border-radius:16px;background:#2a2a2d;border:1px solid rgba(255,255,255,.06)}
+.chip.on{background:var(--rk-akzent,#f1ede4);color:var(--rk-akzent-text,#222)}
+.card{padding:12px 16px;border-radius:16px;background:var(--rk-blockbg,#2a2a2d);border:1px solid rgba(255,255,255,.06)}
 .roomnow{display:flex;align-items:center;gap:14px;--mdc-icon-size:18px;color:#aaa}
 .roomnow .v{font-size:15px;font-weight:700;color:#f2f2f2}
 .roomnow .l{font-size:11.5px;color:#9a9a9a}
@@ -383,20 +624,23 @@ class RaumKarte extends HTMLElement {
   }
 
   setConfig(config) {
-    this._config = {
+    this._config = hfNorm({
       name: "Raum",
       icon: "mdi:texture-box",
       ...config,
       lights: asList(config.lights),
       switches: asList(config.switches),
       covers: asList(config.covers),
-    };
+    });
     if (!this.shadowRoot) {
       this.attachShadow({ mode: "open" });
       this.shadowRoot.addEventListener("click", (e) => this._onClick(e));
     }
     this._sig = null;
-    if (this._popup) this._popup.config = this._config;
+    if (this._popup) {
+      this._popup.config = this._config;
+      rkFarbenAnwenden(this._popup, this._config);
+    }
     this._render();
   }
 
@@ -488,29 +732,15 @@ class RaumKarte extends HTMLElement {
   }
 
   _bgStyle() {
-    const c = this._config;
-    const dim = Math.min(90, Math.max(0, Number(c.background_dim ?? 35))) / 100;
-    if (c.background_type === "color" && Array.isArray(c.background_color)) {
-      const [R, G, B] = c.background_color;
-      return `background:radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f1ede4 8%, transparent), transparent 60%),rgb(${R},${G},${B})`;
-    }
-    if (c.background_type === "image" && c.background_image) {
-      const url = encodeURI(String(c.background_image).trim()).replace(/['"()\\]/g, (m) => "%" + m.charCodeAt(0).toString(16));
-      return `background:linear-gradient(180deg,rgba(0,0,0,${(dim * 0.55).toFixed(2)}) 0%,rgba(0,0,0,${dim.toFixed(2)}) 55%,rgba(0,0,0,${Math.min(0.92, dim + 0.25).toFixed(2)}) 100%),url('${url}') center/cover no-repeat`;
-    }
-    return "";
+    return `background:${hfKachel(this._config).bg}`;
   }
 
+
   _bgClass() {
-    const c = this._config;
-    if (c.background_type === "color" && Array.isArray(c.background_color)) {
-      const [R, G, B] = c.background_color.map((v) => v / 255);
-      const lum = 0.2126 * R + 0.7152 * G + 0.0722 * B;
-      if (lum > 0.62) return "lightbg";
-    }
-    if (c.background_type === "image" && c.background_image) return "imgbg";
-    return "";
+    const k = hfKachel(this._config);
+    return k.hell ? "lightbg" : k.art === "bild" ? "imgbg" : "";
   }
+
 
   _onClick(e) {
     if (e.target.closest('[data-act="power"]')) {
@@ -535,6 +765,7 @@ class RaumKarte extends HTMLElement {
     p.card = this;
     p.config = this._config;
     p.hass = this._hass;
+    rkFarbenAnwenden(p, this._config);
     document.body.appendChild(p);
     this._popup = p;
   }
@@ -552,6 +783,23 @@ class RaumKarte extends HTMLElement {
   disconnectedCallback() {
     if (this._popup) this._popup.close();
   }
+}
+
+/* Farben fürs Pop-up (HASOS-FARBEN): Hintergrund, Blöcke, Akzent */
+const RK_FARB_KEYS = ["--rk-popbg", "--rk-blockbg", "--rk-akzent", "--rk-akzent-text"];
+const RK_FARBEN_OPT = {
+  akzentName: "Creme",
+  akzentHilfe: "Färbt die aktiven Knöpfe im Pop-up (z. B. Rollo-Schnellwahl, Zeitraum, Chips). Die Schrift darauf passt sich an.",
+};
+function rkFarbenAnwenden(el, c) {
+  const v = {};
+  const p = hfPopup(c);
+  if (p.farbe || p.bild) v["--rk-popbg"] = p.farbe || p.bild;
+  const b = hfBlock(c);
+  if (b) v["--rk-blockbg"] = b;
+  const a = hfAkzent(c);
+  if (a) { v["--rk-akzent"] = a.farbe; v["--rk-akzent-text"] = a.text; }
+  RK_FARB_KEYS.forEach((k) => (v[k] ? el.style.setProperty(k, v[k]) : el.style.removeProperty(k)));
 }
 
 /* =====================================================================
@@ -1628,50 +1876,33 @@ class RaumKarteEditor extends HTMLElement {
         selector: { entity: { domain: "sensor", device_class: "temperature" } },
       },
       { name: "popup_width", label: "Breite Pop-up (z. B. 540px)", selector: { text: {} } },
-      {
-        name: "background_type",
-        label: "Hintergrund der Kachel",
-        selector: {
-          select: {
-            mode: "dropdown",
-            options: [
-              { value: "standard", label: "Standard (grau)" },
-              { value: "color", label: "Farbe" },
-              { value: "image", label: "Bild" },
-            ],
-          },
-        },
-      },
     ];
-    if (this._config.background_type === "color")
-      baseSchema.push({ name: "background_color", label: "Hintergrundfarbe", selector: { color_rgb: {} } });
-    if (this._config.background_type === "image")
-      baseSchema.push(
-        { name: "background_image", label: "Bild-URL (z. B. /local/bilder/wohnzimmer.jpg)", selector: { text: {} } },
-        {
-          name: "background_dim",
-          label: "Bild abdunkeln (%)",
-          selector: { number: { min: 0, max: 90, step: 5, mode: "slider", unit_of_measurement: "%" } },
-        }
-      );
     const baseData = {};
     baseSchema.forEach((s) => {
       if (this._config[s.name] != null) baseData[s.name] = this._config[s.name];
     });
-    if (!baseData.background_type) baseData.background_type = "standard";
-    if (this._config.background_type === "image" && baseData.background_dim == null) baseData.background_dim = 35;
     r.querySelector(".base").appendChild(
       this._form(baseSchema, baseData, (v) => {
-        const typeBefore = this._config.background_type;
         baseSchema.forEach((s) => {
           if (v[s.name] === undefined || v[s.name] === "") delete this._config[s.name];
           else this._config[s.name] = v[s.name];
         });
-        if (this._config.background_type === "standard") delete this._config.background_type;
         this._emit();
-        if (this._config.background_type !== typeBefore) this._render();
       })
     );
+
+    /* Farben (einheitlich für alle HasOS-Karten) */
+    if (!this._farben) {
+      this._farben = document.createElement("hasos-farben-editor");
+      this._farben.addEventListener("farben-changed", (e) => {
+        hfUebernehmenIn(this._config, e.detail.werte, RK_FARBEN_OPT);
+        this._emit();
+      });
+    }
+    this._farben.optionen = RK_FARBEN_OPT;
+    this._farben.hass = this._hass;
+    this._farben.config = this._config;
+    r.querySelector(".base").appendChild(this._farben);
 
     const sections = [
       { k: "lights", title: "Lichter", domains: TOGGLE_DOMAINS },

@@ -95,12 +95,7 @@ names:
 cover_presets: [5, 50, 75, 100]
 show_off_mode: false
 popup_width: 540px
-background_type: image
-background_image: /local/bilder/wohnzimmer.jpg
-background_dim: 35
-# alternativ Farbe statt Bild:
-# background_type: color
-# background_color: [40, 70, 120]
+# Farben: siehe Abschnitt „Farben“ weiter unten
 ```
 
 ## Optionen
@@ -119,10 +114,47 @@ background_dim: 35
 | `cover_presets` | Liste (Zahlen) | `[5, 50, 75, 100]` | Schnellwahl-Positionen im Rollo-Pop-up (in %) |
 | `show_off_mode` | boolean | `false` | Zeigt den HVAC-Modus „Aus“ als Chip im Thermostat-Pop-up |
 | `popup_width` | string | `540px` | Breite des Pop-ups am Desktop |
-| `background_type` | string | `standard` | Hintergrund der Kachel: `standard`, `color` oder `image` |
-| `background_color` | `[r, g, b]` | – | Hintergrundfarbe bei `background_type: color`; bei hellen Farben wird die Schrift automatisch dunkel |
-| `background_image` | string | – | Bild-URL bei `background_type: image`, z. B. `/local/bilder/raum.jpg` (Bild in `/config/www/bilder/` ablegen) |
-| `background_dim` | Zahl (0–90) | `35` | Abdunkelung des Bildes in %, damit Text lesbar bleibt |
+| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
+
+## Farben
+
+Im Editor unter **Farben**, bei allen HasOS-Karten gleich aufgebaut: Kachel, Farbverlauf, Pop-up, Blöcke im Pop-up, Akzentfarbe. Farben gehen als `#hex`, `rgb(…)` oder `[r, g, b]`. Alte Schlüssel (`bg_*`, `background_*`, `gradient_*`, `hintergrund`) funktionieren weiter und werden beim Speichern im Editor umgestellt.
+
+```yaml
+kachel_hintergrund: standard   # standard | farbe | bild
+kachel_farbe: "#1c1c1e"        # nur bei farbe
+kachel_bild: /local/bild.jpg   # nur bei bild
+kachel_abdunkeln: 40
+verlauf: true
+verlauf_modus: standard        # standard | eigene
+verlauf_farbe: "#f1ede4"       # nur bei eigene
+verlauf_staerke: 30            # 30 = wie alle HasOS-Karten
+verlauf_position: oben_rechts
+popup_hintergrund: standard    # standard | farbe | bild
+block_hintergrund: standard    # standard | farbe
+block_farbe: "#2c2c2e"
+block_deckkraft: 100
+akzent: standard               # standard | farbe
+akzent_farbe: "#f1ede4"
+```
+
+| Name | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `kachel_hintergrund` | `standard` / `farbe` / `bild` | `standard` | Hintergrund der Kachel. `standard` = dunkel mit weichem Schein |
+| `kachel_farbe` | Farbe | – | bei `farbe`, bei hellen Farben wird die Schrift dunkel |
+| `kachel_bild` | URL | – | bei `bild`, z. B. `/local/bild.jpg` (Datei in `/config/www/`) |
+| `kachel_abdunkeln` | 0–95 % | `40` | Abdunkeln des Kachel-Bildes |
+| `verlauf` | ja/nein | `true` | Schein auf der Kachel anzeigen |
+| `verlauf_modus` | `standard` (Akzentfarbe) / `eigene` | `standard` | Farbe des Scheins |
+| `verlauf_farbe` | Farbe | – | bei `eigene` |
+| `verlauf_staerke` | 0–100 % | `30` | Stärke, 30 = wie alle HasOS-Karten |
+| `verlauf_position` | `oben_rechts` / `oben_links` / `oben` / `mitte` / `unten` / `unten_rechts` / `unten_links` | `oben_rechts` | Ecke, aus der der Schein kommt |
+| `popup_hintergrund` | `standard` / `farbe` / `bild` | `standard` | Hintergrund des Pop-ups |
+| `popup_farbe` / `popup_bild` / `popup_abdunkeln` | wie bei der Kachel | `55` (Abdunkeln) | bei `farbe` bzw. `bild` |
+| `block_hintergrund` | `standard` / `farbe` | `standard` | Hintergrund der Blöcke: alle Kästen im Pop-up |
+| `block_farbe` / `block_deckkraft` | Farbe / 0–100 % | `100` (Deckkraft) | bei `farbe` |
+| `akzent` | `standard` / `farbe` | `standard` (Creme) | Akzentfarbe, färbt aktive Knöpfe im Pop-up (Rollo-Schnellwahl, Zeitraum, Chips) |
+| `akzent_farbe` | Farbe | – | bei `farbe`, die Schrift darauf passt sich an |
 
 ## Vorschau
 
@@ -146,6 +178,7 @@ background_dim: 35
 
 | Version | Änderungen |
 |---|---|
+| 1.11.0 | Einheitlicher Editor-Abschnitt **Farben** wie bei allen HasOS-Karten: Kachel (Standard, Farbe, Bild), Farbverlauf (Farbe, Stärke, Position), Pop-up-Hintergrund, Blöcke im Pop-up und Akzentfarbe. Neue Schlüssel `kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`, neu: Pop-up-Hintergrund, Blöcke und Akzent. `background_*` funktioniert weiter |
 | 1.10.1 | Farbverlauf der Kachel etwas schwächer, gleich bei allen HasOS-Karten |
 | 1.10.0 | Kachel-Hintergrund an Kalender- und Drucker-Karte angeglichen: dunkler Grund mit weichem Schein oben rechts (auch bei eigener Farbe), statt des grauen Verlaufs |
 | 1.9.1 | Kachel lässt sich beliebig schmal/niedrig ziehen (Mindestgröße 1×1), Inhalt passt sich an die Breite an |

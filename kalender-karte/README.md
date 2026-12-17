@@ -93,19 +93,6 @@ ort_zeigen: true
 termin_erstellen: true
 tagesliste: rechts          # rechts | links
 popup_breite: 1150
-kachel_hintergrund: standard   # standard | farbe | bild
-kachel_farbe: "#1c1c1e"
-kachel_bild: /local/kalender.jpg
-kachel_abdunkeln: 45
-popup_hintergrund: standard    # standard | farbe | bild
-popup_farbe: "#1c1c1e"
-popup_bild: /local/kalender.jpg
-popup_abdunkeln: 55
-block_hintergrund: standard    # standard | farbe
-block_farbe: "#2c2c2e"
-block_deckkraft: 100
-akzent: standard               # standard | farbe
-akzent_farbe: "#f1ede4"
 ```
 
 ## Optionen
@@ -121,19 +108,7 @@ akzent_farbe: "#f1ede4"
 | `termin_erstellen` | Ja/Nein | `true` | Knopf „+ Termin“ im Pop-up (nur bei Kalendern, die Anlegen unterstützen) |
 | `tagesliste` | `rechts` / `links` | `rechts` | Seite der Tagesliste neben dem Monat |
 | `popup_breite` | Zahl (px) | `1150` | Maximale Breite des Pop-ups |
-| `kachel_hintergrund` | `standard` / `farbe` / `bild` | `standard` | Hintergrund der Kachel |
-| `kachel_farbe` | Farbe | `#1c1c1e` | bei `farbe` |
-| `kachel_bild` | URL | – | bei `bild`, z. B. `/local/kalender.jpg` |
-| `kachel_abdunkeln` | Zahl (0–95, %) | `45` | Abdunkeln des Kachel-Bildes |
-| `popup_hintergrund` | `standard` / `farbe` / `bild` | `standard` | Hintergrund des Pop-ups |
-| `popup_farbe` | Farbe | `#1c1c1e` | bei `farbe` |
-| `popup_bild` | URL | – | bei `bild` |
-| `popup_abdunkeln` | Zahl (0–95, %) | `55` | Abdunkeln des Pop-up-Bildes |
-| `block_hintergrund` | `standard` / `farbe` | `standard` | Hintergrund der Blöcke und Termin-Zeilen |
-| `block_farbe` | Farbe | `#2c2c2e` | bei `farbe` |
-| `block_deckkraft` | Zahl (0–100, %) | `100` | Deckkraft der Block-Farbe |
-| `akzent` | `standard` / `farbe` | `standard` | Akzentfarbe (Standard Creme) |
-| `akzent_farbe` | Farbe | `#f1ede4` | Färbt Symbol, „Heute“, laufenden Termin, gewählten Tag, aktive Filter und „+ Termin“ |
+| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
 
 ### Einträge unter `kalender`
 
@@ -142,6 +117,46 @@ akzent_farbe: "#f1ede4"
 | `entity` | Entität (`calendar`) | – | Der Kalender |
 | `name` | Text | Name der Entität | Anzeigename im Filter und in der Tagesliste |
 | `farbe` | Farbe | automatisch | Farbe der Termine dieses Kalenders |
+
+## Farben
+
+Im Editor unter **Farben**, bei allen HasOS-Karten gleich aufgebaut: Kachel, Farbverlauf, Pop-up, Blöcke im Pop-up, Akzentfarbe. Farben gehen als `#hex`, `rgb(…)` oder `[r, g, b]`. Alte Schlüssel (`bg_*`, `background_*`, `gradient_*`, `hintergrund`) funktionieren weiter und werden beim Speichern im Editor umgestellt.
+
+```yaml
+kachel_hintergrund: standard   # standard | farbe | bild
+kachel_farbe: "#1c1c1e"        # nur bei farbe
+kachel_bild: /local/bild.jpg   # nur bei bild
+kachel_abdunkeln: 40
+verlauf: true
+verlauf_modus: standard        # standard | eigene
+verlauf_farbe: "#f1ede4"       # nur bei eigene
+verlauf_staerke: 30            # 30 = wie alle HasOS-Karten
+verlauf_position: oben_rechts
+popup_hintergrund: standard    # standard | farbe | bild
+block_hintergrund: standard    # standard | farbe
+block_farbe: "#2c2c2e"
+block_deckkraft: 100
+akzent: standard               # standard | farbe
+akzent_farbe: "#f1ede4"
+```
+
+| Name | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `kachel_hintergrund` | `standard` / `farbe` / `bild` | `standard` | Hintergrund der Kachel. `standard` = dunkel mit weichem Schein |
+| `kachel_farbe` | Farbe | – | bei `farbe`, bei hellen Farben wird die Schrift dunkel |
+| `kachel_bild` | URL | – | bei `bild`, z. B. `/local/bild.jpg` (Datei in `/config/www/`) |
+| `kachel_abdunkeln` | 0–95 % | `40` | Abdunkeln des Kachel-Bildes |
+| `verlauf` | ja/nein | `true` | Schein auf der Kachel anzeigen |
+| `verlauf_modus` | `standard` (Akzentfarbe) / `eigene` | `standard` | Farbe des Scheins |
+| `verlauf_farbe` | Farbe | – | bei `eigene` |
+| `verlauf_staerke` | 0–100 % | `30` | Stärke, 30 = wie alle HasOS-Karten |
+| `verlauf_position` | `oben_rechts` / `oben_links` / `oben` / `mitte` / `unten` / `unten_rechts` / `unten_links` | `oben_rechts` | Ecke, aus der der Schein kommt |
+| `popup_hintergrund` | `standard` / `farbe` / `bild` | `standard` | Hintergrund des Pop-ups |
+| `popup_farbe` / `popup_bild` / `popup_abdunkeln` | wie bei der Kachel | `55` (Abdunkeln) | bei `farbe` bzw. `bild` |
+| `block_hintergrund` | `standard` / `farbe` | `standard` | Hintergrund der Blöcke: Termin-Zeilen auf der Kachel und die Blöcke im Pop-up |
+| `block_farbe` / `block_deckkraft` | Farbe / 0–100 % | `100` (Deckkraft) | bei `farbe` |
+| `akzent` | `standard` / `farbe` | `standard` (Creme) | Akzentfarbe, färbt Kalender-Symbol, „Heute“, laufenden Termin, gewählten Tag, aktive Filter und den „+ Termin“-Knopf |
+| `akzent_farbe` | Farbe | – | bei `farbe`, die Schrift darauf passt sich an |
 
 ## Vorschau
 
@@ -172,6 +187,9 @@ akzent_farbe: "#f1ede4"
 *Vorschaubilder mit Beispieldaten im Browser erzeugt.*
 
 ## Changelog
+
+### 1.1.0
+- Einheitlicher Editor-Abschnitt **Farben** wie bei allen HasOS-Karten: Kachel (Standard, Farbe, Bild), Farbverlauf (Farbe, Stärke, Position), Pop-up-Hintergrund, Blöcke im Pop-up und Akzentfarbe. Neue Schlüssel `kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`
 
 ### 1.0.1
 - Farbverlauf der Kachel etwas schwächer, gleich bei allen HasOS-Karten
