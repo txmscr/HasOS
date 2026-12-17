@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v1.0.6)
+/*! HasOS – Home Assistant Karten (Paket v1.0.7)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: claude-nutzung-karte, drucker-karte, energie-fluss-karte, frei-raster-ansicht, kamera-karte, paket-karte, raum-karte, server-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -9057,7 +9057,6 @@ try {
  * Home Assistant Custom Card: custom:paket-karte
  *
  * Datenquelle: Integration „HasOS Pakete“ (HACS, txmscr/HasOS_Mail, hasos_pakete)
- *              – läuft weiter auch mit „Paket Tracker“ (parcel_tracker)
  *              – liest alle sensor.paket_<nummer> automatisch ein.
  *
  * Kachel:  nur zwei Zahlen: Pakete „Versendet“ und „In Zustellung“.
@@ -9924,7 +9923,7 @@ try {
       if (isBg('backdrop')) this._closePopup();
     }
 
-    /* Eigene Integration (hasos_pakete), sonst die alte „Paket Tracker“ (parcel_tracker) */
+    /* Domain der Integration (hasos_pakete, ältere Installationen: parcel_tracker) */
     _domain() {
       const sv = (this._hass && this._hass.services) || {};
       return sv.hasos_pakete || !sv.parcel_tracker ? 'hasos_pakete' : 'parcel_tracker';
@@ -15283,7 +15282,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v1.0.6 ",
+  "%c HasOS %c v1.0.7 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
