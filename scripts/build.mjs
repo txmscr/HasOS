@@ -1,4 +1,4 @@
-// Baut alle Karten aus den Projektordnern zu einer Datei: dist/hasos.js
+// Baut alle Karten aus den Projektordnern zu einer Datei: custom_components/hasos/frontend/hasos.js
 // Aufruf: node scripts/build.mjs [version]
 //
 // - Jede Karte wird in einen eigenen Block gepackt, damit gleiche Namen
@@ -15,7 +15,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const VERSION = process.argv[2] || "dev";
 
 const ordner = readdirSync(ROOT)
-  .filter((d) => !d.startsWith(".") && !["dist", "scripts", "node_modules"].includes(d))
+  .filter((d) => !d.startsWith(".") && !["dist", "scripts", "node_modules", "custom_components", "tests"].includes(d))
   .filter((d) => statSync(join(ROOT, d)).isDirectory())
   .filter((d) => existsSync(join(ROOT, d, `${d}.js`)))
   .sort();
@@ -65,6 +65,8 @@ console.info(
 );
 `;
 
-mkdirSync(join(ROOT, "dist"), { recursive: true });
-writeFileSync(join(ROOT, "dist", "hasos.js"), out);
-console.log(`dist/hasos.js gebaut (${ordner.length} Karten, ${Math.round(out.length / 1024)} KB, Version ${VERSION})`);
+// Die HasOS-Integration liefert die Datei selbst aus (custom_components/hasos/frontend/hasos.js).
+const ZIEL = join(ROOT, "custom_components", "hasos", "frontend");
+mkdirSync(ZIEL, { recursive: true });
+writeFileSync(join(ZIEL, "hasos.js"), out);
+console.log(`custom_components/hasos/frontend/hasos.js gebaut (${ordner.length} Karten, ${Math.round(out.length / 1024)} KB, Version ${VERSION})`);
