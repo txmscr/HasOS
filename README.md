@@ -41,7 +41,7 @@ Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [p
 | wetter-popup-karte | Große Uhr mit aktuellem Wetter, Pop-up mit Stundenverlauf, Regen, nächsten Tagen, Details und Verlaufsgraphen | 1.4.0 | [wetter-popup-karte/](https://github.com/txmscr/HasOS/tree/main/wetter-popup-karte) |
 | kamera-karte | Kamera-Kachel mit Live-Hintergrund und Pop-up aller Kameras (frei anpassbare Anordnung), dazu ein unsichtbares Bewegungs-Pop-up | 1.6.1 | [kamera-karte/](https://github.com/txmscr/HasOS/tree/main/kamera-karte) |
 | drucker-karte | 3D-Drucker-Kachel (Bambu H2D) mit Titelbild, Fortschritt und Restzeit; Pop-up mit Kamera, AMS, Temperaturen, Lüftern und Detail-Pop-ups mit Verlauf | 1.8.1 | [drucker-karte/](https://github.com/txmscr/HasOS/tree/main/drucker-karte) |
-| claude-nutzung-karte | Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown, Farbverlauf und Verlaufs-Pop-ups | 1.6.1 | [claude-nutzung-karte/](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-karte) |
+| claude-nutzung-karte | Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown, Farbverlauf, Tageslimit und Verlaufs-Pop-ups | 1.7.0 | [claude-nutzung-karte/](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-karte) |
 | kalender-karte | Kalender-Kachel mit anstehenden Terminen (z. B. Google Kalender), Pop-up mit Monatsansicht, Tagesliste, Termin-Details und neuem Termin | 1.2.1 | [kalender-karte/](https://github.com/txmscr/HasOS/tree/main/kalender-karte) |
 | paket-karte | Paket-Kachel mit frei wählbaren Zählern (Versendet, In Zustellung, Zugestellt …), Pop-up mit allen Sendungen, Liefertag, Fortschritt und Verlauf; Pakete kommen per E-Mail-Import der HasOS-Integration | 1.7.1 | [paket-karte/](https://github.com/txmscr/HasOS/tree/main/paket-karte) |
 | auto-karte | Auto-Kachel (E-Auto, z. B. Tesla) mit Bild des Autos, Akku, Reichweite und frei wählbaren Infos; Pop-up wie bei der Drucker-Karte mit verschiebbaren Blöcken (Akku, Reichweite, Laden, Schlösser/Klappen, Klima, Standort …), alles antippbar mit Steuerung und Verlauf | 1.1.1 | [auto-karte/](https://github.com/txmscr/HasOS/tree/main/auto-karte) |
@@ -247,7 +247,7 @@ bloecke:
 
 <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/claude-nutzung-karte/images/kachel.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/claude-nutzung-karte/images/popup.png" width="260">
 
-Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose und Reset-Countdown.
+Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown und Tageslimit im Pop-up.
 
 ```yaml
 type: custom:claude-nutzung-karte
