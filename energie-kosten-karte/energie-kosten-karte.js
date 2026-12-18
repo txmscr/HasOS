@@ -1,5 +1,5 @@
 /*
- * energie-kosten-karte.js  –  custom:energie-kosten-karte  v1.1.0
+ * energie-kosten-karte.js  –  custom:energie-kosten-karte  v1.2.0
  *
  * Stromkosten in Euro aus den Zählern, die du auch im Energie-Dashboard nutzt.
  *
@@ -15,10 +15,10 @@
  * aus einem Sensor, Grundpreis und Einspeisevergütung optional.
  *
  * Installation:  /config/www/energie-kosten-karte.js
- *                Ressource: /local/energie-kosten-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
+ *                Ressource: /local/energie-kosten-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const EK_VERSION = "1.1.0";
+const EK_VERSION = "1.2.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -265,6 +265,7 @@ if (!customElements.get('hasos-farben-editor')) customElements.define('hasos-far
 
 const EK_CSS_BASIS = `
 :host {
+  display: block; height: 100%;
   --ek-bg: var(--ha-card-background, var(--card-background-color, #1c1c1e));
   --ek-block: rgba(255,255,255,.045);
   --ek-blockbg: var(--ek-block);
@@ -287,13 +288,13 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* ---------- Kachel ---------- */
 ha-card.kachel {
-  display: block; position: relative; overflow: hidden; height: 100%; min-height: 190px;
+  display: block; position: relative; overflow: hidden; height: 100%;
   border-radius: var(--ek-radius); cursor: pointer; background: var(--ek-bg);
   border: 1px solid var(--ek-rand); color: var(--ek-text); transition: transform .15s ease;
   -webkit-tap-highlight-color: transparent;
 }
 ha-card.kachel:active { transform: scale(.985); }
-.inhalt { position: relative; height: 100%; min-height: 190px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.inhalt { position: relative; height: 100%; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
 .kopf { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .ikon { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.1); color: var(--ek-akzent); --mdc-icon-size: 24px; }
 .kopf-text { min-width: 0; }
@@ -739,7 +740,48 @@ class EkBasis extends HTMLElement {
   getCardSize() { return 4; }
   getGridOptions() { return { columns: 6, rows: 4, min_columns: 3, min_rows: 3 }; }
 
-  disconnectedCallback() { this._schliessen(true); }
+  connectedCallback() {
+    if (!this._ro && window.ResizeObserver) this._ro = new ResizeObserver(() => this._passenBald());
+    this._ro?.observe(this);
+    this._passenBald();
+  }
+
+  disconnectedCallback() {
+    this._ro?.disconnect();
+    this._schliessen(true);
+  }
+
+  _passenBald() {
+    if (this._passenRaf) return;
+    this._passenRaf = requestAnimationFrame(() => { this._passenRaf = null; this._passen(); });
+  }
+
+  /* Kachel an die Größe anpassen: Unwichtiges ausblenden (data-opt, höhere Zahl zuerst), dann skalieren */
+  _passen() {
+    const card = this.shadowRoot?.querySelector("ha-card.kachel");
+    const inh = card?.querySelector(".inhalt");
+    if (!inh) return;
+    const opt = [...inh.querySelectorAll("[data-opt]")];
+    opt.forEach((e) => (e.style.display = ""));
+    inh.style.zoom = "";
+    inh.style.height = "auto";
+    const H = card.clientHeight, W = card.clientWidth;
+    if (!H || !W) { inh.style.height = ""; return; }
+    const nat = () => inh.scrollHeight;
+    const breit = () => inh.scrollWidth <= W + 1;
+    /* Höhe richtet sich nach dem Inhalt (z. B. Masonry): nichts tun */
+    if (Math.abs(nat() - H) < 3) { inh.style.height = ""; return; }
+    const stufen = [...new Set(opt.map((e) => +e.dataset.opt || 1))].sort((a, b) => b - a);
+    for (const s of stufen) {
+      if (nat() <= H / 0.88 && breit()) break;
+      opt.filter((e) => (+e.dataset.opt || 1) === s).forEach((e) => (e.style.display = "none"));
+    }
+    let z = Math.max(0.55, Math.min(1.4, H / Math.max(1, nat())));
+    const setzen = () => { inh.style.zoom = String(z); inh.style.height = `${H / z}px`; };
+    setzen();
+    for (let i = 0; i < 20 && z > 0.55 && (card.scrollHeight > H + 1 || card.scrollWidth > W + 1); i++) { z = Math.max(0.55, z - 0.05); setzen(); }
+    this._z = z;
+  }
 
   _sammeln() {
     const l = new Set(this._sammelnExtra());
@@ -761,6 +803,7 @@ class EkBasis extends HTMLElement {
     if (sig !== this._kSig) {
       this._kSig = sig;
       this._kachelUpdate();
+      this._passen();
     }
     if (this._pop) this._popUpdate();
   }
@@ -1702,6 +1745,7 @@ const ekInW = (s) => {
   const u = String(s.attributes?.unit_of_measurement || "W").toLowerCase();
   return u === "kw" ? v * 1000 : u === "mw" ? v * 1e6 : v;
 };
+const EK_STAT_CACHE = new Map();
 const ekMs = (t) => (typeof t === "number" ? (t < 1e12 ? t * 1000 : t) : new Date(t).getTime());
 const ekTagStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
@@ -1767,6 +1811,7 @@ ha-card.kachel.hell .k-kopf-pill { background: rgba(0,0,0,.08); }
 .k-auto ha-icon { --mdc-icon-size: 22px; color: var(--ek-text2); flex: none; }
 .k-auto .kw-rechts { margin-left: auto; text-align: right; }
 .inhalt.ek { justify-content: flex-start; }
+.inhalt.ek > .k-werte { flex: 1; grid-auto-rows: 1fr; }
 
 /* Verlauf */
 .vl { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
@@ -1905,7 +1950,14 @@ class EnergieKostenKarte extends EkBasis {
   async _statLaden() {
     if (this._statLaedt || !this._hass?.callWS) return;
     const ids = this._statIds();
-    if (!ids.length) return;
+    if (!ids.length) { if (!this._stat) { this._stat = { t: Date.now(), hour: {}, day: {}, month: {}, leer: true }; this._kSig = null; this._update(); } return; }
+    const schluessel = ids.join(",");
+    const alt = EK_STAT_CACHE.get(schluessel);
+    if (alt && Date.now() - alt.t < 300000) {
+      if (this._stat !== alt) { this._stat = alt; this._statV++; this._kSig = null; this._update(); }
+      return;
+    }
+    if (alt && !this._stat) { this._stat = alt; this._statV++; this._kSig = null; }
     this._statLaedt = true;
     const jetzt = new Date();
     const heute = ekTagStart(jetzt);
@@ -1919,14 +1971,16 @@ class EnergieKostenKarte extends EkBasis {
       types: ["change", "state"],
       units: { energy: "kWh" },
     }).catch(() => ({}));
+    const mitFrist = (p) => Promise.race([p, new Promise((ok) => setTimeout(() => ok({}), 20000))]);
     try {
-      const [h, d, m] = await Promise.all([holen(heute, "hour"), holen(Math.min(monat, heute - 6 * 86400000), "day"), holen(jahr, "month")]);
+      const [h, d, m] = await Promise.all([mitFrist(holen(heute, "hour")), mitFrist(holen(Math.min(monat, heute - 6 * 86400000), "day")), mitFrist(holen(jahr, "month"))]);
       const glatt = (r) => {
         const o = {};
         Object.entries(r || {}).forEach(([id, l]) => { o[id] = (l || []).map((p) => ({ t: ekMs(p.start), c: p.change ?? 0, s: p.state })); });
         return o;
       };
-      this._stat = { t: Date.now(), hour: glatt(h), day: glatt(d), month: glatt(m), ids: ids.join(",") };
+      this._stat = { t: Date.now(), hour: glatt(h), day: glatt(d), month: glatt(m), ids: schluessel };
+      EK_STAT_CACHE.set(schluessel, this._stat);
     } catch (e) {
       this._stat = { t: Date.now(), hour: {}, day: {}, month: {}, fehler: true };
     }
@@ -2012,7 +2066,7 @@ class EnergieKostenKarte extends EkBasis {
     const z = (zeit) => (this._zc && this._zc[zeit]) || (this._zc = { ...(this._zc || {}), [zeit]: this._zahlen(zeit) })[zeit];
     const H = z("heute");
     switch (k) {
-      case "heute": return { lbl: "Strom heute", zahl: ekEuro(H.kosten), einheit: "€", unter: H.bezug !== null ? `${ekKwh(H.bezug)} kWh vom Netz` : "Statistik fehlt", ent: c.bezug };
+      case "heute": return { lbl: "Strom heute", zahl: ekEuro(H.kosten), einheit: "€", unter: H.bezug !== null ? `${ekKwh(H.bezug)} kWh vom Netz` : !this._stat ? "lädt …" : !c.bezug ? "Netzbezug-Zähler wählen" : "Keine Statistik", ent: c.bezug };
       case "monat": { const M = z("monat"); return { lbl: "Dieser Monat", zahl: ekEuro(M.kosten), einheit: "€", unter: M.prognose ? `Prognose ${ekEuro(M.prognose, 0)} €` : M.bezug !== null ? `${ekKwh(M.bezug)} kWh` : "", ent: c.bezug }; }
       case "jahr": { const J = z("jahr"); return { lbl: "Dieses Jahr", zahl: ekEuro(J.kosten, 0), einheit: "€", unter: J.bezug !== null ? `${ekKwh(J.bezug)} kWh vom Netz` : "", ent: c.bezug }; }
       case "pv": return c.pv.length ? { lbl: "PV-Ertrag heute", zahl: ekKwh(H.pv), einheit: "kWh", unter: H.gespart !== null ? `≙ ${ekEuro(H.gespart)} € gespart` : "", gut: true, ent: c.pv[0] } : null;
@@ -2065,7 +2119,7 @@ class EnergieKostenKarte extends EkBasis {
         </div>
         ${pv !== null ? `<div class="k-kopf-pill"><ha-icon icon="mdi:white-balance-sunny"></ha-icon>${ekWatt(pv)}</div>` : ""}
       </div>
-      <div class="k-werte">${werte.map(([k, w]) => this._kwHtml(w, k)).join("")}</div>
+      <div class="k-werte">${werte.map(([k, w], n) => this._kwHtml(w, k).replace('class="k-wert', `data-opt="${k === "auto" || n >= 4 ? 3 : n >= 2 ? 2 : 0}" class="k-wert`).replace(/data-opt="0" /, "").replace(/class="kw-unter/g, 'data-opt="1" class="kw-unter')).join("")}</div>
     </div>`;
   }
 
