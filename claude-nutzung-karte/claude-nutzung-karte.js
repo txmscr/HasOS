@@ -6,7 +6,7 @@
  * Version 1.3.0
  */
 
-const CNK_VERSION = '1.7.2';
+const CNK_VERSION = '1.7.3';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -997,9 +997,12 @@ class ClaudeNutzungKarte extends HTMLElement {
     }
     const allowed = Math.min(100, perDay * (idx + 1)); // bis Ende heute insgesamt erlaubt
     const stats = [['Tageslimit', `${cnkFmtNum(perDay, 1)} %`, `100 % \u00f7 ${cnkFmtNum(total, total % 1 ? 1 : 0)} Tage \u00b7 Tag ${idx + 1}`]];
+    const nextStart = Math.min(dayStart + DAY, l.reset);
+    const newDay = `Neuer Tag ${cnkFmtWhen(nextStart)} \u00b7 in ${cnkFmtDur(nextStart - now)}`;
     let verdict = '';
     let vcol = 'var(--cnk-sub)';
     let barW = null;
+    let barPct = null;
     if (base != null) {
       const used = Math.max(0, l.pct - (l.pct < base ? 0 : base));
       const left = perDay - used;
@@ -1008,6 +1011,7 @@ class ClaudeNutzungKarte extends HTMLElement {
       else if (r <= 1) { verdict = 'Tageslimit fast erreicht \u2013 etwas langsamer machen'; vcol = this._col('warn_color', CNK_COLORS.warn); }
       else { verdict = 'Tageslimit \u00fcberschritten \u2013 langsamer machen'; vcol = this._col('bad_color', CNK_COLORS.bad); }
       barW = cnkClamp(r * 100, 0, 100);
+      barPct = r * 100;
       stats.push(['Heute verbraucht', `${cnkFmtNum(used, 1)} %`, `${cnkFmtNum(Math.min(r * 100, 999))} % vom Tageslimit`]);
       stats.push([left >= 0 ? 'Heute noch' : 'Heute dr\u00fcber', `${cnkFmtNum(Math.abs(left), 1)} %`, left >= 0 ? 'bis zum Tageslimit' : 'mehr als geplant']);
     } else {
@@ -1018,7 +1022,8 @@ class ClaudeNutzungKarte extends HTMLElement {
     return `
         <div class="day-t">Tageslimit</div>
         ${verdict ? `<div class="status" style="color:${vcol};margin-bottom:8px">${cnkEsc(verdict)}</div>` : ''}
-        ${barW != null ? `<div class="bar click-b" ${hist} style="margin:0 0 10px"><div class="fill" style="width:${barW.toFixed(1)}%;background:${vcol}"></div></div>` : ''}
+        ${barW != null ? `<div class="day-bar"><span style="color:${vcol}">${cnkFmtNum(Math.min(barPct, 999))} % vom Tageslimit</span><span>${cnkEsc(newDay)}</span></div>
+        <div class="bar click-b" ${hist} style="margin:0 0 10px"><div class="fill" style="width:${barW.toFixed(1)}%;background:${vcol}"></div></div>` : `<div class="day-bar"><span></span><span>${cnkEsc(newDay)}</span></div>`}
         <div class="stats">
           ${stats
             .map(
@@ -1446,6 +1451,8 @@ const CNK_POPUP_CSS = `
   .bar { position: relative; height: 10px; border-radius: 999px; background: var(--cnk-track); margin: 10px 0 8px; }
   .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
   .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--cnk-marker); }
+  .day-bar { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--cnk-sub); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+  .day-bar span:first-child { font-weight: 600; }
   .day-t { font-size: 12px; font-weight: 600; color: var(--cnk-sub); text-transform: uppercase; letter-spacing: .05em; margin: 2px 0 6px; }
   .status { font-size: 13px; font-weight: 500; margin-bottom: 12px; min-height: 1em; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
