@@ -18,7 +18,7 @@
  *                Ressource: /local/anwesenheit-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AW_VERSION = "1.1.0";
+const AW_VERSION = "1.1.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -1385,6 +1385,10 @@ ha-card.kachel:active { transform: scale(.985); }
 ha-card.kachel.mehr-plaene .k-links { flex: 1 1 38%; }
 ha-card.kachel.mehr-plaene .k-plan { flex: 1 1 62%; }
 ha-card.kachel.mehr-plaene .k-plan svg { max-height: 150px; }
+ha-card.kachel.ohne-links .k-plan { flex: 1 1 100%; justify-content: center; }
+ha-card.kachel.ohne-links .k-plan { gap: 22px; }
+ha-card.kachel.ohne-links .k-plan-teil { flex: 0 1 auto; }
+ha-card.kachel.ohne-links .k-plan-teil svg { width: auto; max-width: 100%; }
 .k-wo { min-width: 0; }
 .k-wo-gross { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .k-wo-unter { font-size: 13px; color: var(--aw-text2); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1747,6 +1751,10 @@ class AnwesenheitKarte extends HTMLElement {
       const inf = this._raumInfo(i);
       return `<div class="k-plan-teil ${inf.an ? "an" : ""}">${awPlanSvg(c.raeume[i], inf, { klein: true })}${plaene.length > 1 ? `<span class="k-plan-name">${awEsc(c.raeume[i].name || "")}</span>` : ""}</div>`;
     }).join("")}</div>` : "";
+    const chips = infos.length ? `<div class="k-chips">${infos.map((i) => `<span class="k-chip ${i.klasse}" title="${awEsc(i.lbl)}"><ha-icon icon="${awEsc(i.icon)}"></ha-icon>${c.kachel_beschriftung ? `<span class="k-lbl">${awEsc(i.lbl)}</span>` : ""}${awEsc(i.text)}</span>`).join("")}</div>` : "";
+    /* Ohne Text links stehen die Pläne mittig über die ganze Breite */
+    const links = wo || chips ? `<div class="k-links">${wo}${chips}</div>` : "";
+    if (!links) card.classList.add("ohne-links");
     card.innerHTML = `
       <div class="inhalt">
         <div class="kopf">
@@ -1758,10 +1766,7 @@ class AnwesenheitKarte extends HTMLElement {
           ${bewohner}
         </div>
         <div class="k-mitte">
-          <div class="k-links">
-            ${wo}
-            ${infos.length ? `<div class="k-chips">${infos.map((i) => `<span class="k-chip ${i.klasse}" title="${awEsc(i.lbl)}"><ha-icon icon="${awEsc(i.icon)}"></ha-icon>${c.kachel_beschriftung ? `<span class="k-lbl">${awEsc(i.lbl)}</span>` : ""}${awEsc(i.text)}</span>`).join("")}</div>` : ""}
-          </div>
+          ${links}
           ${plan}
         </div>
         ${raeume ? `<div class="k-raeume">${raeume}</div>` : ""}
