@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte für **Saugroboter** und **Saug-Wisch-Roboter** (z. B.
 
 Die Karte ist an keinen Hersteller gebunden: Sie nutzt die normale `vacuum`-Entität von Home Assistant, alle weiteren Entitäten ordnest du frei zu. **„Automatisch suchen“** im Editor füllt die Felder aus den Entitäten deines Roboters.
 
-**Aktuelle Version:** 1.1.0
+**Aktuelle Version:** 1.1.1
 
 ## Schnellstart
 
@@ -79,14 +79,14 @@ Ohne HACS:
 
 1. [`saugroboter-karte.js`](saugroboter-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/saugroboter-karte.js?v=1.1.0`
+   - URL: `/local/saugroboter-karte.js?v=1.1.1`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Saugroboter Karte“**.
 
 > **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
 
-Kontrolle: In der Browser-Konsole (F12) erscheint `SAUGROBOTER-KARTE v1.1.0`.
+Kontrolle: In der Browser-Konsole (F12) erscheint `SAUGROBOTER-KARTE v1.1.1`.
 
 ### Bild deines Roboters
 
@@ -291,5 +291,6 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 
 | Version | Änderung |
 |---|---|
+| 1.1.1 | Fehler behoben: Kachel wurde mit der Zeit immer runder (Eckenradius wuchs beim automatischen Anpassen der Größe) |
 | 1.1.0 | Kachel passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert (nichts läuft mehr über den Rand), größer gezogen wächst er mit |
 | 1.0.0 | Erste Version: Kachel mit Bild, Status, Akku, Schnelltasten und wählbaren Infos; Pop-up mit Roboter, Steuerung, Akku, Karte, Saugstufe, Wischen, Räumen, Station, Wartung und Statistik; Detail-Pop-ups mit Verlauf; „Automatisch suchen“ |
