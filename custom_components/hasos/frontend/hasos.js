@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.8.1)
+/*! HasOS – Home Assistant Karten (Paket v2.8.2)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -12458,10 +12458,10 @@ console.info(
   console.error("HasOS: energie-fluss-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-kosten-karte v1.1.0 ===== */
+/* ===== energie-kosten-karte v1.2.0 ===== */
 try {
 /*
- * energie-kosten-karte.js  –  custom:energie-kosten-karte  v1.1.0
+ * energie-kosten-karte.js  –  custom:energie-kosten-karte  v1.2.0
  *
  * Stromkosten in Euro aus den Zählern, die du auch im Energie-Dashboard nutzt.
  *
@@ -12477,10 +12477,10 @@ try {
  * aus einem Sensor, Grundpreis und Einspeisevergütung optional.
  *
  * Installation:  /config/www/energie-kosten-karte.js
- *                Ressource: /local/energie-kosten-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
+ *                Ressource: /local/energie-kosten-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const EK_VERSION = "1.1.0";
+const EK_VERSION = "1.2.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -12727,6 +12727,7 @@ if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-edit
 
 const EK_CSS_BASIS = `
 :host {
+  display: block; height: 100%;
   --ek-bg: var(--ha-card-background, var(--card-background-color, #1c1c1e));
   --ek-block: rgba(255,255,255,.045);
   --ek-blockbg: var(--ek-block);
@@ -12749,13 +12750,13 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* ---------- Kachel ---------- */
 ha-card.kachel {
-  display: block; position: relative; overflow: hidden; height: 100%; min-height: 190px;
+  display: block; position: relative; overflow: hidden; height: 100%;
   border-radius: var(--ek-radius); cursor: pointer; background: var(--ek-bg);
   border: 1px solid var(--ek-rand); color: var(--ek-text); transition: transform .15s ease;
   -webkit-tap-highlight-color: transparent;
 }
 ha-card.kachel:active { transform: scale(.985); }
-.inhalt { position: relative; height: 100%; min-height: 190px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.inhalt { position: relative; height: 100%; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
 .kopf { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .ikon { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.1); color: var(--ek-akzent); --mdc-icon-size: 24px; }
 .kopf-text { min-width: 0; }
@@ -13201,7 +13202,48 @@ class EkBasis extends HTMLElement {
   getCardSize() { return 4; }
   getGridOptions() { return { columns: 6, rows: 4, min_columns: 3, min_rows: 3 }; }
 
-  disconnectedCallback() { this._schliessen(true); }
+  connectedCallback() {
+    if (!this._ro && window.ResizeObserver) this._ro = new ResizeObserver(() => this._passenBald());
+    this._ro?.observe(this);
+    this._passenBald();
+  }
+
+  disconnectedCallback() {
+    this._ro?.disconnect();
+    this._schliessen(true);
+  }
+
+  _passenBald() {
+    if (this._passenRaf) return;
+    this._passenRaf = requestAnimationFrame(() => { this._passenRaf = null; this._passen(); });
+  }
+
+  /* Kachel an die Größe anpassen: Unwichtiges ausblenden (data-opt, höhere Zahl zuerst), dann skalieren */
+  _passen() {
+    const card = this.shadowRoot?.querySelector("ha-card.kachel");
+    const inh = card?.querySelector(".inhalt");
+    if (!inh) return;
+    const opt = [...inh.querySelectorAll("[data-opt]")];
+    opt.forEach((e) => (e.style.display = ""));
+    inh.style.zoom = "";
+    inh.style.height = "auto";
+    const H = card.clientHeight, W = card.clientWidth;
+    if (!H || !W) { inh.style.height = ""; return; }
+    const nat = () => inh.scrollHeight;
+    const breit = () => inh.scrollWidth <= W + 1;
+    /* Höhe richtet sich nach dem Inhalt (z. B. Masonry): nichts tun */
+    if (Math.abs(nat() - H) < 3) { inh.style.height = ""; return; }
+    const stufen = [...new Set(opt.map((e) => +e.dataset.opt || 1))].sort((a, b) => b - a);
+    for (const s of stufen) {
+      if (nat() <= H / 0.88 && breit()) break;
+      opt.filter((e) => (+e.dataset.opt || 1) === s).forEach((e) => (e.style.display = "none"));
+    }
+    let z = Math.max(0.55, Math.min(1.4, H / Math.max(1, nat())));
+    const setzen = () => { inh.style.zoom = String(z); inh.style.height = `${H / z}px`; };
+    setzen();
+    for (let i = 0; i < 20 && z > 0.55 && (card.scrollHeight > H + 1 || card.scrollWidth > W + 1); i++) { z = Math.max(0.55, z - 0.05); setzen(); }
+    this._z = z;
+  }
 
   _sammeln() {
     const l = new Set(this._sammelnExtra());
@@ -13223,6 +13265,7 @@ class EkBasis extends HTMLElement {
     if (sig !== this._kSig) {
       this._kSig = sig;
       this._kachelUpdate();
+      this._passen();
     }
     if (this._pop) this._popUpdate();
   }
@@ -14164,6 +14207,7 @@ const ekInW = (s) => {
   const u = String(s.attributes?.unit_of_measurement || "W").toLowerCase();
   return u === "kw" ? v * 1000 : u === "mw" ? v * 1e6 : v;
 };
+const EK_STAT_CACHE = new Map();
 const ekMs = (t) => (typeof t === "number" ? (t < 1e12 ? t * 1000 : t) : new Date(t).getTime());
 const ekTagStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
@@ -14229,6 +14273,7 @@ ha-card.kachel.hell .k-kopf-pill { background: rgba(0,0,0,.08); }
 .k-auto ha-icon { --mdc-icon-size: 22px; color: var(--ek-text2); flex: none; }
 .k-auto .kw-rechts { margin-left: auto; text-align: right; }
 .inhalt.ek { justify-content: flex-start; }
+.inhalt.ek > .k-werte { flex: 1; grid-auto-rows: 1fr; }
 
 /* Verlauf */
 .vl { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
@@ -14367,7 +14412,14 @@ class EnergieKostenKarte extends EkBasis {
   async _statLaden() {
     if (this._statLaedt || !this._hass?.callWS) return;
     const ids = this._statIds();
-    if (!ids.length) return;
+    if (!ids.length) { if (!this._stat) { this._stat = { t: Date.now(), hour: {}, day: {}, month: {}, leer: true }; this._kSig = null; this._update(); } return; }
+    const schluessel = ids.join(",");
+    const alt = EK_STAT_CACHE.get(schluessel);
+    if (alt && Date.now() - alt.t < 300000) {
+      if (this._stat !== alt) { this._stat = alt; this._statV++; this._kSig = null; this._update(); }
+      return;
+    }
+    if (alt && !this._stat) { this._stat = alt; this._statV++; this._kSig = null; }
     this._statLaedt = true;
     const jetzt = new Date();
     const heute = ekTagStart(jetzt);
@@ -14381,14 +14433,16 @@ class EnergieKostenKarte extends EkBasis {
       types: ["change", "state"],
       units: { energy: "kWh" },
     }).catch(() => ({}));
+    const mitFrist = (p) => Promise.race([p, new Promise((ok) => setTimeout(() => ok({}), 20000))]);
     try {
-      const [h, d, m] = await Promise.all([holen(heute, "hour"), holen(Math.min(monat, heute - 6 * 86400000), "day"), holen(jahr, "month")]);
+      const [h, d, m] = await Promise.all([mitFrist(holen(heute, "hour")), mitFrist(holen(Math.min(monat, heute - 6 * 86400000), "day")), mitFrist(holen(jahr, "month"))]);
       const glatt = (r) => {
         const o = {};
         Object.entries(r || {}).forEach(([id, l]) => { o[id] = (l || []).map((p) => ({ t: ekMs(p.start), c: p.change ?? 0, s: p.state })); });
         return o;
       };
-      this._stat = { t: Date.now(), hour: glatt(h), day: glatt(d), month: glatt(m), ids: ids.join(",") };
+      this._stat = { t: Date.now(), hour: glatt(h), day: glatt(d), month: glatt(m), ids: schluessel };
+      EK_STAT_CACHE.set(schluessel, this._stat);
     } catch (e) {
       this._stat = { t: Date.now(), hour: {}, day: {}, month: {}, fehler: true };
     }
@@ -14474,7 +14528,7 @@ class EnergieKostenKarte extends EkBasis {
     const z = (zeit) => (this._zc && this._zc[zeit]) || (this._zc = { ...(this._zc || {}), [zeit]: this._zahlen(zeit) })[zeit];
     const H = z("heute");
     switch (k) {
-      case "heute": return { lbl: "Strom heute", zahl: ekEuro(H.kosten), einheit: "€", unter: H.bezug !== null ? `${ekKwh(H.bezug)} kWh vom Netz` : "Statistik fehlt", ent: c.bezug };
+      case "heute": return { lbl: "Strom heute", zahl: ekEuro(H.kosten), einheit: "€", unter: H.bezug !== null ? `${ekKwh(H.bezug)} kWh vom Netz` : !this._stat ? "lädt …" : !c.bezug ? "Netzbezug-Zähler wählen" : "Keine Statistik", ent: c.bezug };
       case "monat": { const M = z("monat"); return { lbl: "Dieser Monat", zahl: ekEuro(M.kosten), einheit: "€", unter: M.prognose ? `Prognose ${ekEuro(M.prognose, 0)} €` : M.bezug !== null ? `${ekKwh(M.bezug)} kWh` : "", ent: c.bezug }; }
       case "jahr": { const J = z("jahr"); return { lbl: "Dieses Jahr", zahl: ekEuro(J.kosten, 0), einheit: "€", unter: J.bezug !== null ? `${ekKwh(J.bezug)} kWh vom Netz` : "", ent: c.bezug }; }
       case "pv": return c.pv.length ? { lbl: "PV-Ertrag heute", zahl: ekKwh(H.pv), einheit: "kWh", unter: H.gespart !== null ? `≙ ${ekEuro(H.gespart)} € gespart` : "", gut: true, ent: c.pv[0] } : null;
@@ -14527,7 +14581,7 @@ class EnergieKostenKarte extends EkBasis {
         </div>
         ${pv !== null ? `<div class="k-kopf-pill"><ha-icon icon="mdi:white-balance-sunny"></ha-icon>${ekWatt(pv)}</div>` : ""}
       </div>
-      <div class="k-werte">${werte.map(([k, w]) => this._kwHtml(w, k)).join("")}</div>
+      <div class="k-werte">${werte.map(([k, w], n) => this._kwHtml(w, k).replace('class="k-wert', `data-opt="${k === "auto" || n >= 4 ? 3 : n >= 2 ? 2 : 0}" class="k-wert`).replace(/data-opt="0" /, "").replace(/class="kw-unter/g, 'data-opt="1" class="kw-unter')).join("")}</div>
     </div>`;
   }
 
@@ -14855,7 +14909,7 @@ if (!window.customCards.some((c) => c.type === "energie-kosten-karte")) {
 
 console.info(`%c ENERGIE-KOSTEN-KARTE %c v${EK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("energie-kosten-karte 1.1.0");
+  __hasosKarten.push("energie-kosten-karte 1.2.0");
 } catch (e) {
   console.error("HasOS: energie-kosten-karte konnte nicht geladen werden", e);
 }
@@ -15497,10 +15551,10 @@ console.info(
   console.error("HasOS: frei-raster-ansicht konnte nicht geladen werden", e);
 }
 
-/* ===== haus-status-karte v1.0.0 ===== */
+/* ===== haus-status-karte v1.1.0 ===== */
 try {
 /*
- * haus-status-karte.js  –  custom:haus-status-karte  v1.0.0
+ * haus-status-karte.js  –  custom:haus-status-karte  v1.1.0
  *
  * Kachel:  Zähler für offene Fenster, Türen und Rollläden, Lichter und Geräte, die an
  *          sind, und Heizungen, die heizen. Offenes wird orange, Lichter in der
@@ -15513,10 +15567,10 @@ try {
  *          „Alle Rollläden zu“, „Gute Nacht“ und eigene Skripte.
  *
  * Installation:  /config/www/haus-status-karte.js
- *                Ressource: /local/haus-status-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
+ *                Ressource: /local/haus-status-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const HS_VERSION = "1.0.0";
+const HS_VERSION = "1.1.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -15763,6 +15817,7 @@ if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-edit
 
 const HS_CSS_BASIS = `
 :host {
+  display: block; height: 100%;
   --hs-bg: var(--ha-card-background, var(--card-background-color, #1c1c1e));
   --hs-block: rgba(255,255,255,.045);
   --hs-blockbg: var(--hs-block);
@@ -15785,13 +15840,13 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* ---------- Kachel ---------- */
 ha-card.kachel {
-  display: block; position: relative; overflow: hidden; height: 100%; min-height: 190px;
+  display: block; position: relative; overflow: hidden; height: 100%;
   border-radius: var(--hs-radius); cursor: pointer; background: var(--hs-bg);
   border: 1px solid var(--hs-rand); color: var(--hs-text); transition: transform .15s ease;
   -webkit-tap-highlight-color: transparent;
 }
 ha-card.kachel:active { transform: scale(.985); }
-.inhalt { position: relative; height: 100%; min-height: 190px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.inhalt { position: relative; height: 100%; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
 .kopf { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .ikon { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.1); color: var(--hs-akzent); --mdc-icon-size: 24px; }
 .kopf-text { min-width: 0; }
@@ -16237,7 +16292,48 @@ class HsBasis extends HTMLElement {
   getCardSize() { return 4; }
   getGridOptions() { return { columns: 6, rows: 4, min_columns: 3, min_rows: 3 }; }
 
-  disconnectedCallback() { this._schliessen(true); }
+  connectedCallback() {
+    if (!this._ro && window.ResizeObserver) this._ro = new ResizeObserver(() => this._passenBald());
+    this._ro?.observe(this);
+    this._passenBald();
+  }
+
+  disconnectedCallback() {
+    this._ro?.disconnect();
+    this._schliessen(true);
+  }
+
+  _passenBald() {
+    if (this._passenRaf) return;
+    this._passenRaf = requestAnimationFrame(() => { this._passenRaf = null; this._passen(); });
+  }
+
+  /* Kachel an die Größe anpassen: Unwichtiges ausblenden (data-opt, höhere Zahl zuerst), dann skalieren */
+  _passen() {
+    const card = this.shadowRoot?.querySelector("ha-card.kachel");
+    const inh = card?.querySelector(".inhalt");
+    if (!inh) return;
+    const opt = [...inh.querySelectorAll("[data-opt]")];
+    opt.forEach((e) => (e.style.display = ""));
+    inh.style.zoom = "";
+    inh.style.height = "auto";
+    const H = card.clientHeight, W = card.clientWidth;
+    if (!H || !W) { inh.style.height = ""; return; }
+    const nat = () => inh.scrollHeight;
+    const breit = () => inh.scrollWidth <= W + 1;
+    /* Höhe richtet sich nach dem Inhalt (z. B. Masonry): nichts tun */
+    if (Math.abs(nat() - H) < 3) { inh.style.height = ""; return; }
+    const stufen = [...new Set(opt.map((e) => +e.dataset.opt || 1))].sort((a, b) => b - a);
+    for (const s of stufen) {
+      if (nat() <= H / 0.88 && breit()) break;
+      opt.filter((e) => (+e.dataset.opt || 1) === s).forEach((e) => (e.style.display = "none"));
+    }
+    let z = Math.max(0.55, Math.min(1.4, H / Math.max(1, nat())));
+    const setzen = () => { inh.style.zoom = String(z); inh.style.height = `${H / z}px`; };
+    setzen();
+    for (let i = 0; i < 20 && z > 0.55 && (card.scrollHeight > H + 1 || card.scrollWidth > W + 1); i++) { z = Math.max(0.55, z - 0.05); setzen(); }
+    this._z = z;
+  }
 
   _sammeln() {
     const l = new Set(this._sammelnExtra());
@@ -16259,6 +16355,7 @@ class HsBasis extends HTMLElement {
     if (sig !== this._kSig) {
       this._kSig = sig;
       this._kachelUpdate();
+      this._passen();
     }
     if (this._pop) this._popUpdate();
   }
@@ -17238,8 +17335,8 @@ function hsStandard(hass) {
 /* ---------------- Styles ---------------- */
 
 const HS_CSS = HS_CSS_BASIS + `
-.inhalt.hs { justify-content: flex-start; gap: 12px; }
-.zaehler { display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 6px; }
+.inhalt.hs { justify-content: center; gap: 12px; }
+.zaehler { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 .zl-k { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 4px; border-radius: 16px; background: rgba(255,255,255,.06); text-align: center; --mdc-icon-size: 22px; min-width: 0; transition: transform .15s; }
 .zl-k:active { transform: scale(.96); }
 .zl-k ha-icon { color: var(--hs-text2); }
@@ -17374,15 +17471,15 @@ class HausStatusKarte extends HsBasis {
         const a = HS_ARTEN[k], v = z[k];
         const kl = v.an ? (a.warn ? "warn" : a.akz ? "akz" : "") : "";
         const zahl = ["rollladen", "fenster", "tuer"].includes(k) && v.gesamt > 1 ? `${v.an}/${v.gesamt}` : v.an;
-        return `<button class="zl-k ${kl}" data-kakt="kat" data-v="${k}"><ha-icon icon="${v.an ? a.icon : a.aus_icon}"></ha-icon><b>${zahl}</b><span>${a.mehr}</span></button>`;
+        return `<button class="zl-k ${kl}" data-kakt="kat" data-v="${k}"><ha-icon icon="${v.an ? a.icon : a.aus_icon}"></ha-icon><b>${zahl}</b><span data-opt="1">${a.mehr}</span></button>`;
       }).join("")}</div>` : ""}
-      ${maxChips && aktiv.length ? `<div class="k-chips">${aktiv.slice(0, maxChips).map((e) => {
+      ${maxChips && aktiv.length ? `<div class="k-chips" data-opt="2">${aktiv.slice(0, maxChips).map((e) => {
         const s = h.states[e.entity], a = HS_ARTEN[e.art];
         const n = hsName(h, e.entity, e.name);
         const doppelt = aktiv.filter((x) => hsName(h, x.entity, x.name) === n).length > 1 && e.raum;
         return `<span class="k-chip ${a.warn ? "warn" : "an"}"><ha-icon icon="${hsEsc(this._icon(e, s, true))}"></ha-icon>${hsEsc(n)}${doppelt ? ` · ${hsEsc(e.raum)}` : ""}</span>`;
       }).join("")}${aktiv.length > maxChips ? `<span class="k-chip">+${aktiv.length - maxChips}</span>` : ""}</div>` : !aktiv.length ? `<div class="k-alles-gut"><ha-icon icon="mdi:check-circle"></ha-icon>Alles aus und zu</div>` : ""}
-      ${gn && aktiv.length ? `<div class="k-aktion"><ha-icon icon="mdi:weather-night"></ha-icon>${hsEsc(c.gute_nacht_text || "Alles aus und zu?")}<button class="knopf-akz" data-kakt="gutenacht"><ha-icon icon="mdi:weather-night"></ha-icon>Gute Nacht</button></div>` : ""}
+      ${gn && aktiv.length ? `<div class="k-aktion" data-opt="3"><ha-icon icon="mdi:weather-night"></ha-icon>${hsEsc(c.gute_nacht_text || "Alles aus und zu?")}<button class="knopf-akz" data-kakt="gutenacht"><ha-icon icon="mdi:weather-night"></ha-icon>Gute Nacht</button></div>` : ""}
     </div>`;
   }
 
@@ -17655,7 +17752,7 @@ if (!window.customCards.some((c) => c.type === "haus-status-karte")) {
 
 console.info(`%c HAUS-STATUS-KARTE %c v${HS_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("haus-status-karte 1.0.0");
+  __hasosKarten.push("haus-status-karte 1.1.0");
 } catch (e) {
   console.error("HasOS: haus-status-karte konnte nicht geladen werden", e);
 }
@@ -20853,10 +20950,10 @@ console.info(`%c KAMERA-KARTE %c v${KK_VERSION} `, 'background:#e6c463;color:#3b
   console.error("HasOS: kamera-karte konnte nicht geladen werden", e);
 }
 
-/* ===== medien-karte v1.0.0 ===== */
+/* ===== medien-karte v1.1.0 ===== */
 try {
 /*
- * medien-karte.js  –  custom:medien-karte  v1.0.0
+ * medien-karte.js  –  custom:medien-karte  v1.1.0
  *
  * Für Spotify, Sonos, Denon/HEOS, Echo, Fernseher … (media_player).
  *
@@ -20868,10 +20965,10 @@ try {
  *          Anlage (Schalter), Tasten, Werte, Listen.
  *
  * Installation:  /config/www/medien-karte.js
- *                Ressource: /local/medien-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
+ *                Ressource: /local/medien-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const MK_VERSION = "1.0.0";
+const MK_VERSION = "1.1.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -21118,6 +21215,7 @@ if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-edit
 
 const MK_CSS_BASIS = `
 :host {
+  display: block; height: 100%;
   --mk-bg: var(--ha-card-background, var(--card-background-color, #1c1c1e));
   --mk-block: rgba(255,255,255,.045);
   --mk-blockbg: var(--mk-block);
@@ -21140,13 +21238,13 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* ---------- Kachel ---------- */
 ha-card.kachel {
-  display: block; position: relative; overflow: hidden; height: 100%; min-height: 190px;
+  display: block; position: relative; overflow: hidden; height: 100%;
   border-radius: var(--mk-radius); cursor: pointer; background: var(--mk-bg);
   border: 1px solid var(--mk-rand); color: var(--mk-text); transition: transform .15s ease;
   -webkit-tap-highlight-color: transparent;
 }
 ha-card.kachel:active { transform: scale(.985); }
-.inhalt { position: relative; height: 100%; min-height: 190px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.inhalt { position: relative; height: 100%; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
 .kopf { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .ikon { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.1); color: var(--mk-akzent); --mdc-icon-size: 24px; }
 .kopf-text { min-width: 0; }
@@ -21592,7 +21690,48 @@ class MkBasis extends HTMLElement {
   getCardSize() { return 4; }
   getGridOptions() { return { columns: 6, rows: 4, min_columns: 3, min_rows: 3 }; }
 
-  disconnectedCallback() { this._schliessen(true); }
+  connectedCallback() {
+    if (!this._ro && window.ResizeObserver) this._ro = new ResizeObserver(() => this._passenBald());
+    this._ro?.observe(this);
+    this._passenBald();
+  }
+
+  disconnectedCallback() {
+    this._ro?.disconnect();
+    this._schliessen(true);
+  }
+
+  _passenBald() {
+    if (this._passenRaf) return;
+    this._passenRaf = requestAnimationFrame(() => { this._passenRaf = null; this._passen(); });
+  }
+
+  /* Kachel an die Größe anpassen: Unwichtiges ausblenden (data-opt, höhere Zahl zuerst), dann skalieren */
+  _passen() {
+    const card = this.shadowRoot?.querySelector("ha-card.kachel");
+    const inh = card?.querySelector(".inhalt");
+    if (!inh) return;
+    const opt = [...inh.querySelectorAll("[data-opt]")];
+    opt.forEach((e) => (e.style.display = ""));
+    inh.style.zoom = "";
+    inh.style.height = "auto";
+    const H = card.clientHeight, W = card.clientWidth;
+    if (!H || !W) { inh.style.height = ""; return; }
+    const nat = () => inh.scrollHeight;
+    const breit = () => inh.scrollWidth <= W + 1;
+    /* Höhe richtet sich nach dem Inhalt (z. B. Masonry): nichts tun */
+    if (Math.abs(nat() - H) < 3) { inh.style.height = ""; return; }
+    const stufen = [...new Set(opt.map((e) => +e.dataset.opt || 1))].sort((a, b) => b - a);
+    for (const s of stufen) {
+      if (nat() <= H / 0.88 && breit()) break;
+      opt.filter((e) => (+e.dataset.opt || 1) === s).forEach((e) => (e.style.display = "none"));
+    }
+    let z = Math.max(0.55, Math.min(1.4, H / Math.max(1, nat())));
+    const setzen = () => { inh.style.zoom = String(z); inh.style.height = `${H / z}px`; };
+    setzen();
+    for (let i = 0; i < 20 && z > 0.55 && (card.scrollHeight > H + 1 || card.scrollWidth > W + 1); i++) { z = Math.max(0.55, z - 0.05); setzen(); }
+    this._z = z;
+  }
 
   _sammeln() {
     const l = new Set(this._sammelnExtra());
@@ -21614,6 +21753,7 @@ class MkBasis extends HTMLElement {
     if (sig !== this._kSig) {
       this._kSig = sig;
       this._kachelUpdate();
+      this._passen();
     }
     if (this._pop) this._popUpdate();
   }
@@ -22603,7 +22743,7 @@ function mkStandard(hass) {
 /* ---------------- Styles ---------------- */
 
 const MK_CSS = MK_CSS_BASIS + `
-.inhalt.mk { justify-content: flex-start; gap: 12px; }
+.inhalt.mk { justify-content: center; gap: 12px; }
 .mk-oben { display: flex; gap: 14px; min-width: 0; }
 .cover { flex: none; width: 96px; height: 96px; border-radius: 16px; background: var(--mk-block2) center / cover no-repeat; display: grid; place-items: center; --mdc-icon-size: 40px; color: var(--mk-text2); box-shadow: 0 10px 24px rgba(0,0,0,.35); overflow: hidden; }
 .cover.gross { width: 100%; height: auto; aspect-ratio: 1; max-height: 340px; max-width: 340px; margin: 0 auto; border-radius: 20px; --mdc-icon-size: 80px; }
@@ -22629,6 +22769,8 @@ const MK_CSS = MK_CSS_BASIS + `
 .vol input[type=range]::-webkit-slider-thumb { width: 16px; height: 16px; }
 .vol input[type=range]::-moz-range-thumb { width: 16px; height: 16px; }
 .mk-zeile { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mk-vol { flex: 1; display: flex; min-width: 110px; }
+.mk-vol .vol { min-width: 0; }
 .p-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .p-chip { display: flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: rgba(255,255,255,.08); font-size: 12.5px; font-weight: 500; --mdc-icon-size: 15px; max-width: 100%; }
 .p-chip.an { background: var(--mk-akzent); color: var(--mk-akzent-text); }
@@ -22697,6 +22839,8 @@ class MedienKarte extends MkBasis {
   getGridOptions() { return { columns: 6, rows: 4, min_columns: 4, min_rows: 3 }; }
 
   connectedCallback() {
+    super.connectedCallback();
+    clearInterval(this._takt);
     this._takt = setInterval(() => {
       const s = this._hass?.states?.[this._aktiv()];
       if (!mkSpielt(s)) return;
@@ -22828,8 +22972,8 @@ class MedienKarte extends MkBasis {
           ${this._fortschritt(i)}
         </div>
       </div>
-      <div class="mk-zeile"><div class="steuer">${this._steuerHtml(ent)}</div>${c.kachel_lautstaerke !== false ? this._volHtml(ent) : ""}</div>
-      ${c.kachel_player !== false && c.player.length > 1 ? `<div class="p-chips">${this._chipsHtml(ent)}</div>` : ""}
+      <div class="mk-zeile"><div class="steuer">${this._steuerHtml(ent)}</div>${c.kachel_lautstaerke !== false ? `<div class="mk-vol" data-opt="2">${this._volHtml(ent)}</div>` : ""}</div>
+      ${c.kachel_player !== false && c.player.length > 1 ? `<div class="p-chips" data-opt="3">${this._chipsHtml(ent)}</div>` : ""}
     </div>`;
   }
 
@@ -23065,7 +23209,7 @@ if (!window.customCards.some((c) => c.type === "medien-karte")) {
 
 console.info(`%c MEDIEN-KARTE %c v${MK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("medien-karte 1.0.0");
+  __hasosKarten.push("medien-karte 1.1.0");
 } catch (e) {
   console.error("HasOS: medien-karte konnte nicht geladen werden", e);
 }
@@ -32771,7 +32915,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.8.1 ",
+  "%c HasOS %c v2.8.2 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
