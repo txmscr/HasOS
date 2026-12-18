@@ -2,7 +2,7 @@
 
 Eine Home-Assistant-Karte für **Spotify**: Die Kachel zeigt **Cover, Titel, Fortschritt, Steuerung, Lautstärke, das aktuelle Gerät** und deine **Playlists zum direkten Antippen**. Ein Tipp öffnet ein Pop-up mit frei anordnenbaren Blöcken: große Wiedergabe, **alle Spotify-Connect-Geräte** (antippen = dort weiterspielen), **Playlists**, **Bibliothek** (Lieblingssongs, Alben, Künstler, Podcasts, Zuletzt gehört, Top-Titel), **Suche**, **Warteschlange**, Favoriten und ein **Einschlaf-Timer**. Playlists, Alben und Künstler öffnen sich mit allen Titeln: einen Titel antippen spielt die Playlist ab dort, das Plus hängt ihn an die Warteschlange.
 
-**Aktuelle Version:** 1.0.0
+**Aktuelle Version:** 1.0.1
 
 ## Voraussetzungen
 
@@ -114,7 +114,7 @@ Der visuelle Editor.
 **Von Hand (nur die Karte, ohne Suche, Warteschlange und Timer):**
 
 1. `spotify-karte.js` nach `/config/www/spotify-karte.js` kopieren.
-2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: `/local/spotify-karte.js?v=1.0.0`, Typ **JavaScript-Modul**.
+2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: `/local/spotify-karte.js?v=1.0.1`, Typ **JavaScript-Modul**.
 3. Browser mit **Strg + F5** neu laden.
 
 ## Optionen
@@ -179,4 +179,5 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 
 | Version | Änderung |
 |---|---|
+| 1.0.1 | Playlists und Bibliothek gehen jetzt auch, wenn Spotify auf dem Handy spielt (vorher „Player does not support browsing media“). Mit HasOS ab 2.10.4 lädt die Karte die Bibliothek direkt über die Integration; Fehler werden nach 20 s neu versucht |
 | 1.0.0 | Erste Version: Kachel mit Cover, Steuerung, Lautstärke, Gerät und Playlists; Pop-up mit Wiedergabe, Geräten (auch einschalten), Playlists, Bibliothek, Suche, Warteschlange, Favoriten und Einschlaf-Timer; Playlists, Alben und Künstler mit allen Titeln |

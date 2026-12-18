@@ -159,6 +159,21 @@ async def suchen(eintrag, text: str, typen: list[str], limit: int) -> dict:
     return erg
 
 
+async def bibliothek(hass: HomeAssistant, eintrag, inhalt_id: str, inhalt_typ: str | None) -> dict:
+    """Bibliothek wie media_player/browse_media, aber ohne die Feature-Prüfung des Players.
+
+    Spielt Spotify auf einem Gerät mit Einschränkungen (z. B. dem Handy), meldet der
+    media_player kein BROWSE_MEDIA mehr und Home Assistant lehnt das Durchsuchen ab.
+    Die Spotify-Integration kann es trotzdem; daher ihre eigene Funktion direkt nutzen.
+    """
+    from homeassistant.components.spotify.browse_media import (  # noqa: PLC0415
+        async_browse_media_internal,
+    )
+
+    erg = await async_browse_media_internal(hass, _client(eintrag), inhalt_typ, inhalt_id)
+    return erg.as_dict()
+
+
 # ---------------------------------------------------------------- Befehle
 
 
@@ -232,7 +247,7 @@ def timer_setzen(hass: HomeAssistant, eintrag, minuten: float) -> dict:
 
 @callback
 def async_register_spotify_websocket(hass: HomeAssistant) -> None:
-    for befehl in (ws_status, ws_geraete, ws_warteschlange, ws_suche, ws_abspielen,
+    for befehl in (ws_status, ws_bibliothek, ws_geraete, ws_warteschlange, ws_suche, ws_abspielen,
                    ws_anhaengen, ws_uebertragen, ws_lautstaerke, ws_timer):
         websocket_api.async_register_command(hass, befehl)
 
@@ -266,6 +281,18 @@ async def ws_status(hass: HomeAssistant, connection, msg: dict) -> None:
         connection.send_result(msg["id"], {"spotify": False, "timer": None})
         return
     connection.send_result(msg["id"], {"spotify": True, "timer": timer_info(hass, eintrag)})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "hasos/spotify/bibliothek", vol.Required("media_content_id"): str,
+     vol.Optional("media_content_type"): vol.Any(str, None), **ENT}
+)
+@websocket_api.async_response
+async def ws_bibliothek(hass: HomeAssistant, connection, msg: dict) -> None:
+    await _ausfuehren(
+        hass, connection, msg,
+        lambda e: bibliothek(hass, e, msg["media_content_id"], msg.get("media_content_type")),
+    )
 
 
 @websocket_api.websocket_command({vol.Required("type"): "hasos/spotify/geraete", **ENT})
