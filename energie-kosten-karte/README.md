@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte, die zeigt, **was dein Strom kostet** und **was deine 
 
 Die Karte rechnet mit der **Langzeit-Statistik** von Home Assistant (wie das Energie-Dashboard). Du brauchst also nur Energie-Zähler in kWh oder Wh (`state_class: total_increasing` oder `total`), keinen extra Kosten-Sensor. Den Strompreis trägst du fest ein oder wählst einen Preis-Sensor (z. B. Tibber, Awattar).
 
-**Aktuelle Version:** 1.0.0
+**Aktuelle Version:** 1.1.0
 
 ## Schnellstart
 
@@ -44,6 +44,10 @@ bloecke:
 |:---:|:---:|
 | <img src="images/kachel.png" width="340"> | <img src="images/popup.png" width="560"> |
 
+| Balken angetippt: Werte des Tages | Stunden eines vergangenen Tages |
+|:---:|:---:|
+| <img src="images/verlauf-details.png" width="440"> | <img src="images/verlauf-stunden.png" width="440"> |
+
 | Detail eines Verbrauchers | Handy | Editor |
 |:---:|:---:|:---:|
 | <img src="images/detail.png" width="320"> | <img src="images/handy.png" width="220"> | <img src="images/editor.png" width="280"> |
@@ -57,6 +61,7 @@ bloecke:
 - **Pop-up** (wie bei Drucker-, Auto- und Saugroboter-Karte)
   - Blöcke frei anordnen (im Editor ziehen oder mit Pfeilen), Größe je Block 1–4 Spalten × 1–3 Reihen
   - **Verlauf**: Balken für Tag (Stunden), Woche, Monat, Jahr; Netzbezug (bezahlt) und Sonne (gespart) gestapelt; in € oder kWh umschaltbar; Summe darunter
+  - **Jeder Balken ist antippbar**: darunter erscheinen die echten Werte genau dieses Tags, dieser Stunde oder dieses Monats (Netzbezug in kWh und €, PV-Ertrag, selbst genutzt, gespart, Autarkie, Einspeisung mit Vergütung) und die größten Verbraucher in diesem Zeitraum; bei Woche und Monat zeigt „Stunden ansehen“ den Tag Stunde für Stunde
   - **Kennzahlen**: frei wählbare Werte als Kacheln
   - **Größte Verbraucher**: Geräte nach Verbrauch heute oder im Monat sortiert, mit kWh, € und Balken
   - **Auto laden**: kWh und € des Monats, heute
@@ -73,14 +78,14 @@ Ohne HACS:
 
 1. [`energie-kosten-karte.js`](energie-kosten-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/energie-kosten-karte.js?v=1.0.0`
+   - URL: `/local/energie-kosten-karte.js?v=1.1.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Energie-Kosten Karte“**.
 
 > **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
 
-Kontrolle: In der Browser-Konsole (F12) erscheint `ENERGIE-KOSTEN-KARTE v1.0.0`.
+Kontrolle: In der Browser-Konsole (F12) erscheint `ENERGIE-KOSTEN-KARTE v1.1.0`.
 
 ### Welcher Zähler?
 
@@ -146,4 +151,5 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 
 | Version | Änderung |
 |---|---|
+| 1.1.0 | Balken im Verlauf antippbar: Werte und größte Verbraucher des gewählten Tags, der Stunde oder des Monats; „Stunden ansehen“ für vergangene Tage |
 | 1.0.0 | Erste Version: Kachel mit Kosten heute/Monat, Prognose, PV-Ertrag und Eigenverbrauch; Pop-up mit Verlauf, Kennzahlen, Verbrauchern, Auto laden und eigenen Blöcken; Detail-Pop-ups; Preis fest oder als Sensor; „Automatisch suchen“ |
