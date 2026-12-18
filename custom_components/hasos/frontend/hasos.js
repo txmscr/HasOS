@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.10.1)
+/*! HasOS – Home Assistant Karten (Paket v2.10.2)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -15991,10 +15991,10 @@ console.info(
   console.error("HasOS: frei-raster-ansicht konnte nicht geladen werden", e);
 }
 
-/* ===== haus-status-karte v1.1.0 ===== */
+/* ===== haus-status-karte v1.2.0 ===== */
 try {
 /*
- * haus-status-karte.js  –  custom:haus-status-karte  v1.1.0
+ * haus-status-karte.js  –  custom:haus-status-karte  v1.2.0
  *
  * Kachel:  Zähler für offene Fenster, Türen und Rollläden, Lichter und Geräte, die an
  *          sind, und Heizungen, die heizen. Offenes wird orange, Lichter in der
@@ -16007,10 +16007,10 @@ try {
  *          „Alle Rollläden zu“, „Gute Nacht“ und eigene Skripte.
  *
  * Installation:  /config/www/haus-status-karte.js
- *                Ressource: /local/haus-status-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
+ *                Ressource: /local/haus-status-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const HS_VERSION = "1.1.0";
+const HS_VERSION = "1.2.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -16757,12 +16757,18 @@ class HsBasis extends HTMLElement {
     opt.forEach((e) => (e.style.display = ""));
     inh.style.zoom = "";
     inh.style.height = "auto";
+    /* Gute-Nacht-Knopf: unten (Standard) oder rechts neben den Zählern */
+    const gnPos = this._gnPosition?.() || "";
+    const gnRechts = (an) => card.classList.toggle("gn-rechts", !!an);
+    gnRechts(gnPos === "rechts");
     const H = card.clientHeight, W = card.clientWidth;
     if (!H || !W) { inh.style.height = ""; return; }
     const nat = () => inh.scrollHeight;
     const breit = () => inh.scrollWidth <= W + 1;
     /* Höhe richtet sich nach dem Inhalt (z. B. Masonry): nichts tun */
     if (Math.abs(nat() - H) < 3) { inh.style.height = ""; return; }
+    /* Automatisch: passt der Knopf unten nicht mehr hin, rückt er nach rechts statt zu verschwinden */
+    if (gnPos === "auto" && nat() > H / 0.88) gnRechts(true);
     const stufen = [...new Set(opt.map((e) => +e.dataset.opt || 1))].sort((a, b) => b - a);
     for (const s of stufen) {
       if (nat() <= H / 0.88 && breit()) break;
@@ -17776,6 +17782,15 @@ function hsStandard(hass) {
 
 const HS_CSS = HS_CSS_BASIS + `
 .inhalt.hs { justify-content: center; gap: 12px; }
+.zl-reihe { display: flex; gap: 6px; align-items: stretch; min-width: 0; }
+.zl-reihe .zaehler { flex: 1; min-width: 0; }
+.zl-gn { display: none; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 76px; max-width: 120px; padding: 9px 10px; border-radius: 16px; background: var(--hs-akzent); color: var(--hs-akzent-text); --mdc-icon-size: 22px; font-size: 12.5px; font-weight: 600; line-height: 1.2; text-align: center; transition: transform .15s; }
+.zl-gn span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+.zl-gn:active { transform: scale(.96); }
+.zl-gn ha-icon { color: var(--hs-akzent-text); }
+.k-aktion .knopf-akz { white-space: nowrap; flex: none; }
+ha-card.kachel.gn-rechts .zl-gn { display: flex; }
+ha-card.kachel.gn-rechts .k-aktion { display: none !important; }
 .zaehler { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 .zl-k { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 4px; border-radius: 16px; background: rgba(255,255,255,.06); text-align: center; --mdc-icon-size: 22px; min-width: 0; transition: transform .15s; }
 .zl-k:active { transform: scale(.96); }
@@ -17907,20 +17922,27 @@ class HausStatusKarte extends HsBasis {
           <div class="status">${hsEsc(teile.slice(0, 2).join(" · ") || "Alles aus und zu")}</div>
         </div>
       </div>
-      ${arten.length ? `<div class="zaehler">${arten.map((k) => {
+      ${arten.length ? `<div class="zl-reihe"><div class="zaehler">${arten.map((k) => {
         const a = HS_ARTEN[k], v = z[k];
         const kl = v.an ? (a.warn ? "warn" : a.akz ? "akz" : "") : "";
         const zahl = ["rollladen", "fenster", "tuer"].includes(k) && v.gesamt > 1 ? `${v.an}/${v.gesamt}` : v.an;
         return `<button class="zl-k ${kl}" data-kakt="kat" data-v="${k}"><ha-icon icon="${v.an ? a.icon : a.aus_icon}"></ha-icon><b>${zahl}</b><span data-opt="1">${a.mehr}</span></button>`;
-      }).join("")}</div>` : ""}
+      }).join("")}</div>${gn && aktiv.length ? `<button class="zl-gn" data-kakt="gutenacht" title="${hsEsc(this._gnKnopf())}"><ha-icon icon="mdi:weather-night"></ha-icon><span>${hsEsc(this._gnKnopf())}</span></button>` : ""}</div>` : ""}
       ${maxChips && aktiv.length ? `<div class="k-chips" data-opt="2">${aktiv.slice(0, maxChips).map((e) => {
         const s = h.states[e.entity], a = HS_ARTEN[e.art];
         const n = hsName(h, e.entity, e.name);
         const doppelt = aktiv.filter((x) => hsName(h, x.entity, x.name) === n).length > 1 && e.raum;
         return `<span class="k-chip ${a.warn ? "warn" : "an"}"><ha-icon icon="${hsEsc(this._icon(e, s, true))}"></ha-icon>${hsEsc(n)}${doppelt ? ` · ${hsEsc(e.raum)}` : ""}</span>`;
       }).join("")}${aktiv.length > maxChips ? `<span class="k-chip">+${aktiv.length - maxChips}</span>` : ""}</div>` : !aktiv.length ? `<div class="k-alles-gut"><ha-icon icon="mdi:check-circle"></ha-icon>Alles aus und zu</div>` : ""}
-      ${gn && aktiv.length ? `<div class="k-aktion" data-opt="3"><ha-icon icon="mdi:weather-night"></ha-icon>${hsEsc(c.gute_nacht_text || "Alles aus und zu?")}<button class="knopf-akz" data-kakt="gutenacht"><ha-icon icon="mdi:weather-night"></ha-icon>Gute Nacht</button></div>` : ""}
+      ${gn && aktiv.length ? `<div class="k-aktion" data-opt="3"><ha-icon icon="mdi:weather-night"></ha-icon>${hsEsc(c.gute_nacht_text || "Alles aus und zu?")}<button class="knopf-akz" data-kakt="gutenacht"><ha-icon icon="mdi:weather-night"></ha-icon>${hsEsc(this._gnKnopf())}</button></div>` : ""}
     </div>`;
+  }
+
+  _gnKnopf() { return String(this._config.gute_nacht_knopf || "").trim() || "Gute Nacht"; }
+
+  _gnPosition() {
+    const p = this._config.gute_nacht_position;
+    return p === "rechts" || p === "unten" ? p : "auto";
   }
 
   _kachelAktion(a, t) {
@@ -17933,7 +17955,7 @@ class HausStatusKarte extends HsBasis {
   _guteNacht() {
     const c = this._config, h = this._hass;
     if (c.gute_nacht_entity) {
-      return c.gute_nacht_rueckfrage === false ? this._druecken(c.gute_nacht_entity) : this._frage("Gute Nacht ausführen?", () => this._druecken(c.gute_nacht_entity));
+      return c.gute_nacht_rueckfrage === false ? this._druecken(c.gute_nacht_entity) : this._frage(`${this._gnKnopf()} ausführen?`, () => this._druecken(c.gute_nacht_entity));
     }
     const aus = Array.isArray(c.gute_nacht_aus) ? c.gute_nacht_aus : ["licht"];
     const zu = c.gute_nacht_rolllaeden !== false;
@@ -17949,7 +17971,7 @@ class HausStatusKarte extends HsBasis {
       if (zuL.length) h.callService("cover", "close_cover", { entity_id: zuL });
     };
     if (c.gute_nacht_rueckfrage === false) return los();
-    this._frage(`Gute Nacht: ${teile.join(" und ")}?`, los);
+    this._frage(`${this._gnKnopf()}: ${teile.join(" und ")}?`, los);
   }
 
   _alleAus(art) {
@@ -18065,7 +18087,7 @@ class HausStatusKarte extends HsBasis {
       const s = h.states[e.entity];
       knopf.push(`<button class="knopf-2" data-akt="taste" data-i="${c.bloecke.indexOf(b)}" data-j="${j}"><ha-icon icon="${hsEsc(e.icon || s?.attributes?.icon || HS_DOM_ICON[hsDom(e.entity)] || "mdi:gesture-tap-button")}"></ha-icon>${hsEsc(hsName(h, e.entity, e.name))}</button>`);
     });
-    if (c.gute_nacht !== false) knopf.push(`<button class="knopf-akz" data-akt="gutenacht" style="margin-left:auto"><ha-icon icon="mdi:weather-night"></ha-icon>Gute Nacht</button>`);
+    if (c.gute_nacht !== false) knopf.push(`<button class="knopf-akz" data-akt="gutenacht" style="margin-left:auto"><ha-icon icon="mdi:weather-night"></ha-icon>${hsEsc(this._gnKnopf())}</button>`);
     return knopf.join("");
   }
 
@@ -18149,6 +18171,8 @@ class HausStatusKarteEditor extends HsBasisEditor {
       <div class="abschnitt">
         <h3>Gute Nacht</h3>
         ${this._cb("gute_nacht", "„Gute Nacht“-Knopf anzeigen", true)}
+        <div class="reihe">${this._txt("gute_nacht_knopf", "Text auf dem Knopf", "text", "Gute Nacht")}${this._txt("gute_nacht_text", "Text daneben (unten)", "text", "Alles aus und zu?")}</div>
+        <div class="reihe">${this._wahl("gute_nacht_position", "Knopf auf der Kachel", [["auto", "Automatisch (unten, bei wenig Platz rechts)"], ["unten", "Immer unten"], ["rechts", "Immer rechts neben den Zählern"]], "auto")}</div>
         ${this._cb("gute_nacht_rueckfrage", "Vorher nachfragen", true)}
         ${this._cb("gute_nacht_rolllaeden", "Rollläden schließen", true)}
         <p class="hinweis">Schaltet aus (wenn kein eigenes Skript gewählt ist):</p>
@@ -18192,7 +18216,7 @@ if (!window.customCards.some((c) => c.type === "haus-status-karte")) {
 
 console.info(`%c HAUS-STATUS-KARTE %c v${HS_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("haus-status-karte 1.1.0");
+  __hasosKarten.push("haus-status-karte 1.2.0");
 } catch (e) {
   console.error("HasOS: haus-status-karte konnte nicht geladen werden", e);
 }
@@ -36742,7 +36766,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.10.1 ",
+  "%c HasOS %c v2.10.2 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
