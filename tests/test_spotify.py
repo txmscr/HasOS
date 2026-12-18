@@ -167,3 +167,25 @@ async def test_einschlaf_timer_abbrechen(hass, hass_ws_client):
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=11))
     await hass.async_block_till_done()
     client._put.assert_not_awaited()
+
+
+async def test_bibliothek_ohne_feature_pruefung(hass, hass_ws_client, monkeypatch):
+    """Spielt Spotify auf dem Handy, lehnt der media_player das Durchsuchen ab; der Zusatz
+    fragt die Spotify-Integration direkt."""
+    import sys
+
+    client = await _setup(hass)
+    aufrufe = []
+
+    async def browse(hass_, spotify, typ, inhalt_id):
+        aufrufe.append((spotify, typ, inhalt_id))
+        return SimpleNamespace(as_dict=lambda: {"title": "Playlists", "children": [
+            {"title": "Mix", "media_content_id": "spotify:playlist:7"}]})
+
+    monkeypatch.setitem(sys.modules, "homeassistant.components.spotify.browse_media",
+                        SimpleNamespace(async_browse_media_internal=browse))
+    r = await _ws(hass_ws_client, hass, type="hasos/spotify/bibliothek",
+                  media_content_id="current_user_playlists",
+                  media_content_type="spotify://current_user_playlists")
+    assert r["result"]["children"][0]["title"] == "Mix"
+    assert aufrufe == [(client, "spotify://current_user_playlists", "current_user_playlists")]
