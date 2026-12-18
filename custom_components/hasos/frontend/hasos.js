@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.10.0)
+/*! HasOS – Home Assistant Karten (Paket v2.10.1)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -8,7 +8,7 @@ const __hasosDefine = (name, klasse) => {
 };
 const __hasosKarten = [];
 
-/* ===== anwesenheit-karte v1.1.0 ===== */
+/* ===== anwesenheit-karte v1.1.1 ===== */
 try {
 /*
  * anwesenheit-karte.js  –  custom:anwesenheit-karte  v1.1.0
@@ -30,7 +30,7 @@ try {
  *                Ressource: /local/anwesenheit-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AW_VERSION = "1.1.0";
+const AW_VERSION = "1.1.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -1397,6 +1397,10 @@ ha-card.kachel:active { transform: scale(.985); }
 ha-card.kachel.mehr-plaene .k-links { flex: 1 1 38%; }
 ha-card.kachel.mehr-plaene .k-plan { flex: 1 1 62%; }
 ha-card.kachel.mehr-plaene .k-plan svg { max-height: 150px; }
+ha-card.kachel.ohne-links .k-plan { flex: 1 1 100%; justify-content: center; }
+ha-card.kachel.ohne-links .k-plan { gap: 22px; }
+ha-card.kachel.ohne-links .k-plan-teil { flex: 0 1 auto; }
+ha-card.kachel.ohne-links .k-plan-teil svg { width: auto; max-width: 100%; }
 .k-wo { min-width: 0; }
 .k-wo-gross { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .k-wo-unter { font-size: 13px; color: var(--aw-text2); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1759,6 +1763,10 @@ class AnwesenheitKarte extends HTMLElement {
       const inf = this._raumInfo(i);
       return `<div class="k-plan-teil ${inf.an ? "an" : ""}">${awPlanSvg(c.raeume[i], inf, { klein: true })}${plaene.length > 1 ? `<span class="k-plan-name">${awEsc(c.raeume[i].name || "")}</span>` : ""}</div>`;
     }).join("")}</div>` : "";
+    const chips = infos.length ? `<div class="k-chips">${infos.map((i) => `<span class="k-chip ${i.klasse}" title="${awEsc(i.lbl)}"><ha-icon icon="${awEsc(i.icon)}"></ha-icon>${c.kachel_beschriftung ? `<span class="k-lbl">${awEsc(i.lbl)}</span>` : ""}${awEsc(i.text)}</span>`).join("")}</div>` : "";
+    /* Ohne Text links stehen die Pläne mittig über die ganze Breite */
+    const links = wo || chips ? `<div class="k-links">${wo}${chips}</div>` : "";
+    if (!links) card.classList.add("ohne-links");
     card.innerHTML = `
       <div class="inhalt">
         <div class="kopf">
@@ -1770,10 +1778,7 @@ class AnwesenheitKarte extends HTMLElement {
           ${bewohner}
         </div>
         <div class="k-mitte">
-          <div class="k-links">
-            ${wo}
-            ${infos.length ? `<div class="k-chips">${infos.map((i) => `<span class="k-chip ${i.klasse}" title="${awEsc(i.lbl)}"><ha-icon icon="${awEsc(i.icon)}"></ha-icon>${c.kachel_beschriftung ? `<span class="k-lbl">${awEsc(i.lbl)}</span>` : ""}${awEsc(i.text)}</span>`).join("")}</div>` : ""}
-          </div>
+          ${links}
           ${plan}
         </div>
         ${raeume ? `<div class="k-raeume">${raeume}</div>` : ""}
@@ -3139,7 +3144,7 @@ if (!window.customCards.some((c) => c.type === "anwesenheit-karte")) {
 
 console.info(`%c ANWESENHEIT-KARTE %c v${AW_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("anwesenheit-karte 1.1.0");
+  __hasosKarten.push("anwesenheit-karte 1.1.1");
 } catch (e) {
   console.error("HasOS: anwesenheit-karte konnte nicht geladen werden", e);
 }
@@ -36737,7 +36742,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.10.0 ",
+  "%c HasOS %c v2.10.1 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
