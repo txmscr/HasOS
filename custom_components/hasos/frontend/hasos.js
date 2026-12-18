@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.10.3)
+/*! HasOS – Home Assistant Karten (Paket v2.10.4)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -31745,10 +31745,10 @@ function hpAktivieren(Klasse, opt = {}) {
   console.error("HasOS: server-karte konnte nicht geladen werden", e);
 }
 
-/* ===== spotify-karte v1.0.0 ===== */
+/* ===== spotify-karte v1.0.1 ===== */
 try {
 /*
- * spotify-karte.js  –  custom:spotify-karte  v1.0.0
+ * spotify-karte.js  –  custom:spotify-karte  v1.0.1
  *
  * Spotify-Steuerung für Home Assistant (offizielle Spotify-Integration, media_player.spotify_…).
  *
@@ -31763,10 +31763,10 @@ try {
  * die dafür die Anmeldung der Spotify-Integration nutzt.
  *
  * Installation:  über HACS (HasOS) oder /config/www/spotify-karte.js
- *                Ressource: /local/spotify-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
+ *                Ressource: /local/spotify-karte.js?v=1.0.1   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.0.0";
+const SK_VERSION = "1.0.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -33800,14 +33800,18 @@ class SpotifyKarte extends SkBasis {
     return this._hass.callWS({ type: `hasos/spotify/${type}`, entity_id: this._config.entity, ...daten });
   }
 
-  async _zusatzPruefen() {
-    try {
-      const r = await this._ws_("status");
-      this._zusatz = !!r?.spotify;
-      this._timerSetzen(r?.timer);
-    } catch (e) {
-      this._zusatz = false;
+  _zusatzBereit() {
+    if (!this._zusatzP) {
+      this._zusatzP = this._ws_("status").then((r) => {
+        this._zusatz = !!r?.spotify;
+        this._timerSetzen(r?.timer);
+      }).catch(() => { this._zusatz = false; });
     }
+    return this._zusatzP;
+  }
+
+  async _zusatzPruefen() {
+    await this._zusatzBereit();
     this._v++;
     if (this._zusatz) await this._geraeteLaden();
     this._kSig = null;
@@ -33848,14 +33852,20 @@ class SpotifyKarte extends SkBasis {
     this._popUpdate();
   }
 
-  /* Bibliothek über die Spotify-Integration (geteilter Cache, 10 min) */
+  /* Bibliothek über die Spotify-Integration (geteilter Cache, 10 min; Fehler nach 20 s neu).
+     Mit HasOS direkt über die Integration: der media_player lehnt das Durchsuchen ab,
+     solange Spotify auf einem eingeschränkten Gerät (z. B. dem Handy) spielt. */
   _br(id, typ) {
     const key = `${this._config.entity}|${id}`;
     const c = SK_BR_CACHE.get(key);
-    if (c && (c.d || c.fehler) && Date.now() - c.t < 600000) return c;
+    const frisch = c && (c.d ? Date.now() - c.t < 600000 : c.fehler ? Date.now() - c.t < 20000 : false);
+    if (frisch) return c;
     if (!c || !c.laedt) {
       SK_BR_CACHE.set(key, { ...(c || {}), laedt: true, t: c?.t || 0 });
-      this._hass.callWS({ type: "media_player/browse_media", entity_id: this._config.entity, media_content_id: id, media_content_type: typ || `spotify://${id}` })
+      const t = typ || `spotify://${id}`;
+      const ueberHa = () => this._hass.callWS({ type: "media_player/browse_media", entity_id: this._config.entity, media_content_id: id, media_content_type: t });
+      this._zusatzBereit()
+        .then(() => (this._zusatz ? this._ws_("bibliothek", { media_content_id: id, media_content_type: t }).catch((e) => (e?.code === "unknown_command" ? ueberHa() : Promise.reject(e))) : ueberHa()))
         .then((d) => SK_BR_CACHE.set(key, { t: Date.now(), d }))
         .catch((e) => SK_BR_CACHE.set(key, { t: Date.now(), fehler: String(e?.message || e) }))
         .finally(() => { this._v++; this._kSig = null; this._update(); if (this._pop) this._popUpdate(true); });
@@ -34605,7 +34615,7 @@ if (!window.customCards.some((c) => c.type === "spotify-karte")) {
 
 console.info(`%c SPOTIFY-KARTE %c v${SK_VERSION} `, "background:#1db954;color:#0b0b0b;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("spotify-karte 1.0.0");
+  __hasosKarten.push("spotify-karte 1.0.1");
 } catch (e) {
   console.error("HasOS: spotify-karte konnte nicht geladen werden", e);
 }
@@ -36832,7 +36842,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.10.3 ",
+  "%c HasOS %c v2.10.4 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
