@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.10.6)
+/*! HasOS – Home Assistant Karten (Paket 2.10.7)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -5371,7 +5371,7 @@ console.info(`%c AUTO-KARTE %c v${AK_VERSION} `, "background:#f1ede4;color:#1c1c
   console.error("HasOS: auto-karte konnte nicht geladen werden", e);
 }
 
-/* ===== claude-nutzung-karte v1.7.1 ===== */
+/* ===== claude-nutzung-karte v1.7.2 ===== */
 try {
 /*
  * custom:claude-nutzung-karte
@@ -5381,7 +5381,7 @@ try {
  * Version 1.3.0
  */
 
-const CNK_VERSION = '1.7.1';
+const CNK_VERSION = '1.7.2';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -6374,6 +6374,7 @@ class ClaudeNutzungKarte extends HTMLElement {
     const stats = [['Tageslimit', `${cnkFmtNum(perDay, 1)} %`, `100 % \u00f7 ${cnkFmtNum(total, total % 1 ? 1 : 0)} Tage \u00b7 Tag ${idx + 1}`]];
     let verdict = '';
     let vcol = 'var(--cnk-sub)';
+    let barW = null;
     if (base != null) {
       const used = Math.max(0, l.pct - (l.pct < base ? 0 : base));
       const left = perDay - used;
@@ -6381,6 +6382,7 @@ class ClaudeNutzungKarte extends HTMLElement {
       if (r <= 0.8) { verdict = 'Im Tageslimit \u2013 alles gut'; vcol = this._col('ok_color', CNK_COLORS.ok); }
       else if (r <= 1) { verdict = 'Tageslimit fast erreicht \u2013 etwas langsamer machen'; vcol = this._col('warn_color', CNK_COLORS.warn); }
       else { verdict = 'Tageslimit \u00fcberschritten \u2013 langsamer machen'; vcol = this._col('bad_color', CNK_COLORS.bad); }
+      barW = cnkClamp(r * 100, 0, 100);
       stats.push(['Heute verbraucht', `${cnkFmtNum(used, 1)} %`, `${cnkFmtNum(Math.min(r * 100, 999))} % vom Tageslimit`]);
       stats.push([left >= 0 ? 'Heute noch' : 'Heute dr\u00fcber', `${cnkFmtNum(Math.abs(left), 1)} %`, left >= 0 ? 'bis zum Tageslimit' : 'mehr als geplant']);
     } else {
@@ -6391,6 +6393,7 @@ class ClaudeNutzungKarte extends HTMLElement {
     return `
         <div class="day-t">Tageslimit</div>
         ${verdict ? `<div class="status" style="color:${vcol};margin-bottom:8px">${cnkEsc(verdict)}</div>` : ''}
+        ${barW != null ? `<div class="bar click-b" ${hist} style="margin:0 0 10px"><div class="fill" style="width:${barW.toFixed(1)}%;background:${vcol}"></div></div>` : ''}
         <div class="stats">
           ${stats
             .map(
@@ -7068,7 +7071,7 @@ if (!window.customCards.some((c) => c.type === 'claude-nutzung-karte')) {
 
 console.info(`%c CLAUDE-NUTZUNG-KARTE %c v${CNK_VERSION} `, 'background:#d97757;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 3px 3px 0;padding:2px 4px');
 
-  __hasosKarten.push("claude-nutzung-karte 1.7.1");
+  __hasosKarten.push("claude-nutzung-karte 1.7.2");
 } catch (e) {
   console.error("HasOS: claude-nutzung-karte konnte nicht geladen werden", e);
 }
@@ -36899,7 +36902,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.10.6 ",
+  "%c HasOS %c 2.10.7 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")

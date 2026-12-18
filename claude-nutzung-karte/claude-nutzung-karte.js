@@ -6,7 +6,7 @@
  * Version 1.3.0
  */
 
-const CNK_VERSION = '1.7.1';
+const CNK_VERSION = '1.7.2';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -999,6 +999,7 @@ class ClaudeNutzungKarte extends HTMLElement {
     const stats = [['Tageslimit', `${cnkFmtNum(perDay, 1)} %`, `100 % \u00f7 ${cnkFmtNum(total, total % 1 ? 1 : 0)} Tage \u00b7 Tag ${idx + 1}`]];
     let verdict = '';
     let vcol = 'var(--cnk-sub)';
+    let barW = null;
     if (base != null) {
       const used = Math.max(0, l.pct - (l.pct < base ? 0 : base));
       const left = perDay - used;
@@ -1006,6 +1007,7 @@ class ClaudeNutzungKarte extends HTMLElement {
       if (r <= 0.8) { verdict = 'Im Tageslimit \u2013 alles gut'; vcol = this._col('ok_color', CNK_COLORS.ok); }
       else if (r <= 1) { verdict = 'Tageslimit fast erreicht \u2013 etwas langsamer machen'; vcol = this._col('warn_color', CNK_COLORS.warn); }
       else { verdict = 'Tageslimit \u00fcberschritten \u2013 langsamer machen'; vcol = this._col('bad_color', CNK_COLORS.bad); }
+      barW = cnkClamp(r * 100, 0, 100);
       stats.push(['Heute verbraucht', `${cnkFmtNum(used, 1)} %`, `${cnkFmtNum(Math.min(r * 100, 999))} % vom Tageslimit`]);
       stats.push([left >= 0 ? 'Heute noch' : 'Heute dr\u00fcber', `${cnkFmtNum(Math.abs(left), 1)} %`, left >= 0 ? 'bis zum Tageslimit' : 'mehr als geplant']);
     } else {
@@ -1016,6 +1018,7 @@ class ClaudeNutzungKarte extends HTMLElement {
     return `
         <div class="day-t">Tageslimit</div>
         ${verdict ? `<div class="status" style="color:${vcol};margin-bottom:8px">${cnkEsc(verdict)}</div>` : ''}
+        ${barW != null ? `<div class="bar click-b" ${hist} style="margin:0 0 10px"><div class="fill" style="width:${barW.toFixed(1)}%;background:${vcol}"></div></div>` : ''}
         <div class="stats">
           ${stats
             .map(
