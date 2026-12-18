@@ -3,7 +3,7 @@
 Eine eigene Home-Assistant-Karte für 3D-Drucker, gebaut für den **Bambu Lab H2D** mit der Integration [ha-bambulab](https://github.com/greghesp/ha-bambulab). Sie funktioniert aber mit jedem Drucker, dessen Werte als Entitäten in Home Assistant vorliegen.
 Die Kachel zeigt den laufenden Druck. Ein Klick darauf öffnet ein breites Pop-up mit Kamera, AMS-Einheiten, Temperaturen, Lüftern und mehr. Jedes Element darin öffnet wiederum ein eigenes Detail-Pop-up mit Verlauf.
 
-**Aktuelle Version:** 1.6.0
+**Aktuelle Version:** 1.8.0
 
 ## Schnellstart
 
@@ -68,7 +68,7 @@ bloecke:
 2. Kopiere die Datei nach **`/config/www/`** (z. B. mit dem File-Editor- oder Samba-Add-on). Im Dashboard ist sie dann unter `/local/drucker-karte.js` erreichbar.
 3. Binde die Ressource ein:
    **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/drucker-karte.js?v=1.6.0`
+   - URL: `/local/drucker-karte.js?v=1.8.0`
    - Ressourcentyp: **JavaScript-Modul**
 4. Leere den Browser-Cache:
    - am PC: **Strg + F5** (Mac: Cmd + Shift + R)
@@ -78,7 +78,7 @@ bloecke:
 
 > **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` in der Ressource erhöhen (z. B. `?v=1.6.1`) und den Cache leeren. Sonst lädt der Browser die alte Version.
 
-Kontrolle: In der Browser-Konsole (F12) erscheint beim Laden `DRUCKER-KARTE v1.6.0`.
+Kontrolle: In der Browser-Konsole (F12) erscheint beim Laden `DRUCKER-KARTE v1.8.0`.
 
 > **Kamera bleibt schwarz?** Prüfe zuerst, ob die Kamera im normalen Home-Assistant-Dialog ein Bild zeigt. Beim H2D muss am Druckerdisplay unter Einstellungen → Netzwerk **„LAN-Modus Liveview“** aktiv sein. Im Kamera-Block kannst du außerdem den Modus auf „Standbild“ oder „MJPEG-Stream“ umstellen.
 
@@ -375,6 +375,9 @@ akzent_farbe: "#f1ede4"
 *Bild folgt.*
 
 ## Changelog
+
+### 1.8.0
+- Kachel passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert (nichts läuft mehr über den Rand), größer gezogen wächst er mit
 
 ### 1.7.0
 - Einheitlicher Editor-Abschnitt **Farben** wie bei allen HasOS-Karten: Kachel (Standard, Farbe, Bild), Farbverlauf (Farbe, Stärke, Position), Pop-up-Hintergrund, Blöcke im Pop-up und Akzentfarbe. Neue Schlüssel `kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`
