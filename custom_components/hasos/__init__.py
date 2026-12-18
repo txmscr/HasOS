@@ -63,6 +63,7 @@ from .http import ImportMailView
 from .lovelace_resource import async_ensure_resource
 from .mail.imap import MailboxClient, clean_security, looks_local
 from .models import person_configs
+from .spotify import async_register_spotify_websocket
 from .store import DuplicateParcel, ParcelStore
 from .websocket import async_register_websocket
 
@@ -386,6 +387,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         }),
     )
     async_register_websocket(hass)
+    async_register_spotify_websocket(hass)
     return True
 
 

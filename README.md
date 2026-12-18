@@ -50,6 +50,7 @@ Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [p
 | energie-kosten-karte | Stromkosten-Kachel: Kosten heute und im Monat mit Prognose, PV-Ertrag, gespart und Eigenverbrauch; Pop-up mit Verlauf (Tag bis Jahr in € oder kWh), Kennzahlen, größten Verbrauchern und Auto laden; jeder Balken antippbar mit den Werten dieses Tages; rechnet mit der Langzeit-Statistik | 1.2.0 | [energie-kosten-karte/](https://github.com/txmscr/HasOS/tree/main/energie-kosten-karte) |
 | haus-status-karte | Haus-Kachel: was an oder offen ist (Fenster, Türen, Rollläden, Lichter, Heizungen, Geräte) mit Zählern, Chips und Gute-Nacht-Knopf; Pop-up nach Räumen, zeigt nur Aktives, alles schaltbar | 1.1.0 | [haus-status-karte/](https://github.com/txmscr/HasOS/tree/main/haus-status-karte) |
 | medien-karte | Medien-Kachel für Spotify, Sonos, Denon/HEOS, Echo und Fernseher mit Cover, Steuerung und Lautstärke; Pop-up mit allen Lautsprechern und Gruppen, Quellen, Favoriten, Fernseher und Anlage | 1.1.0 | [medien-karte/](https://github.com/txmscr/HasOS/tree/main/medien-karte) |
+| spotify-karte | Spotify-Kachel mit Cover, Steuerung, Lautstärke, aktuellem Gerät und Playlists zum Antippen; Pop-up mit Spotify-Connect-Geräten (auch einschalten), Playlists, Bibliothek, Suche, Warteschlange, Favoriten und Einschlaf-Timer | 1.0.0 | [spotify-karte/](https://github.com/txmscr/HasOS/tree/main/spotify-karte) |
 | abfallkalender | Abfuhrtermine als Kalender `calendar.abfall` und Sensoren (nächste Abholung, je Tonne), eingerichtet in der HasOS-Integration: 22 Entsorger direkt (z. B. ZAW Darmstadt-Dieburg, MyMüll.de), alle anderen per iCal-Adresse; Anzeige mit der Kalender-Karte | 1.1.0 | [abfallkalender/](https://github.com/txmscr/HasOS/tree/main/abfallkalender) |
 
 ## Farben – bei allen Karten gleich
@@ -496,6 +497,39 @@ bloecke:
     licht: light.fernseher_ambilight
 ```
 
+### Spotify-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/spotify-karte)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/spotify-karte/images/kachel.png" width="420"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/spotify-karte/images/popup.png" width="420">
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/spotify-karte/images/playlist.png" width="280"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/spotify-karte/images/geraete.png" width="280">
+
+Für die **Spotify-Integration von Home Assistant** (Spotify Premium). Playlists, Bibliothek, Geräte wechseln, Suche, Warteschlange und Einschlaf-Timer. Suche, Warteschlange, Geräte-Liste und Timer kommen von der HasOS-Integration, die dafür die Anmeldung der Spotify-Integration nutzt. Am einfachsten über **+ Karte hinzufügen → „Spotify Karte“**.
+
+```yaml
+type: custom:spotify-karte
+entity: media_player.spotify_dein_konto
+geraete:
+  - name: Denon AVR        # Name in Spotify
+    anzeige: Wohnzimmer
+    einschalten: media_player.wohnzimmer_receiver
+bloecke:
+  - typ: wiedergabe
+    breite: 2
+    hoehe: 2
+  - typ: geraete
+    breite: 2
+  - typ: warteschlange
+    breite: 2
+  - typ: playlists
+    breite: 4
+  - typ: suche
+    breite: 2
+    hoehe: 2
+  - typ: bibliothek
+    breite: 2
+    hoehe: 2
+```
+
 ## Vorschau
 
 In derselben Reihenfolge wie oben. Mehr Bilder, alle Optionen und den Changelog findest du in der Anleitung der jeweiligen Karte.
@@ -511,8 +545,8 @@ In derselben Reihenfolge wie oben. Mehr Bilder, alle Optionen und den Changelog 
 | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/abfallkalender/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/auto-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/saugroboter-karte/images/popup.png" width="260"> |
 | **Anwesenheits-Karte** | **Energie-Kosten-Karte** | **Haus-Status-Karte** |
 | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/anwesenheit-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/energie-kosten-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/haus-status-karte/images/popup.png" width="260"> |
-| **Medien-Karte** | | |
-| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/medien-karte/images/popup.png" width="260"> | | |
+| **Medien-Karte** | **Spotify-Karte** | |
+| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/medien-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/spotify-karte/images/popup.png" width="260"> | |
 
 ## Manuelle Installation (ohne HACS)
 
