@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.10.2)
+/*! HasOS – Home Assistant Karten (Paket v2.10.3)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -8,7 +8,7 @@ const __hasosDefine = (name, klasse) => {
 };
 const __hasosKarten = [];
 
-/* ===== anwesenheit-karte v1.1.1 ===== */
+/* ===== anwesenheit-karte v1.1.2 ===== */
 try {
 /*
  * anwesenheit-karte.js  –  custom:anwesenheit-karte  v1.1.0
@@ -30,7 +30,7 @@ try {
  *                Ressource: /local/anwesenheit-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AW_VERSION = "1.1.1";
+const AW_VERSION = "1.1.2";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -273,12 +273,18 @@ class HasosFarbenEditor extends HTMLElement {
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
 /* === HASOS-FARBEN ENDE === */
 
-/* ===== HASOS-PASSEN 1.0.0 (Kachel passt sich der Größe an) ===== */
-const HP_VERSION = '1.0.0';
+/* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
+const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
+  /* ha-card von HA hat 'transition: all' – ohne Sperre liest man beim Messen Zwischenwerte
+     (Eckenradius wuchs bei jedem Durchlauf, bis die Kachel rund war) */
+  card.style.transition = 'none';
+  try { hpPassenKern(card, host, opt); } finally { card.getBoundingClientRect(); card.style.transition = ''; }
+}
+function hpPassenKern(card, host, opt) {
   const rs = card.style;
   rs.zoom = ''; rs.width = ''; rs.height = ''; rs.minHeight = ''; rs.borderRadius = '';
   const H = host.clientHeight, W = host.clientWidth;
@@ -3144,12 +3150,12 @@ if (!window.customCards.some((c) => c.type === "anwesenheit-karte")) {
 
 console.info(`%c ANWESENHEIT-KARTE %c v${AW_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("anwesenheit-karte 1.1.1");
+  __hasosKarten.push("anwesenheit-karte 1.1.2");
 } catch (e) {
   console.error("HasOS: anwesenheit-karte konnte nicht geladen werden", e);
 }
 
-/* ===== auto-karte v1.1.0 ===== */
+/* ===== auto-karte v1.1.1 ===== */
 try {
 /*
  * auto-karte.js  –  custom:auto-karte  v1.1.0
@@ -3170,7 +3176,7 @@ try {
  *                Ressource: /local/auto-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AK_VERSION = "1.1.0";
+const AK_VERSION = "1.1.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -3413,12 +3419,18 @@ class HasosFarbenEditor extends HTMLElement {
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
 /* === HASOS-FARBEN ENDE === */
 
-/* ===== HASOS-PASSEN 1.0.0 (Kachel passt sich der Größe an) ===== */
-const HP_VERSION = '1.0.0';
+/* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
+const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
+  /* ha-card von HA hat 'transition: all' – ohne Sperre liest man beim Messen Zwischenwerte
+     (Eckenradius wuchs bei jedem Durchlauf, bis die Kachel rund war) */
+  card.style.transition = 'none';
+  try { hpPassenKern(card, host, opt); } finally { card.getBoundingClientRect(); card.style.transition = ''; }
+}
+function hpPassenKern(card, host, opt) {
   const rs = card.style;
   rs.zoom = ''; rs.width = ''; rs.height = ''; rs.minHeight = ''; rs.borderRadius = '';
   const H = host.clientHeight, W = host.clientWidth;
@@ -5354,12 +5366,12 @@ if (!window.customCards.some((c) => c.type === "auto-karte")) {
 
 console.info(`%c AUTO-KARTE %c v${AK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("auto-karte 1.1.0");
+  __hasosKarten.push("auto-karte 1.1.1");
 } catch (e) {
   console.error("HasOS: auto-karte konnte nicht geladen werden", e);
 }
 
-/* ===== claude-nutzung-karte v1.6.0 ===== */
+/* ===== claude-nutzung-karte v1.6.1 ===== */
 try {
 /*
  * custom:claude-nutzung-karte
@@ -5369,7 +5381,7 @@ try {
  * Version 1.3.0
  */
 
-const CNK_VERSION = '1.6.0';
+const CNK_VERSION = '1.6.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -5612,12 +5624,18 @@ class HasosFarbenEditor extends HTMLElement {
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
 /* === HASOS-FARBEN ENDE === */
 
-/* ===== HASOS-PASSEN 1.0.0 (Kachel passt sich der Größe an) ===== */
-const HP_VERSION = '1.0.0';
+/* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
+const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
+  /* ha-card von HA hat 'transition: all' – ohne Sperre liest man beim Messen Zwischenwerte
+     (Eckenradius wuchs bei jedem Durchlauf, bis die Kachel rund war) */
+  card.style.transition = 'none';
+  try { hpPassenKern(card, host, opt); } finally { card.getBoundingClientRect(); card.style.transition = ''; }
+}
+function hpPassenKern(card, host, opt) {
   const rs = card.style;
   rs.zoom = ''; rs.width = ''; rs.height = ''; rs.minHeight = ''; rs.borderRadius = '';
   const H = host.clientHeight, W = host.clientWidth;
@@ -6993,12 +7011,12 @@ if (!window.customCards.some((c) => c.type === 'claude-nutzung-karte')) {
 
 console.info(`%c CLAUDE-NUTZUNG-KARTE %c v${CNK_VERSION} `, 'background:#d97757;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 3px 3px 0;padding:2px 4px');
 
-  __hasosKarten.push("claude-nutzung-karte 1.6.0");
+  __hasosKarten.push("claude-nutzung-karte 1.6.1");
 } catch (e) {
   console.error("HasOS: claude-nutzung-karte konnte nicht geladen werden", e);
 }
 
-/* ===== drucker-karte v1.8.0 ===== */
+/* ===== drucker-karte v1.8.1 ===== */
 try {
 /*
  * drucker-karte.js  –  custom:drucker-karte  v1.5.0
@@ -7014,7 +7032,7 @@ try {
  *                Ressource: /local/drucker-karte.js?v=1   (Typ: JavaScript-Modul)
  */
 
-const DK_VERSION = "1.8.0";
+const DK_VERSION = "1.8.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -7257,12 +7275,18 @@ class HasosFarbenEditor extends HTMLElement {
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
 /* === HASOS-FARBEN ENDE === */
 
-/* ===== HASOS-PASSEN 1.0.0 (Kachel passt sich der Größe an) ===== */
-const HP_VERSION = '1.0.0';
+/* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
+const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
+  /* ha-card von HA hat 'transition: all' – ohne Sperre liest man beim Messen Zwischenwerte
+     (Eckenradius wuchs bei jedem Durchlauf, bis die Kachel rund war) */
+  card.style.transition = 'none';
+  try { hpPassenKern(card, host, opt); } finally { card.getBoundingClientRect(); card.style.transition = ''; }
+}
+function hpPassenKern(card, host, opt) {
   const rs = card.style;
   rs.zoom = ''; rs.width = ''; rs.height = ''; rs.minHeight = ''; rs.borderRadius = '';
   const H = host.clientHeight, W = host.clientWidth;
@@ -9452,12 +9476,12 @@ if (!window.customCards.some((c) => c.type === "drucker-karte")) {
 
 console.info(`%c DRUCKER-KARTE %c v${DK_VERSION} `, "background:#ff8a3d;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("drucker-karte 1.8.0");
+  __hasosKarten.push("drucker-karte 1.8.1");
 } catch (e) {
   console.error("HasOS: drucker-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-fluss-karte v2.10.0 ===== */
+/* ===== energie-fluss-karte v2.10.1 ===== */
 try {
 /*
  * Energie-Fluss-Karte (custom:energie-fluss-karte)
@@ -9470,7 +9494,7 @@ try {
  *   3. Browser neu laden (Strg+F5), Karte "Energie-Fluss-Karte" hinzufügen
  */
 
-const EFK_VERSION = "2.10.0";
+const EFK_VERSION = "2.10.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -9713,12 +9737,18 @@ class HasosFarbenEditor extends HTMLElement {
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
 /* === HASOS-FARBEN ENDE === */
 
-/* ===== HASOS-PASSEN 1.0.0 (Kachel passt sich der Größe an) ===== */
-const HP_VERSION = '1.0.0';
+/* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
+const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
+  /* ha-card von HA hat 'transition: all' – ohne Sperre liest man beim Messen Zwischenwerte
+     (Eckenradius wuchs bei jedem Durchlauf, bis die Kachel rund war) */
+  card.style.transition = 'none';
+  try { hpPassenKern(card, host, opt); } finally { card.getBoundingClientRect(); card.style.transition = ''; }
+}
+function hpPassenKern(card, host, opt) {
   const rs = card.style;
   rs.zoom = ''; rs.width = ''; rs.height = ''; rs.minHeight = ''; rs.borderRadius = '';
   const H = host.clientHeight, W = host.clientWidth;
@@ -12893,7 +12923,7 @@ console.info(
   "color:#ff5722;background:#1c1c1c;border-radius:0 4px 4px 0"
 );
 
-  __hasosKarten.push("energie-fluss-karte 2.10.0");
+  __hasosKarten.push("energie-fluss-karte 2.10.1");
 } catch (e) {
   console.error("HasOS: energie-fluss-karte konnte nicht geladen werden", e);
 }
@@ -18221,7 +18251,7 @@ console.info(`%c HAUS-STATUS-KARTE %c v${HS_VERSION} `, "background:#f1ede4;colo
   console.error("HasOS: haus-status-karte konnte nicht geladen werden", e);
 }
 
-/* ===== kalender-karte v1.2.0 ===== */
+/* ===== kalender-karte v1.2.1 ===== */
 try {
 /*
  * kalender-karte.js  –  v1.0.0
@@ -18239,7 +18269,7 @@ try {
  *                Ressource: /local/kalender-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
  */
 (() => {
-  const VERSION = '1.2.0';
+  const VERSION = '1.2.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -18482,12 +18512,18 @@ class HasosFarbenEditor extends HTMLElement {
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
 /* === HASOS-FARBEN ENDE === */
 
-/* ===== HASOS-PASSEN 1.0.0 (Kachel passt sich der Größe an) ===== */
-const HP_VERSION = '1.0.0';
+/* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
+const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
+  /* ha-card von HA hat 'transition: all' – ohne Sperre liest man beim Messen Zwischenwerte
+     (Eckenradius wuchs bei jedem Durchlauf, bis die Kachel rund war) */
+  card.style.transition = 'none';
+  try { hpPassenKern(card, host, opt); } finally { card.getBoundingClientRect(); card.style.transition = ''; }
+}
+function hpPassenKern(card, host, opt) {
   const rs = card.style;
   rs.zoom = ''; rs.width = ''; rs.height = ''; rs.minHeight = ''; rs.borderRadius = '';
   const H = host.clientHeight, W = host.clientWidth;
@@ -19550,12 +19586,12 @@ label.cb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin
   console.info(`%c KALENDER-KARTE %c v${VERSION} `, 'background:#4f9dff;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 })();
 
-  __hasosKarten.push("kalender-karte 1.2.0");
+  __hasosKarten.push("kalender-karte 1.2.1");
 } catch (e) {
   console.error("HasOS: kalender-karte konnte nicht geladen werden", e);
 }
 
-/* ===== kamera-karte v1.6.0 ===== */
+/* ===== kamera-karte v1.6.1 ===== */
 try {
 /*
  * kamera-karte.js – Home Assistant Custom Card
@@ -19563,7 +19599,7 @@ try {
  * Stil passend zu raum-karte / server-karte / energie-fluss-karte.
  * Version 1.3.0
  */
-const KK_VERSION = '1.6.0';
+const KK_VERSION = '1.6.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -19806,12 +19842,18 @@ class HasosFarbenEditor extends HTMLElement {
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
 /* === HASOS-FARBEN ENDE === */
 
-/* ===== HASOS-PASSEN 1.0.0 (Kachel passt sich der Größe an) ===== */
-const HP_VERSION = '1.0.0';
+/* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
+const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
+  /* ha-card von HA hat 'transition: all' – ohne Sperre liest man beim Messen Zwischenwerte
+     (Eckenradius wuchs bei jedem Durchlauf, bis die Kachel rund war) */
+  card.style.transition = 'none';
+  try { hpPassenKern(card, host, opt); } finally { card.getBoundingClientRect(); card.style.transition = ''; }
+}
+function hpPassenKern(card, host, opt) {
   const rs = card.style;
   rs.zoom = ''; rs.width = ''; rs.height = ''; rs.minHeight = ''; rs.borderRadius = '';
   const H = host.clientHeight, W = host.clientWidth;
@@ -21583,7 +21625,7 @@ if (!window.customCards.some((c) => c.type === 'kamera-karte')) {
 
 console.info(`%c KAMERA-KARTE %c v${KK_VERSION} `, 'background:#e6c463;color:#3b3220;font-weight:700', 'background:#333;color:#fff');
 
-  __hasosKarten.push("kamera-karte 1.6.0");
+  __hasosKarten.push("kamera-karte 1.6.1");
 } catch (e) {
   console.error("HasOS: kamera-karte konnte nicht geladen werden", e);
 }
@@ -23852,7 +23894,7 @@ console.info(`%c MEDIEN-KARTE %c v${MK_VERSION} `, "background:#f1ede4;color:#1c
   console.error("HasOS: medien-karte konnte nicht geladen werden", e);
 }
 
-/* ===== paket-karte v1.7.0 ===== */
+/* ===== paket-karte v1.7.1 ===== */
 try {
 /*
  * paket-karte.js  –  v1.4.0
@@ -23871,7 +23913,7 @@ try {
  *          Aktualisieren, „Erhalten“ (mit Rückfrage).
  */
 (() => {
-  const VERSION = '1.7.0';
+  const VERSION = '1.7.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -24114,12 +24156,18 @@ class HasosFarbenEditor extends HTMLElement {
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
 /* === HASOS-FARBEN ENDE === */
 
-/* ===== HASOS-PASSEN 1.0.0 (Kachel passt sich der Größe an) ===== */
-const HP_VERSION = '1.0.0';
+/* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
+const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
+  /* ha-card von HA hat 'transition: all' – ohne Sperre liest man beim Messen Zwischenwerte
+     (Eckenradius wuchs bei jedem Durchlauf, bis die Kachel rund war) */
+  card.style.transition = 'none';
+  try { hpPassenKern(card, host, opt); } finally { card.getBoundingClientRect(); card.style.transition = ''; }
+}
+function hpPassenKern(card, host, opt) {
   const rs = card.style;
   rs.zoom = ''; rs.width = ''; rs.height = ''; rs.minHeight = ''; rs.borderRadius = '';
   const H = host.clientHeight, W = host.clientWidth;
@@ -25576,12 +25624,12 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c PAKET-KARTE %c v${VERSION} `, 'background:#e8a33d;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("paket-karte 1.7.0");
+  __hasosKarten.push("paket-karte 1.7.1");
 } catch (e) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
 
-/* ===== raum-karte v1.12.0 ===== */
+/* ===== raum-karte v1.12.1 ===== */
 try {
 /*
  * Raum-Karte für Home Assistant – v1.9.1
@@ -25589,7 +25637,7 @@ try {
  * Einbinden: /config/www/raum-karte.js  ->  Ressource: /local/raum-karte.js?v=16 (JavaScript-Modul)
  */
 
-const RK_VERSION = "1.12.0";
+const RK_VERSION = "1.12.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -25832,12 +25880,18 @@ class HasosFarbenEditor extends HTMLElement {
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
 /* === HASOS-FARBEN ENDE === */
 
-/* ===== HASOS-PASSEN 1.0.0 (Kachel passt sich der Größe an) ===== */
-const HP_VERSION = '1.0.0';
+/* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
+const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
+  /* ha-card von HA hat 'transition: all' – ohne Sperre liest man beim Messen Zwischenwerte
+     (Eckenradius wuchs bei jedem Durchlauf, bis die Kachel rund war) */
+  card.style.transition = 'none';
+  try { hpPassenKern(card, host, opt); } finally { card.getBoundingClientRect(); card.style.transition = ''; }
+}
+function hpPassenKern(card, host, opt) {
   const rs = card.style;
   rs.zoom = ''; rs.width = ''; rs.height = ''; rs.minHeight = ''; rs.borderRadius = '';
   const H = host.clientHeight, W = host.clientWidth;
@@ -27738,12 +27792,12 @@ if (!window.customCards.some((c) => c.type === "raum-karte"))
 
 console.info(`%c RAUM-KARTE %c v${RK_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
 
-  __hasosKarten.push("raum-karte 1.12.0");
+  __hasosKarten.push("raum-karte 1.12.1");
 } catch (e) {
   console.error("HasOS: raum-karte konnte nicht geladen werden", e);
 }
 
-/* ===== saugroboter-karte v1.1.0 ===== */
+/* ===== saugroboter-karte v1.1.1 ===== */
 try {
 /*
  * saugroboter-karte.js  –  custom:saugroboter-karte  v1.1.0
@@ -27765,7 +27819,7 @@ try {
  *                Ressource: /local/saugroboter-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.1.0";
+const SK_VERSION = "1.1.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -28008,12 +28062,18 @@ class HasosFarbenEditor extends HTMLElement {
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
 /* === HASOS-FARBEN ENDE === */
 
-/* ===== HASOS-PASSEN 1.0.0 (Kachel passt sich der Größe an) ===== */
-const HP_VERSION = '1.0.0';
+/* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
+const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
+  /* ha-card von HA hat 'transition: all' – ohne Sperre liest man beim Messen Zwischenwerte
+     (Eckenradius wuchs bei jedem Durchlauf, bis die Kachel rund war) */
+  card.style.transition = 'none';
+  try { hpPassenKern(card, host, opt); } finally { card.getBoundingClientRect(); card.style.transition = ''; }
+}
+function hpPassenKern(card, host, opt) {
   const rs = card.style;
   rs.zoom = ''; rs.width = ''; rs.height = ''; rs.minHeight = ''; rs.borderRadius = '';
   const H = host.clientHeight, W = host.clientWidth;
@@ -30338,12 +30398,12 @@ if (!window.customCards.some((c) => c.type === "saugroboter-karte")) {
 
 console.info(`%c SAUGROBOTER-KARTE %c v${SK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("saugroboter-karte 1.1.0");
+  __hasosKarten.push("saugroboter-karte 1.1.1");
 } catch (e) {
   console.error("HasOS: saugroboter-karte konnte nicht geladen werden", e);
 }
 
-/* ===== server-karte v1.6.0 ===== */
+/* ===== server-karte v1.6.1 ===== */
 try {
 /*
  * server-karte.js  –  v1.3.0
@@ -30355,7 +30415,7 @@ try {
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.6.0';
+  const VERSION = '1.6.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -30598,12 +30658,18 @@ class HasosFarbenEditor extends HTMLElement {
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
 /* === HASOS-FARBEN ENDE === */
 
-/* ===== HASOS-PASSEN 1.0.0 (Kachel passt sich der Größe an) ===== */
-const HP_VERSION = '1.0.0';
+/* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
+const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
+  /* ha-card von HA hat 'transition: all' – ohne Sperre liest man beim Messen Zwischenwerte
+     (Eckenradius wuchs bei jedem Durchlauf, bis die Kachel rund war) */
+  card.style.transition = 'none';
+  try { hpPassenKern(card, host, opt); } finally { card.getBoundingClientRect(); card.style.transition = ''; }
+}
+function hpPassenKern(card, host, opt) {
   const rs = card.style;
   rs.zoom = ''; rs.width = ''; rs.height = ''; rs.minHeight = ''; rs.borderRadius = '';
   const H = host.clientHeight, W = host.clientWidth;
@@ -31674,7 +31740,7 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c SERVER-KARTE %c v${VERSION} `, 'background:#6dbf94;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("server-karte 1.6.0");
+  __hasosKarten.push("server-karte 1.6.1");
 } catch (e) {
   console.error("HasOS: server-karte konnte nicht geladen werden", e);
 }
@@ -36766,7 +36832,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.10.2 ",
+  "%c HasOS %c v2.10.3 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
