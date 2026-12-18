@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.8.0)
+/*! HasOS – Home Assistant Karten (Paket v2.8.1)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -12458,10 +12458,10 @@ console.info(
   console.error("HasOS: energie-fluss-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-kosten-karte v1.0.0 ===== */
+/* ===== energie-kosten-karte v1.1.0 ===== */
 try {
 /*
- * energie-kosten-karte.js  –  custom:energie-kosten-karte  v1.0.0
+ * energie-kosten-karte.js  –  custom:energie-kosten-karte  v1.1.0
  *
  * Stromkosten in Euro aus den Zählern, die du auch im Energie-Dashboard nutzt.
  *
@@ -12477,10 +12477,10 @@ try {
  * aus einem Sensor, Grundpreis und Einspeisevergütung optional.
  *
  * Installation:  /config/www/energie-kosten-karte.js
- *                Ressource: /local/energie-kosten-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
+ *                Ressource: /local/energie-kosten-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const EK_VERSION = "1.0.0";
+const EK_VERSION = "1.1.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -14245,6 +14245,24 @@ ha-card.kachel.hell .k-kopf-pill { background: rgba(0,0,0,.08); }
 .vl-st .so { background: ${EK_SONNE}; opacity: .9; }
 .vl-s.jetzt .vl-st i { opacity: .6; }
 .vl-s span { height: 14px; font-size: 11px; color: var(--ek-text2); white-space: nowrap; }
+.vl-s.klickbar { cursor: pointer; }
+.vl-s.klickbar:hover .vl-st i { filter: brightness(1.12); }
+.vl-s.blass .vl-st i { opacity: .35; }
+.vl-s.gewaehlt span { color: var(--ek-text); font-weight: 600; }
+.vl-s.gewaehlt .vl-st { outline: 2px solid var(--ek-akzent); outline-offset: 3px; border-radius: 7px; }
+.knopf-2 { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--ek-block2); font-size: 12.5px; font-weight: 500; --mdc-icon-size: 16px; cursor: pointer; }
+.knopf-2:active { transform: scale(.96); }
+@keyframes xx-rein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.vl-hinweis { font-size: 12px; color: var(--ek-text2); text-align: center; opacity: .7; }
+.vl-tag { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ek-text2); margin: -2px 0 4px; }
+.vl-tag ha-icon { --mdc-icon-size: 16px; }
+.vl-tag .knopf-2 { margin-left: auto; }
+.vi { border-top: 1px solid var(--ek-linie, rgba(255,255,255,.08)); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; animation: xx-rein .25s ease; }
+.vi-kopf { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.vi-kopf b { font-weight: 600; margin-right: auto; }
+.vi-kopf .zu.klein { width: 30px; height: 30px; }
+.vi-kopf .zu.klein ha-icon { --mdc-icon-size: 16px; }
+.vi-titel { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ek-text2); margin-top: 2px; }
 .vl-fuss { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; font-size: 12.5px; color: var(--ek-text2); }
 .vl-fuss i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .vl-fuss .summe { margin-left: auto; }
@@ -14285,6 +14303,9 @@ class EnergieKostenKarte extends EkBasis {
     this._statV = 0;
     this._zeitraum = null;
     this._einheit = null;
+    this._wahlK = null;
+    this._tagDatum = null;
+    this._tagStat = null;
   }
 
   get _css() { return EK_CSS; }
@@ -14314,7 +14335,28 @@ class EnergieKostenKarte extends EkBasis {
     return [...l].filter(Boolean);
   }
 
-  _popSigExtra() { return `${this._statV}|${this._zeitraum}|${this._einheit}`; }
+  _popSigExtra() { return `${this._statV}|${this._zeitraum}|${this._einheit}|${this._wahlK}|${this._tagDatum}|${this._tagStat?.datum}`; }
+
+  /* Stundenwerte eines vergangenen Tages nachladen */
+  async _tagLaden(t) {
+    if (!this._hass?.callWS) return;
+    const ids = this._statIds();
+    try {
+      const r = await this._hass.callWS({
+        type: "recorder/statistics_during_period",
+        start_time: new Date(t).toISOString(),
+        end_time: new Date(t + 86400000).toISOString(),
+        statistic_ids: ids, period: "hour", types: ["change", "state"], units: { energy: "kWh" },
+      });
+      const o = {};
+      Object.entries(r || {}).forEach(([id, l]) => { o[id] = (l || []).map((q) => ({ t: ekMs(q.start), c: q.change ?? 0, s: q.state })); });
+      this._tagStat = { datum: t, hour: o };
+    } catch (e) {
+      this._tagStat = { datum: t, hour: {}, fehler: true };
+    }
+    this._statV++;
+    this._update();
+  }
 
   _update() {
     if (!this._hass || !this._config) return;
@@ -14512,45 +14554,108 @@ class EnergieKostenKarte extends EkBasis {
     return `<div class="${kl}">${titel()}<div class="kz">${html || `<div class="b-leer">Keine Werte</div>`}</div></div>`;
   }
 
-  /* Balken je Zeitraum: [{ lbl, bezug, eigen, jetzt }] */
-  _reihe(zr) {
-    const c = this._config, st = this._stat;
-    if (!st) return [];
+  /* Fächer eines Zeitraums: { per, quelle, faecher: [{ t, ende, lbl, voll }] } */
+  _faecher(zr) {
+    const st = this._stat;
     const jetzt = new Date();
     const heute = ekTagStart(jetzt);
-    let per, faecher = [];
+    const f = [];
+    let per, quelle = st;
     if (zr === "tag") {
       per = "hour";
-      for (let hh = 0; hh < 24; hh++) faecher.push({ t: heute + hh * 3600000, lbl: hh % 3 === 0 ? String(hh) : "" });
-    } else if (zr === "woche") {
+      const basis = this._tagDatum ?? heute;
+      if (this._tagDatum !== null && this._tagDatum !== heute) quelle = this._tagStat?.datum === this._tagDatum ? this._tagStat : null;
+      const datum = new Date(basis).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+      for (let hh = 0; hh < 24; hh++) {
+        const t = new Date(new Date(basis).getFullYear(), new Date(basis).getMonth(), new Date(basis).getDate(), hh).getTime();
+        f.push({ t, lbl: hh % 3 === 0 ? String(hh) : "", voll: `${datum}, ${hh}–${hh + 1} Uhr` });
+      }
+    } else if (zr === "woche" || zr === "monat") {
       per = "day";
-      for (let d = 6; d >= 0; d--) { const t = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() - d).getTime(); faecher.push({ t, lbl: new Date(t).toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "") }); }
-    } else if (zr === "monat") {
-      per = "day";
-      const dim = new Date(jetzt.getFullYear(), jetzt.getMonth() + 1, 0).getDate();
-      for (let d = 1; d <= dim; d++) faecher.push({ t: new Date(jetzt.getFullYear(), jetzt.getMonth(), d).getTime(), lbl: d === 1 || d % 5 === 0 ? String(d) : "" });
+      const tage = [];
+      if (zr === "woche") for (let d = 6; d >= 0; d--) tage.push(new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() - d));
+      else { const dim = new Date(jetzt.getFullYear(), jetzt.getMonth() + 1, 0).getDate(); for (let d = 1; d <= dim; d++) tage.push(new Date(jetzt.getFullYear(), jetzt.getMonth(), d)); }
+      tage.forEach((d) => f.push({
+        t: d.getTime(),
+        lbl: zr === "woche" ? d.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "") : d.getDate() === 1 || d.getDate() % 5 === 0 ? String(d.getDate()) : "",
+        voll: d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }),
+      }));
     } else {
       per = "month";
-      for (let m = 0; m < 12; m++) faecher.push({ t: new Date(jetzt.getFullYear(), m, 1).getTime(), lbl: new Date(jetzt.getFullYear(), m, 1).toLocaleDateString("de-DE", { month: "short" }).replace(".", "").slice(0, 3) });
+      for (let m = 0; m < 12; m++) {
+        const d = new Date(jetzt.getFullYear(), m, 1);
+        f.push({ t: d.getTime(), lbl: d.toLocaleDateString("de-DE", { month: "short" }).replace(".", "").slice(0, 3), voll: d.toLocaleDateString("de-DE", { month: "long", year: "numeric" }) });
+      }
     }
-    const wert = (id) => {
-      const arr = st[per]?.[id];
-      if (!arr) return null;
-      const m = new Map();
-      arr.forEach((p) => {
-        const f = faecher.findIndex((x, k) => p.t >= x.t && (k === faecher.length - 1 || p.t < faecher[k + 1].t));
-        if (f >= 0) m.set(f, (m.get(f) || 0) + (p.c || 0));
-      });
-      const aktuell = faecher.findIndex((x, k) => Date.now() >= x.t && (k === faecher.length - 1 || Date.now() < faecher[k + 1].t));
-      if (aktuell >= 0) m.set(aktuell, (m.get(aktuell) || 0) + this._rest(id, arr));
-      return m;
-    };
-    const bz = wert(c.bezug), es = wert(c.einspeisung);
-    const pvs = c.pv.map((id) => wert(id)).filter(Boolean);
-    return faecher.map((f, k) => {
-      const pv = pvs.length ? pvs.reduce((a, m) => a + (m.get(k) || 0), 0) : 0;
-      return { lbl: f.lbl, t: f.t, bezug: bz ? bz.get(k) || 0 : 0, eigen: Math.max(0, pv - (es ? es.get(k) || 0 : 0)), zukunft: f.t > Date.now(), jetzt: Date.now() >= f.t && (k === faecher.length - 1 || Date.now() < faecher[k + 1].t) };
+    f.forEach((x, k) => {
+      if (k < f.length - 1) x.ende = f[k + 1].t;
+      else { const d = new Date(x.t); x.ende = per === "hour" ? x.t + 3600000 : per === "day" ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() : new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(); }
     });
+    return { per, quelle, faecher: f };
+  }
+
+  /* kWh einer Entität je Fach (Map Index → kWh) oder null */
+  _fachWerte(ctx, id) {
+    const arr = ctx.quelle?.[ctx.per]?.[id];
+    if (!id || !arr) return null;
+    const m = new Map(), f = ctx.faecher;
+    arr.forEach((q) => {
+      const k = f.findIndex((x) => q.t >= x.t && q.t < x.ende);
+      if (k >= 0) m.set(k, (m.get(k) || 0) + (q.c || 0));
+    });
+    const jetzt = Date.now();
+    const aktuell = f.findIndex((x) => jetzt >= x.t && jetzt < x.ende);
+    if (aktuell >= 0 && ctx.quelle === this._stat) m.set(aktuell, (m.get(aktuell) || 0) + this._rest(id, arr));
+    return m;
+  }
+
+  /* Balken je Zeitraum: [{ lbl, voll, bezug, eigen, pv, einsp, jetzt }] */
+  _reihe(zr) {
+    const c = this._config;
+    if (!this._stat) return [];
+    const ctx = this._faecher(zr);
+    this._ctx = ctx;
+    if (!ctx.quelle) return [];
+    const bz = this._fachWerte(ctx, c.bezug), es = this._fachWerte(ctx, c.einspeisung);
+    const pvs = c.pv.map((id) => this._fachWerte(ctx, id)).filter(Boolean);
+    const jetzt = Date.now();
+    return ctx.faecher.map((f, k) => {
+      const pv = pvs.length ? pvs.reduce((a, m) => a + (m.get(k) || 0), 0) : 0;
+      const einsp = es ? es.get(k) || 0 : 0;
+      return { k, lbl: f.lbl, voll: f.voll, t: f.t, bezug: bz ? bz.get(k) || 0 : 0, pv, einsp, eigen: Math.max(0, pv - einsp), zukunft: f.t > jetzt, jetzt: jetzt >= f.t && jetzt < f.ende };
+    });
+  }
+
+  /* Infos zum angetippten Balken */
+  _balkenInfo(r, zr) {
+    const c = this._config, p = this._preis, verg = parseFloat(String(c.verguetung || 0).replace(",", ".")) || 0;
+    const pv = c.pv.length > 0;
+    const verbrauch = r.bezug + r.eigen;
+    const autarkie = verbrauch > 0 ? (r.eigen / verbrauch) * 100 : null;
+    const eigenQ = r.pv > 0 ? (r.eigen / r.pv) * 100 : null;
+    const kw = [
+      { lbl: "Netzbezug", zahl: ekEuro(r.bezug * p), einheit: "€", unter: `${ekKwh(r.bezug)} kWh vom Netz`, ent: c.bezug },
+      ...(pv ? [
+        { lbl: "PV-Ertrag", zahl: ekKwh(r.pv), einheit: "kWh", unter: `${ekKwh(r.eigen)} kWh selbst genutzt`, gut: true, ent: c.pv[0] },
+        { lbl: "Gespart", zahl: ekEuro(r.eigen * p), einheit: "€", unter: eigenQ === null ? "" : `Eigenverbrauch ${Math.round(eigenQ)} %`, gut: true, ent: c.pv[0] },
+        { lbl: "Autarkie", zahl: autarkie === null ? "—" : Math.round(autarkie), einheit: "%", unter: `Verbrauch ${ekKwh(verbrauch)} kWh`, anteil: autarkie, ent: c.bezug },
+      ] : [{ lbl: "Verbrauch", zahl: ekKwh(verbrauch), einheit: "kWh", unter: "", ent: c.bezug }]),
+      ...(c.einspeisung ? [{ lbl: "Einspeisung", zahl: ekKwh(r.einsp), einheit: "kWh", unter: verg ? `+${ekEuro(r.einsp * verg)} € Vergütung` : "", ent: c.einspeisung }] : []),
+    ];
+    const ents = [];
+    c.bloecke.filter((b) => b.typ === "verbraucher").forEach((b) => (b.eintraege || []).forEach((e) => e.entity && !ents.some((x) => x.entity === e.entity) && ents.push(e)));
+    const vb = ents.map((e) => ({ e, v: this._fachWerte(this._ctx, e.entity)?.get(r.k) ?? null })).filter((x) => x.v !== null && x.v > 0.0005).sort((a, b) => b.v - a.v).slice(0, 6);
+    const max = Math.max(0.0001, ...vb.map((x) => x.v));
+    const vbHtml = vb.length ? `<div class="vi-titel">Größte Verbraucher</div><div class="vb">${vb.map(({ e, v }) => {
+      const icon = e.icon || this._hass.states[e.entity]?.attributes?.icon || "mdi:power-plug-outline";
+      return `<div class="vb-z" ${this._det(e.entity, e.name, icon)}><ha-icon icon="${ekEsc(icon)}"></ha-icon><div class="vb-name">${ekEsc(ekName(this._hass, e.entity, e.name))}</div>
+        <div class="vb-wert">${ekKwh(v)} kWh<small>${ekEuro(v * p)} €</small></div><div class="vb-bar"><i style="width:${Math.max(2, (v / max) * 100)}%"></i></div></div>`;
+    }).join("")}</div>` : "";
+    const stunden = (zr === "woche" || zr === "monat") && !r.zukunft ? `<button class="knopf-2" data-akt="tagansicht" data-v="${r.t}"><ha-icon icon="mdi:clock-outline"></ha-icon>Stunden ansehen</button>` : "";
+    return `<div class="vi">
+      <div class="vi-kopf"><b>${ekEsc(r.voll)}${r.jetzt ? " (bisher)" : ""}</b>${stunden}<button class="zu klein" data-akt="balken" data-v="-1" title="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
+      ${r.zukunft ? `<div class="b-leer">Liegt in der Zukunft.</div>` : `<div class="kz">${kw.map((w) => this._kwHtml(w, "x", true)).join("")}</div>${vbHtml}`}
+    </div>`;
   }
 
   _b_verlauf(b, i, kl, titel) {
@@ -14560,9 +14665,11 @@ class EnergieKostenKarte extends EkBasis {
     const reihe = this._reihe(zr);
     const tabs = `<div class="tabs">${Object.entries(EK_ZEITRAEUME).map(([k, v]) => `<button class="${k === zr ? "an" : ""}" data-akt="zeitraum" data-v="${k}">${v}</button>`).join("")}
       <span class="rechts"></span><button class="${eur ? "an" : ""}" data-akt="einheit" data-v="eur">€</button><button class="${eur ? "" : "an"}" data-akt="einheit" data-v="kwh">kWh</button></div>`;
-    if (!this._stat) return `<div class="${kl}">${titel()}${tabs}<div class="b-leer">Lade Statistik …</div></div>`;
-    if (!reihe.length || !this._stat[zr === "tag" ? "hour" : zr === "jahr" ? "month" : "day"]?.[this._config.bezug]) {
-      return `<div class="${kl}">${titel()}${tabs}<div class="b-leer">Keine Statistik für den Netzbezug. Der Zähler braucht state_class „total_increasing“ (wie im Energie-Dashboard).</div></div>`;
+    const tagKopf = zr === "tag" && this._tagDatum !== null && this._tagDatum !== ekTagStart(new Date())
+      ? `<div class="vl-tag"><ha-icon icon="mdi:calendar"></ha-icon>${ekEsc(new Date(this._tagDatum).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }))}<button class="knopf-2" data-akt="tagansicht" data-v="heute">Heute</button></div>` : "";
+    if (!this._stat || (zr === "tag" && tagKopf && this._tagStat?.datum !== this._tagDatum)) return `<div class="${kl}">${titel()}${tabs}${tagKopf}<div class="b-leer">Lade Statistik …</div></div>`;
+    if (!reihe.length || !this._ctx?.quelle?.[this._ctx.per]?.[this._config.bezug]) {
+      return `<div class="${kl}">${titel()}${tabs}${tagKopf}<div class="b-leer">Keine Statistik für den Netzbezug. Der Zähler braucht state_class „total_increasing“ (wie im Energie-Dashboard).</div></div>`;
     }
     const f = eur ? p : 1;
     const max = Math.max(0.0001, ...reihe.map((r) => (r.bezug + r.eigen) * f));
@@ -14571,16 +14678,18 @@ class EnergieKostenKarte extends EkBasis {
     const saeulen = reihe.map((r) => {
       const hb = (r.bezug * f / max) * 100, he = (r.eigen * f / max) * 100;
       const tip = `${r.lbl ? r.lbl + ": " : ""}Netz ${fmt(r.bezug)}${pv ? ` · Sonne ${fmt(r.eigen)}` : ""}`;
-      return `<div class="vl-s ${r.jetzt ? "jetzt" : ""} ${r.zukunft ? "zukunft" : ""}" title="${ekEsc(tip)}">
+      return `<div class="vl-s klickbar ${r.jetzt ? "jetzt" : ""} ${r.zukunft ? "zukunft" : ""} ${this._wahlK === r.k ? "gewaehlt" : ""} ${this._wahlK !== null && this._wahlK !== r.k ? "blass" : ""}" data-akt="balken" data-v="${r.k}" title="${ekEsc(tip)}">
         <div class="vl-st">${he > 0.3 ? `<i class="so" style="height:${he}%"></i>` : ""}${hb > 0.3 ? `<i class="bz" style="height:${hb}%"></i>` : ""}</div>
         <span>${ekEsc(r.lbl)}</span></div>`;
     }).join("");
     const grid = `<div class="vl-gl" style="top:0"><span>${eur ? ekEuro(max) + " €" : ekKwh(max) + " kWh"}</span></div><div class="vl-gl" style="top:50%"><span>${eur ? ekEuro(max / 2) + " €" : ekKwh(max / 2) + " kWh"}</span></div>`;
     const sb = reihe.reduce((a, r) => a + r.bezug, 0), se = reihe.reduce((a, r) => a + r.eigen, 0);
-    return `<div class="${kl}">${titel()}${tabs}
+    const gew = this._wahlK !== null ? reihe[this._wahlK] : null;
+    return `<div class="${kl}">${titel()}${tabs}${tagKopf}
       <div class="vl"><div class="vl-flaeche">${grid}<div class="vl-saeulen n${reihe.length > 20 ? "viel" : ""}">${saeulen}</div></div>
       <div class="vl-fuss"><span><i style="background:var(--ek-akzent)"></i>Netzbezug (bezahlt)</span>${this._config.pv.length ? `<span><i style="background:${EK_SONNE}"></i>Sonne (gespart)</span>` : ""}
-        <span class="summe">${EK_ZEITRAEUME[zr]}: <b>${eur ? ekEuro(sb * p) + " €" : ekKwh(sb) + " kWh"}</b>${this._config.pv.length ? ` · gespart <b>${eur ? ekEuro(se * p) + " €" : ekKwh(se) + " kWh"}</b>` : ""}</span></div></div></div>`;
+        <span class="summe">${EK_ZEITRAEUME[zr]}: <b>${eur ? ekEuro(sb * p) + " €" : ekKwh(sb) + " kWh"}</b>${this._config.pv.length ? ` · gespart <b>${eur ? ekEuro(se * p) + " €" : ekKwh(se) + " kWh"}</b>` : ""}</span></div>
+      ${gew ? this._balkenInfo(gew, zr) : `<div class="vl-hinweis">Balken antippen für Details</div>`}</div></div>`;
   }
 
   _b_verbraucher(b, i, kl, titel) {
@@ -14630,7 +14739,15 @@ class EnergieKostenKarte extends EkBasis {
   }
 
   _klickExtra(a, b) {
-    if (a === "zeitraum") { this._zeitraum = b.dataset.v; this._popUpdate(true); return true; }
+    if (a === "zeitraum") { this._zeitraum = b.dataset.v; this._wahlK = null; if (b.dataset.v === "tag") this._tagDatum = null; this._popUpdate(true); return true; }
+    if (a === "balken") { const k = parseInt(b.dataset.v); this._wahlK = k < 0 || k === this._wahlK ? null : k; this._popUpdate(true); return true; }
+    if (a === "tagansicht") {
+      const heute = ekTagStart(new Date());
+      const t = b.dataset.v === "heute" ? heute : parseInt(b.dataset.v);
+      this._zeitraum = "tag"; this._wahlK = null; this._tagDatum = t === heute ? null : t;
+      if (this._tagDatum !== null && this._tagStat?.datum !== t) this._tagLaden(t);
+      this._popUpdate(true); return true;
+    }
     if (a === "einheit") { this._einheit = b.dataset.v; this._popUpdate(true); return true; }
     return false;
   }
@@ -14738,7 +14855,7 @@ if (!window.customCards.some((c) => c.type === "energie-kosten-karte")) {
 
 console.info(`%c ENERGIE-KOSTEN-KARTE %c v${EK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("energie-kosten-karte 1.0.0");
+  __hasosKarten.push("energie-kosten-karte 1.1.0");
 } catch (e) {
   console.error("HasOS: energie-kosten-karte konnte nicht geladen werden", e);
 }
@@ -32654,7 +32771,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.8.0 ",
+  "%c HasOS %c v2.8.1 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
