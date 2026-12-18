@@ -1,5 +1,5 @@
 /*
- * medien-karte.js  –  custom:medien-karte  v1.0.0
+ * medien-karte.js  –  custom:medien-karte  v1.1.0
  *
  * Für Spotify, Sonos, Denon/HEOS, Echo, Fernseher … (media_player).
  *
@@ -11,10 +11,10 @@
  *          Anlage (Schalter), Tasten, Werte, Listen.
  *
  * Installation:  /config/www/medien-karte.js
- *                Ressource: /local/medien-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
+ *                Ressource: /local/medien-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const MK_VERSION = "1.0.0";
+const MK_VERSION = "1.1.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -261,6 +261,7 @@ if (!customElements.get('hasos-farben-editor')) customElements.define('hasos-far
 
 const MK_CSS_BASIS = `
 :host {
+  display: block; height: 100%;
   --mk-bg: var(--ha-card-background, var(--card-background-color, #1c1c1e));
   --mk-block: rgba(255,255,255,.045);
   --mk-blockbg: var(--mk-block);
@@ -283,13 +284,13 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* ---------- Kachel ---------- */
 ha-card.kachel {
-  display: block; position: relative; overflow: hidden; height: 100%; min-height: 190px;
+  display: block; position: relative; overflow: hidden; height: 100%;
   border-radius: var(--mk-radius); cursor: pointer; background: var(--mk-bg);
   border: 1px solid var(--mk-rand); color: var(--mk-text); transition: transform .15s ease;
   -webkit-tap-highlight-color: transparent;
 }
 ha-card.kachel:active { transform: scale(.985); }
-.inhalt { position: relative; height: 100%; min-height: 190px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.inhalt { position: relative; height: 100%; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
 .kopf { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .ikon { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.1); color: var(--mk-akzent); --mdc-icon-size: 24px; }
 .kopf-text { min-width: 0; }
@@ -735,7 +736,48 @@ class MkBasis extends HTMLElement {
   getCardSize() { return 4; }
   getGridOptions() { return { columns: 6, rows: 4, min_columns: 3, min_rows: 3 }; }
 
-  disconnectedCallback() { this._schliessen(true); }
+  connectedCallback() {
+    if (!this._ro && window.ResizeObserver) this._ro = new ResizeObserver(() => this._passenBald());
+    this._ro?.observe(this);
+    this._passenBald();
+  }
+
+  disconnectedCallback() {
+    this._ro?.disconnect();
+    this._schliessen(true);
+  }
+
+  _passenBald() {
+    if (this._passenRaf) return;
+    this._passenRaf = requestAnimationFrame(() => { this._passenRaf = null; this._passen(); });
+  }
+
+  /* Kachel an die Größe anpassen: Unwichtiges ausblenden (data-opt, höhere Zahl zuerst), dann skalieren */
+  _passen() {
+    const card = this.shadowRoot?.querySelector("ha-card.kachel");
+    const inh = card?.querySelector(".inhalt");
+    if (!inh) return;
+    const opt = [...inh.querySelectorAll("[data-opt]")];
+    opt.forEach((e) => (e.style.display = ""));
+    inh.style.zoom = "";
+    inh.style.height = "auto";
+    const H = card.clientHeight, W = card.clientWidth;
+    if (!H || !W) { inh.style.height = ""; return; }
+    const nat = () => inh.scrollHeight;
+    const breit = () => inh.scrollWidth <= W + 1;
+    /* Höhe richtet sich nach dem Inhalt (z. B. Masonry): nichts tun */
+    if (Math.abs(nat() - H) < 3) { inh.style.height = ""; return; }
+    const stufen = [...new Set(opt.map((e) => +e.dataset.opt || 1))].sort((a, b) => b - a);
+    for (const s of stufen) {
+      if (nat() <= H / 0.88 && breit()) break;
+      opt.filter((e) => (+e.dataset.opt || 1) === s).forEach((e) => (e.style.display = "none"));
+    }
+    let z = Math.max(0.55, Math.min(1.4, H / Math.max(1, nat())));
+    const setzen = () => { inh.style.zoom = String(z); inh.style.height = `${H / z}px`; };
+    setzen();
+    for (let i = 0; i < 20 && z > 0.55 && (card.scrollHeight > H + 1 || card.scrollWidth > W + 1); i++) { z = Math.max(0.55, z - 0.05); setzen(); }
+    this._z = z;
+  }
 
   _sammeln() {
     const l = new Set(this._sammelnExtra());
@@ -757,6 +799,7 @@ class MkBasis extends HTMLElement {
     if (sig !== this._kSig) {
       this._kSig = sig;
       this._kachelUpdate();
+      this._passen();
     }
     if (this._pop) this._popUpdate();
   }
@@ -1746,7 +1789,7 @@ function mkStandard(hass) {
 /* ---------------- Styles ---------------- */
 
 const MK_CSS = MK_CSS_BASIS + `
-.inhalt.mk { justify-content: flex-start; gap: 12px; }
+.inhalt.mk { justify-content: center; gap: 12px; }
 .mk-oben { display: flex; gap: 14px; min-width: 0; }
 .cover { flex: none; width: 96px; height: 96px; border-radius: 16px; background: var(--mk-block2) center / cover no-repeat; display: grid; place-items: center; --mdc-icon-size: 40px; color: var(--mk-text2); box-shadow: 0 10px 24px rgba(0,0,0,.35); overflow: hidden; }
 .cover.gross { width: 100%; height: auto; aspect-ratio: 1; max-height: 340px; max-width: 340px; margin: 0 auto; border-radius: 20px; --mdc-icon-size: 80px; }
@@ -1772,6 +1815,8 @@ const MK_CSS = MK_CSS_BASIS + `
 .vol input[type=range]::-webkit-slider-thumb { width: 16px; height: 16px; }
 .vol input[type=range]::-moz-range-thumb { width: 16px; height: 16px; }
 .mk-zeile { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mk-vol { flex: 1; display: flex; min-width: 110px; }
+.mk-vol .vol { min-width: 0; }
 .p-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .p-chip { display: flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: rgba(255,255,255,.08); font-size: 12.5px; font-weight: 500; --mdc-icon-size: 15px; max-width: 100%; }
 .p-chip.an { background: var(--mk-akzent); color: var(--mk-akzent-text); }
@@ -1840,6 +1885,8 @@ class MedienKarte extends MkBasis {
   getGridOptions() { return { columns: 6, rows: 4, min_columns: 4, min_rows: 3 }; }
 
   connectedCallback() {
+    super.connectedCallback();
+    clearInterval(this._takt);
     this._takt = setInterval(() => {
       const s = this._hass?.states?.[this._aktiv()];
       if (!mkSpielt(s)) return;
@@ -1971,8 +2018,8 @@ class MedienKarte extends MkBasis {
           ${this._fortschritt(i)}
         </div>
       </div>
-      <div class="mk-zeile"><div class="steuer">${this._steuerHtml(ent)}</div>${c.kachel_lautstaerke !== false ? this._volHtml(ent) : ""}</div>
-      ${c.kachel_player !== false && c.player.length > 1 ? `<div class="p-chips">${this._chipsHtml(ent)}</div>` : ""}
+      <div class="mk-zeile"><div class="steuer">${this._steuerHtml(ent)}</div>${c.kachel_lautstaerke !== false ? `<div class="mk-vol" data-opt="2">${this._volHtml(ent)}</div>` : ""}</div>
+      ${c.kachel_player !== false && c.player.length > 1 ? `<div class="p-chips" data-opt="3">${this._chipsHtml(ent)}</div>` : ""}
     </div>`;
   }
 

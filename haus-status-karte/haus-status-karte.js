@@ -1,5 +1,5 @@
 /*
- * haus-status-karte.js  –  custom:haus-status-karte  v1.0.0
+ * haus-status-karte.js  –  custom:haus-status-karte  v1.1.0
  *
  * Kachel:  Zähler für offene Fenster, Türen und Rollläden, Lichter und Geräte, die an
  *          sind, und Heizungen, die heizen. Offenes wird orange, Lichter in der
@@ -12,10 +12,10 @@
  *          „Alle Rollläden zu“, „Gute Nacht“ und eigene Skripte.
  *
  * Installation:  /config/www/haus-status-karte.js
- *                Ressource: /local/haus-status-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
+ *                Ressource: /local/haus-status-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const HS_VERSION = "1.0.0";
+const HS_VERSION = "1.1.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -262,6 +262,7 @@ if (!customElements.get('hasos-farben-editor')) customElements.define('hasos-far
 
 const HS_CSS_BASIS = `
 :host {
+  display: block; height: 100%;
   --hs-bg: var(--ha-card-background, var(--card-background-color, #1c1c1e));
   --hs-block: rgba(255,255,255,.045);
   --hs-blockbg: var(--hs-block);
@@ -284,13 +285,13 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* ---------- Kachel ---------- */
 ha-card.kachel {
-  display: block; position: relative; overflow: hidden; height: 100%; min-height: 190px;
+  display: block; position: relative; overflow: hidden; height: 100%;
   border-radius: var(--hs-radius); cursor: pointer; background: var(--hs-bg);
   border: 1px solid var(--hs-rand); color: var(--hs-text); transition: transform .15s ease;
   -webkit-tap-highlight-color: transparent;
 }
 ha-card.kachel:active { transform: scale(.985); }
-.inhalt { position: relative; height: 100%; min-height: 190px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.inhalt { position: relative; height: 100%; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
 .kopf { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .ikon { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.1); color: var(--hs-akzent); --mdc-icon-size: 24px; }
 .kopf-text { min-width: 0; }
@@ -736,7 +737,48 @@ class HsBasis extends HTMLElement {
   getCardSize() { return 4; }
   getGridOptions() { return { columns: 6, rows: 4, min_columns: 3, min_rows: 3 }; }
 
-  disconnectedCallback() { this._schliessen(true); }
+  connectedCallback() {
+    if (!this._ro && window.ResizeObserver) this._ro = new ResizeObserver(() => this._passenBald());
+    this._ro?.observe(this);
+    this._passenBald();
+  }
+
+  disconnectedCallback() {
+    this._ro?.disconnect();
+    this._schliessen(true);
+  }
+
+  _passenBald() {
+    if (this._passenRaf) return;
+    this._passenRaf = requestAnimationFrame(() => { this._passenRaf = null; this._passen(); });
+  }
+
+  /* Kachel an die Größe anpassen: Unwichtiges ausblenden (data-opt, höhere Zahl zuerst), dann skalieren */
+  _passen() {
+    const card = this.shadowRoot?.querySelector("ha-card.kachel");
+    const inh = card?.querySelector(".inhalt");
+    if (!inh) return;
+    const opt = [...inh.querySelectorAll("[data-opt]")];
+    opt.forEach((e) => (e.style.display = ""));
+    inh.style.zoom = "";
+    inh.style.height = "auto";
+    const H = card.clientHeight, W = card.clientWidth;
+    if (!H || !W) { inh.style.height = ""; return; }
+    const nat = () => inh.scrollHeight;
+    const breit = () => inh.scrollWidth <= W + 1;
+    /* Höhe richtet sich nach dem Inhalt (z. B. Masonry): nichts tun */
+    if (Math.abs(nat() - H) < 3) { inh.style.height = ""; return; }
+    const stufen = [...new Set(opt.map((e) => +e.dataset.opt || 1))].sort((a, b) => b - a);
+    for (const s of stufen) {
+      if (nat() <= H / 0.88 && breit()) break;
+      opt.filter((e) => (+e.dataset.opt || 1) === s).forEach((e) => (e.style.display = "none"));
+    }
+    let z = Math.max(0.55, Math.min(1.4, H / Math.max(1, nat())));
+    const setzen = () => { inh.style.zoom = String(z); inh.style.height = `${H / z}px`; };
+    setzen();
+    for (let i = 0; i < 20 && z > 0.55 && (card.scrollHeight > H + 1 || card.scrollWidth > W + 1); i++) { z = Math.max(0.55, z - 0.05); setzen(); }
+    this._z = z;
+  }
 
   _sammeln() {
     const l = new Set(this._sammelnExtra());
@@ -758,6 +800,7 @@ class HsBasis extends HTMLElement {
     if (sig !== this._kSig) {
       this._kSig = sig;
       this._kachelUpdate();
+      this._passen();
     }
     if (this._pop) this._popUpdate();
   }
@@ -1737,8 +1780,8 @@ function hsStandard(hass) {
 /* ---------------- Styles ---------------- */
 
 const HS_CSS = HS_CSS_BASIS + `
-.inhalt.hs { justify-content: flex-start; gap: 12px; }
-.zaehler { display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 6px; }
+.inhalt.hs { justify-content: center; gap: 12px; }
+.zaehler { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 .zl-k { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 4px; border-radius: 16px; background: rgba(255,255,255,.06); text-align: center; --mdc-icon-size: 22px; min-width: 0; transition: transform .15s; }
 .zl-k:active { transform: scale(.96); }
 .zl-k ha-icon { color: var(--hs-text2); }
@@ -1873,15 +1916,15 @@ class HausStatusKarte extends HsBasis {
         const a = HS_ARTEN[k], v = z[k];
         const kl = v.an ? (a.warn ? "warn" : a.akz ? "akz" : "") : "";
         const zahl = ["rollladen", "fenster", "tuer"].includes(k) && v.gesamt > 1 ? `${v.an}/${v.gesamt}` : v.an;
-        return `<button class="zl-k ${kl}" data-kakt="kat" data-v="${k}"><ha-icon icon="${v.an ? a.icon : a.aus_icon}"></ha-icon><b>${zahl}</b><span>${a.mehr}</span></button>`;
+        return `<button class="zl-k ${kl}" data-kakt="kat" data-v="${k}"><ha-icon icon="${v.an ? a.icon : a.aus_icon}"></ha-icon><b>${zahl}</b><span data-opt="1">${a.mehr}</span></button>`;
       }).join("")}</div>` : ""}
-      ${maxChips && aktiv.length ? `<div class="k-chips">${aktiv.slice(0, maxChips).map((e) => {
+      ${maxChips && aktiv.length ? `<div class="k-chips" data-opt="2">${aktiv.slice(0, maxChips).map((e) => {
         const s = h.states[e.entity], a = HS_ARTEN[e.art];
         const n = hsName(h, e.entity, e.name);
         const doppelt = aktiv.filter((x) => hsName(h, x.entity, x.name) === n).length > 1 && e.raum;
         return `<span class="k-chip ${a.warn ? "warn" : "an"}"><ha-icon icon="${hsEsc(this._icon(e, s, true))}"></ha-icon>${hsEsc(n)}${doppelt ? ` · ${hsEsc(e.raum)}` : ""}</span>`;
       }).join("")}${aktiv.length > maxChips ? `<span class="k-chip">+${aktiv.length - maxChips}</span>` : ""}</div>` : !aktiv.length ? `<div class="k-alles-gut"><ha-icon icon="mdi:check-circle"></ha-icon>Alles aus und zu</div>` : ""}
-      ${gn && aktiv.length ? `<div class="k-aktion"><ha-icon icon="mdi:weather-night"></ha-icon>${hsEsc(c.gute_nacht_text || "Alles aus und zu?")}<button class="knopf-akz" data-kakt="gutenacht"><ha-icon icon="mdi:weather-night"></ha-icon>Gute Nacht</button></div>` : ""}
+      ${gn && aktiv.length ? `<div class="k-aktion" data-opt="3"><ha-icon icon="mdi:weather-night"></ha-icon>${hsEsc(c.gute_nacht_text || "Alles aus und zu?")}<button class="knopf-akz" data-kakt="gutenacht"><ha-icon icon="mdi:weather-night"></ha-icon>Gute Nacht</button></div>` : ""}
     </div>`;
   }
 

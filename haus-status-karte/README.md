@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte, die auf einen Blick zeigt, **was im Haus gerade an od
 
 Die Räume kommen aus den **Bereichen** von Home Assistant: „Räume automatisch anlegen“ im Editor legt für jeden Bereich einen Raum-Block mit seinen Lichtern, Schaltern, Rollläden, Kontakten und Heizungen an.
 
-**Aktuelle Version:** 1.0.0
+**Aktuelle Version:** 1.1.0
 
 ## Schnellstart
 
@@ -40,6 +40,10 @@ bloecke:
 |:---:|:---:|
 | <img src="images/kachel.png" width="340"> | <img src="images/popup.png" width="560"> |
 
+| Verschiedene Größen |
+|:---:|
+| <img src="images/groessen.png" width="720"> |
+
 | Detail Heizung | Handy | Editor |
 |:---:|:---:|:---:|
 | <img src="images/detail.png" width="320"> | <img src="images/handy.png" width="220"> | <img src="images/editor.png" width="280"> |
@@ -47,6 +51,7 @@ bloecke:
 ## Funktionen
 
 - **Kachel**
+  - **Frei in der Größe ziehbar**: kleiner gezogen blendet sie Unwichtiges aus (z. B. Chips, Zusatzzeilen) und verkleinert den Rest, größer gezogen wächst alles mit
   - Zähler je Art, z. B. „1 Fenster“, „3/4 Rollläden“, „3 Lichter“; offene Fenster/Türen/Rollläden in Orange; ein Tipp öffnet das Pop-up gefiltert auf diese Art
   - Eingeschaltetes und Offenes als Chips (bei gleichen Namen mit Raum, z. B. „Rollladen Straße · Wohnzimmer“), Rest als „+9“
   - **Gute Nacht**: schaltet Lichter (und auf Wunsch Geräte) aus und schließt die Rollläden, mit Rückfrage; oder startet dein eigenes Skript bzw. deine Szene
@@ -66,14 +71,14 @@ Ohne HACS:
 
 1. [`haus-status-karte.js`](haus-status-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/haus-status-karte.js?v=1.0.0`
+   - URL: `/local/haus-status-karte.js?v=1.1.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Haus-Status Karte“**.
 
 > **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
 
-Kontrolle: In der Browser-Konsole (F12) erscheint `HAUS-STATUS-KARTE v1.0.0`.
+Kontrolle: In der Browser-Konsole (F12) erscheint `HAUS-STATUS-KARTE v1.1.0`.
 
 ### Was zählt als „an“ oder „offen“?
 
@@ -137,4 +142,5 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 
 | Version | Änderung |
 |---|---|
+| 1.1.0 | Kachel passt sich jeder Größe an: wird sie kleiner gezogen, blendet sie Unwichtiges aus und verkleinert den Rest, größer gezogen wächst sie mit |
 | 1.0.0 | Erste Version: Kachel mit Zählern, Chips und Gute-Nacht-Knopf; Pop-up nach Räumen, standardmäßig nur was an oder offen ist, Filter nach Art; Aktionen; Detail-Pop-ups mit Steuerung und Verlauf; Räume automatisch aus den Bereichen |
