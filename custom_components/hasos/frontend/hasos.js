@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.10.5)
+/*! HasOS – Home Assistant Karten (Paket 2.10.6)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -5371,7 +5371,7 @@ console.info(`%c AUTO-KARTE %c v${AK_VERSION} `, "background:#f1ede4;color:#1c1c
   console.error("HasOS: auto-karte konnte nicht geladen werden", e);
 }
 
-/* ===== claude-nutzung-karte v1.7.0 ===== */
+/* ===== claude-nutzung-karte v1.7.1 ===== */
 try {
 /*
  * custom:claude-nutzung-karte
@@ -5381,7 +5381,7 @@ try {
  * Version 1.3.0
  */
 
-const CNK_VERSION = '1.7.0';
+const CNK_VERSION = '1.7.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -6350,42 +6350,44 @@ class ClaudeNutzungKarte extends HTMLElement {
       </div>`;
   }
 
-  /* Tageslimit: Rest des Limits gleichm\u00e4\u00dfig auf die Tage bis zum Reset verteilt (nur Limits ab 24 h) */
+  /* Tageslimit: Das Limit wird ab Fensterstart (Reset) gleichm\u00e4\u00dfig auf die Tage des Fensters verteilt, z. B. Woche = 7 Tage = 14,3 % pro Tag. Nur Limits ab 24 h. */
   _dayHtml(l) {
     if (l.windowMs < 86400000 || isNaN(l.pct) || !l.reset) return '';
     const now = Date.now();
     const DAY = 86400000;
-    const days = Math.max((l.reset - now) / DAY, 1);
-    const perDay = Math.max(0, 100 - l.pct) / days;
-    const dayTxt = days <= 1 ? 'letzter Tag' : `noch ${cnkFmtNum(days, 1)} Tage`;
-    const hist = `data-hist="${l.prefix}" data-range="24h"`;
-    let used = null;
-    let budget = null;
-    const pts = this._hist[l.entity];
-    if (pts && pts.length) {
-      const mid = new Date();
-      mid.setHours(0, 0, 0, 0);
-      const m = mid.getTime();
-      let base = null;
-      for (const p of pts) if (p.t <= m) base = p.v;
-      if (base == null && pts[0].t - m < 3600000) base = pts[0].v; // Verlauf beginnt erst kurz nach Mitternacht
-      if (base != null) {
-        if (l.pct < base) base = 0; // Reset seit Mitternacht
-        used = Math.max(0, l.pct - base);
-        budget = Math.max(0, 100 - base) / Math.max((l.reset - m) / DAY, 1);
+    const total = l.windowMs / DAY;
+    const perDay = 100 / total;
+    const start = l.reset - l.windowMs;
+    const idx = cnkClamp(Math.floor((now - start) / DAY), 0, Math.ceil(total) - 1);
+    const dayStart = start + idx * DAY;
+    const hist = `data-hist="${l.prefix}" data-range="${l.windowMs > 2 * DAY ? '7d' : '24h'}"`;
+    let base = null;
+    if (idx === 0) base = 0; // erster Tag: alles seit dem Reset geh\u00f6rt zu heute
+    else {
+      const pts = this._hist[l.entity];
+      if (pts && pts.length) {
+        for (const p of pts) if (p.t <= dayStart) base = p.v;
+        if (base == null) base = pts[0].v; // Verlauf beginnt sp\u00e4ter: bester verf\u00fcgbarer Wert
       }
     }
+    const allowed = Math.min(100, perDay * (idx + 1)); // bis Ende heute insgesamt erlaubt
+    const stats = [['Tageslimit', `${cnkFmtNum(perDay, 1)} %`, `100 % \u00f7 ${cnkFmtNum(total, total % 1 ? 1 : 0)} Tage \u00b7 Tag ${idx + 1}`]];
     let verdict = '';
     let vcol = 'var(--cnk-sub)';
-    const stats = [['Pro Tag \u00fcbrig', `${cnkFmtNum(perDay, 1)} %`, dayTxt]];
-    if (used != null && budget != null) {
-      const left = budget - used;
-      if (used <= budget * 0.8) { verdict = 'Im Tageslimit \u2013 alles gut'; vcol = this._col('ok_color', CNK_COLORS.ok); }
-      else if (used <= budget) { verdict = 'Tageslimit fast erreicht \u2013 etwas langsamer machen'; vcol = this._col('warn_color', CNK_COLORS.warn); }
+    if (base != null) {
+      const used = Math.max(0, l.pct - (l.pct < base ? 0 : base));
+      const left = perDay - used;
+      const r = used / perDay;
+      if (r <= 0.8) { verdict = 'Im Tageslimit \u2013 alles gut'; vcol = this._col('ok_color', CNK_COLORS.ok); }
+      else if (r <= 1) { verdict = 'Tageslimit fast erreicht \u2013 etwas langsamer machen'; vcol = this._col('warn_color', CNK_COLORS.warn); }
       else { verdict = 'Tageslimit \u00fcberschritten \u2013 langsamer machen'; vcol = this._col('bad_color', CNK_COLORS.bad); }
-      stats.push(['Heute verbraucht', `${cnkFmtNum(used, 1)} %`, `von ${cnkFmtNum(budget, 1)} % Tageslimit`]);
+      stats.push(['Heute verbraucht', `${cnkFmtNum(used, 1)} %`, `${cnkFmtNum(Math.min(r * 100, 999))} % vom Tageslimit`]);
       stats.push([left >= 0 ? 'Heute noch' : 'Heute dr\u00fcber', `${cnkFmtNum(Math.abs(left), 1)} %`, left >= 0 ? 'bis zum Tageslimit' : 'mehr als geplant']);
+    } else {
+      stats.push(['Heute verbraucht', '\u2013', 'Verlauf l\u00e4dt \u2026']);
     }
+    const gesamt = allowed - l.pct;
+    stats.push([gesamt >= 0 ? 'Puffer gesamt' : 'Minus gesamt', `${cnkFmtNum(Math.abs(gesamt), 1)} %`, `bis heute Abend erlaubt: ${cnkFmtNum(allowed, 1)} %`]);
     return `
         <div class="day-t">Tageslimit</div>
         ${verdict ? `<div class="status" style="color:${vcol};margin-bottom:8px">${cnkEsc(verdict)}</div>` : ''}
@@ -7066,7 +7068,7 @@ if (!window.customCards.some((c) => c.type === 'claude-nutzung-karte')) {
 
 console.info(`%c CLAUDE-NUTZUNG-KARTE %c v${CNK_VERSION} `, 'background:#d97757;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 3px 3px 0;padding:2px 4px');
 
-  __hasosKarten.push("claude-nutzung-karte 1.7.0");
+  __hasosKarten.push("claude-nutzung-karte 1.7.1");
 } catch (e) {
   console.error("HasOS: claude-nutzung-karte konnte nicht geladen werden", e);
 }
@@ -36897,7 +36899,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.10.5 ",
+  "%c HasOS %c 2.10.6 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
