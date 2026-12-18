@@ -47,6 +47,9 @@ Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [p
 | auto-karte | Auto-Kachel (E-Auto, z. B. Tesla) mit Bild des Autos, Akku, Reichweite und frei wählbaren Infos; Pop-up wie bei der Drucker-Karte mit verschiebbaren Blöcken (Akku, Reichweite, Laden, Schlösser/Klappen, Klima, Standort …), alles antippbar mit Steuerung und Verlauf | 1.0.0 | [auto-karte/](https://github.com/txmscr/HasOS/tree/main/auto-karte) |
 | saugroboter-karte | Saugroboter- und Saug-Wisch-Roboter-Kachel mit Bild, Status, Akku, Start/Pause und frei wählbaren Infos; Pop-up mit verschiebbaren Blöcken (Steuerung, Karte, Saugstufe, Wischen, Räume reinigen, Station, Wartung, Statistik), alles antippbar | 1.0.0 | [saugroboter-karte/](https://github.com/txmscr/HasOS/tree/main/saugroboter-karte) |
 | anwesenheit-karte | Präsenzmelder-Kachel (z. B. Aqara FP400): wo gerade jemand ist, Raumleiste und kleiner Raumplan; Pop-up mit Raumplänen, deren Zonen live leuchten (Möbel, Sensor-Sichtfeld), Räumen, Aktivität und Belegung 24 h, alles antippbar; Zonen im Editor anmalen | 1.0.1 | [anwesenheit-karte/](https://github.com/txmscr/HasOS/tree/main/anwesenheit-karte) |
+| energie-kosten-karte | Stromkosten-Kachel: Kosten heute und im Monat mit Prognose, PV-Ertrag, gespart und Eigenverbrauch; Pop-up mit Verlauf (Tag bis Jahr in € oder kWh), Kennzahlen, größten Verbrauchern und Auto laden; rechnet mit der Langzeit-Statistik | 1.0.0 | [energie-kosten-karte/](https://github.com/txmscr/HasOS/tree/main/energie-kosten-karte) |
+| haus-status-karte | Haus-Kachel: was an oder offen ist (Fenster, Türen, Rollläden, Lichter, Heizungen, Geräte) mit Zählern, Chips und Gute-Nacht-Knopf; Pop-up nach Räumen, zeigt nur Aktives, alles schaltbar | 1.0.0 | [haus-status-karte/](https://github.com/txmscr/HasOS/tree/main/haus-status-karte) |
+| medien-karte | Medien-Kachel für Spotify, Sonos, Denon/HEOS, Echo und Fernseher mit Cover, Steuerung und Lautstärke; Pop-up mit allen Lautsprechern und Gruppen, Quellen, Favoriten, Fernseher und Anlage | 1.0.0 | [medien-karte/](https://github.com/txmscr/HasOS/tree/main/medien-karte) |
 | abfallkalender | Abfuhrtermine als Kalender `calendar.abfall` und Sensoren (nächste Abholung, je Tonne), eingerichtet in der HasOS-Integration: 22 Entsorger direkt (z. B. ZAW Darmstadt-Dieburg, MyMüll.de), alle anderen per iCal-Adresse; Anzeige mit der Kalender-Karte | 1.1.0 | [abfallkalender/](https://github.com/txmscr/HasOS/tree/main/abfallkalender) |
 
 ## Farben – bei allen Karten gleich
@@ -411,6 +414,88 @@ bloecke:
     hoehe: 2
 ```
 
+### Energie-Kosten-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/energie-kosten-karte)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/energie-kosten-karte/images/kachel.png" width="420"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/energie-kosten-karte/images/popup.png" width="420">
+
+Zeigt, was dein Strom kostet und was die Solaranlage spart. Am einfachsten über **+ Karte hinzufügen → „Energie-Kosten Karte“**: Die Karte findet Stromzähler, Einspeisung, PV-Zähler und die größten Verbraucher selbst. Gerechnet wird mit der Langzeit-Statistik wie im Energie-Dashboard.
+
+```yaml
+type: custom:energie-kosten-karte
+name: Energie-Kosten
+preis: 0.32
+grundpreis: 12
+bezug: sensor.stromzaehler_energie
+einspeisung: sensor.stromzaehler_einspeisung
+pv: [sensor.wechselrichter_pv1_heute, sensor.wechselrichter_pv2_heute]
+pv_leistung: sensor.wechselrichter_leistung
+kachel_werte: [heute, monat, pv, eigen]
+bloecke:
+  - typ: verlauf
+    breite: 4
+    hoehe: 2
+  - typ: kennzahlen
+    breite: 4
+    werte: [pv_jetzt, einspeisung, autarkie, jahr]
+  - typ: verbraucher
+    titel: Größte Verbraucher heute
+    breite: 2
+    hoehe: 2
+    eintraege:
+      - entity: sensor.pc_energie
+        name: PC
+```
+
+### Haus-Status-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/haus-status-karte)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/haus-status-karte/images/kachel.png" width="420"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/haus-status-karte/images/popup.png" width="420">
+
+Was ist gerade an oder offen? Am einfachsten über **+ Karte hinzufügen → „Haus-Status Karte“**: Die Karte legt die Räume aus deinen Bereichen in Home Assistant selbst an. Das Pop-up zeigt standardmäßig nur, was an oder offen ist; „Alles anzeigen“ blendet den Rest ein.
+
+```yaml
+type: custom:haus-status-karte
+name: Haus-Status
+popup_ansicht: aktiv
+gute_nacht_aus: [licht]
+bloecke:
+  - typ: raum
+    titel: Wohnzimmer
+    icon: mdi:sofa-outline
+    eintraege:
+      - entity: cover.wohnzimmer_rollladen
+      - entity: light.wohnzimmer_decke
+      - entity: climate.wohnzimmer
+  - typ: aktionen
+    breite: 4
+```
+
+### Medien-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/medien-karte)
+
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/medien-karte/images/kachel.png" width="420"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/medien-karte/images/popup.png" width="420">
+
+Für alle `media_player`: Spotify, Sonos, Denon/HEOS, Echo, Fernseher. Am einfachsten über **+ Karte hinzufügen → „Medien Karte“**: Die Karte findet deine Player, den Fernseher und Schalter der Anlage selbst. Lautsprecher lassen sich im Pop-up gruppieren, wenn sie es können.
+
+```yaml
+type: custom:medien-karte
+name: Medien
+player:
+  - media_player.wohnzimmer_receiver
+  - media_player.schlafzimmer_lautsprecher
+  - media_player.spotify
+bloecke:
+  - typ: wiedergabe
+    breite: 2
+    hoehe: 2
+  - typ: lautsprecher
+    breite: 2
+  - typ: quellen
+    breite: 4
+  - typ: tv
+    breite: 4
+    entity: media_player.fernseher
+    licht: light.fernseher_ambilight
+```
+
 ## Vorschau
 
 In derselben Reihenfolge wie oben. Mehr Bilder, alle Optionen und den Changelog findest du in der Anleitung der jeweiligen Karte.
@@ -424,8 +509,10 @@ In derselben Reihenfolge wie oben. Mehr Bilder, alle Optionen und den Changelog 
 | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/claude-nutzung-karte/images/kachel.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/kalender-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/paket-karte/images/popup.png" width="260"> |
 | **Abfallkalender** | **Auto-Karte** | **Saugroboter-Karte** |
 | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/abfallkalender/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/auto-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/saugroboter-karte/images/popup.png" width="260"> |
-| **Anwesenheits-Karte** | | |
-| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/anwesenheit-karte/images/popup.png" width="260"> | | |
+| **Anwesenheits-Karte** | **Energie-Kosten-Karte** | **Haus-Status-Karte** |
+| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/anwesenheit-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/energie-kosten-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/haus-status-karte/images/popup.png" width="260"> |
+| **Medien-Karte** | | |
+| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/medien-karte/images/popup.png" width="260"> | | |
 
 ## Manuelle Installation (ohne HACS)
 
