@@ -2,7 +2,7 @@
 
 Eigene Home-Assistant-Karte (`custom:claude-nutzung-karte`), die die Nutzung deines Claude-Abos anzeigt: das 5-Stunden-Session-Limit, das Wochenlimit und optional ein drittes Limit (z. B. Woche · Sonnet). Mit Fortschrittsbalken, Plan-Strich, Reset-Countdown, Prognose und einem Pop-up mit Details und Verlaufsgraphen.
 
-**Aktuelle Version:** 1.7.0
+**Aktuelle Version:** 1.7.1
 
 ## Schnellstart
 
@@ -21,7 +21,7 @@ week_reset_entity: sensor.claude_usage_weekly_reset_time
 
 - Kachel mit Titel, Claude-Funken-Symbol und einem Balken pro Limit
 - **Plan-Strich**: zeigt, wo du bei gleichmäßigem Verbrauch bis zum Reset stehen würdest
-- **Tageslimit im Pop-up** (Wochenlimits): Prozent pro Tag übrig, heute verbraucht, heute noch frei
+- **Tageslimit im Pop-up** (Wochenlimits): Limit ÷ Tage des Fensters (Woche = 14,3 % pro Tag), heute verbraucht, heute noch frei, Puffer gesamt
 - **Reset-Countdown**, z. B. „Reset in 1 Std 50 Min · Mi., 19:29“
 - **Prognose**: „Reicht bis zum Reset“ oder „Limit voraussichtlich Do., 23:15“
 - Ampelfarben: grün, orange und rot, mit einstellbaren Schwellen
@@ -52,7 +52,7 @@ Andere Quellen gehen auch, z. B. ccusage-mqtt. Als Reset-Sensor nimmt die Karte 
    Wenn du den Ordner `www` neu angelegt hast, starte Home Assistant einmal neu.
 2. Gehe zu **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
 3. Trage ein:
-   - URL: `/local/claude-nutzung-karte.js?v=1.7.0`
+   - URL: `/local/claude-nutzung-karte.js?v=1.7.1`
    - Ressourcen-Typ: **JavaScript-Modul**
 4. Leere den Browser-Cache:
    - am PC mit **Strg + F5**
@@ -213,6 +213,9 @@ akzent_farbe: "#f1ede4"
 > Ein Bild vom Verlaufs-Pop-up (neu in v1.3.0) folgt noch.
 
 ## Changelog
+
+### 1.7.1
+- Tageslimit neu gerechnet: Die Tage zählen ab dem Start des Fensters (Reset), das Limit wird durch die Tage geteilt (Woche: 100 % ÷ 7 = 14,3 % pro Tag). Angezeigt: Tageslimit mit Tagesnummer, heute verbraucht (mit Anteil am Tageslimit), heute noch bzw. drüber und der Puffer gesamt. Funktioniert auch direkt nach dem Reset ohne Verlauf
 
 ### 1.7.0
 - Neu im Pop-up bei Wochenlimits (alle Limits ab 24 h): **Tageslimit**. Zeigt, wie viel Prozent pro Tag übrig sind (Rest ÷ Tage bis Reset), wie viel du heute schon verbraucht hast und wie viel heute noch geht. Dazu ein Hinweis: „Im Tageslimit“, „fast erreicht“ oder „überschritten – langsamer machen“. Tippen öffnet den 24-Std-Verlauf
