@@ -1,0 +1,182 @@
+# Spotify-Karte (`custom:spotify-karte`)
+
+Eine Home-Assistant-Karte für **Spotify**: Die Kachel zeigt **Cover, Titel, Fortschritt, Steuerung, Lautstärke, das aktuelle Gerät** und deine **Playlists zum direkten Antippen**. Ein Tipp öffnet ein Pop-up mit frei anordnenbaren Blöcken: große Wiedergabe, **alle Spotify-Connect-Geräte** (antippen = dort weiterspielen), **Playlists**, **Bibliothek** (Lieblingssongs, Alben, Künstler, Podcasts, Zuletzt gehört, Top-Titel), **Suche**, **Warteschlange**, Favoriten und ein **Einschlaf-Timer**. Playlists, Alben und Künstler öffnen sich mit allen Titeln: einen Titel antippen spielt die Playlist ab dort, das Plus hängt ihn an die Warteschlange.
+
+**Aktuelle Version:** 1.0.0
+
+## Voraussetzungen
+
+- Die **Spotify-Integration von Home Assistant** (Einstellungen → Geräte & Dienste → Integration hinzufügen → Spotify). Sie legt `media_player.spotify_…` an.
+- **Spotify Premium** (Spotify erlaubt das Steuern nur mit Premium).
+- Die **HasOS-Integration ab 2.10.0** für Suche, Warteschlange, die Geräte-Liste mit Typ und Lautstärke, das Abspielen auf einem bestimmten Gerät und den Einschlaf-Timer. Sie nutzt dafür die Anmeldung der Spotify-Integration, du musst nichts extra einrichten. Ohne sie gehen Wiedergabe, Geräte (aus der Quellen-Liste), Playlists, Bibliothek und Favoriten trotzdem.
+
+## Schnellstart
+
+Über HACS installiert (HasOS-Integration)? Dann Dashboard → **Stift** → **+ Karte hinzufügen** → „Spotify Karte“ suchen. Die Karte findet deinen Spotify-Player selbst. Oder **Manuell** wählen und diesen Basis-Code einfügen (Entity-ID durch deine ersetzen):
+
+```yaml
+type: custom:spotify-karte
+entity: media_player.spotify_dein_konto
+name: Spotify
+bloecke:
+  - typ: wiedergabe
+    breite: 2
+    hoehe: 2
+  - typ: geraete
+    titel: Geräte
+    breite: 2
+  - typ: warteschlange
+    titel: Als Nächstes
+    breite: 2
+  - typ: playlists
+    titel: Playlists
+    breite: 4
+  - typ: suche
+    titel: Suche
+    breite: 2
+    hoehe: 2
+  - typ: bibliothek
+    titel: Bibliothek
+    breite: 2
+    hoehe: 2
+```
+
+Mit eigenen Gerätenamen, einem AV-Receiver, der erst eingeschaltet werden muss, und Favoriten:
+
+```yaml
+type: custom:spotify-karte
+entity: media_player.spotify_dein_konto
+geraete:
+  - name: Denon AVR          # genau wie in Spotify
+    anzeige: Wohnzimmer
+    icon: mdi:audio-video
+    einschalten: media_player.wohnzimmer_receiver   # wird eingeschaltet, wenn das Gerät in Spotify fehlt
+    quelle: HEOS Music                               # optional danach diese Quelle wählen
+  - name: Fernseher
+    verstecken: true
+bloecke:
+  - typ: wiedergabe
+    breite: 2
+    hoehe: 2
+  - typ: geraete
+    breite: 2
+  - typ: favoriten
+    titel: Favoriten
+    breite: 2
+    eintraege:
+      - name: Lieblingsplaylist
+        uri: https://open.spotify.com/playlist/DEINE_ID
+      - name: Hörbuch-Podcast
+        uri: spotify:show:DEINE_ID
+  - typ: timer
+    titel: Einschlaf-Timer
+    breite: 2
+```
+
+## Vorschau
+
+<img src="images/kachel.png" width="760">
+
+Kachel in verschiedenen Größen: spielt, nichts läuft, mit laufendem Timer, ganz klein.
+
+<img src="images/popup.png" width="760">
+
+Pop-up mit Wiedergabe, Geräten, Warteschlange, Playlists, Suche und Bibliothek.
+
+<img src="images/playlist.png" width="380"> <img src="images/geraete.png" width="380">
+
+Eine Playlist mit allen Titeln, und die Geräteauswahl (auch über das Gerät auf der Kachel).
+
+<img src="images/timer.png" width="380"> <img src="images/handy.png" width="200">
+
+Einschlaf-Timer und das Pop-up auf dem Handy.
+
+<img src="images/editor.png" width="380">
+
+Der visuelle Editor.
+
+## Funktionen
+
+- **Kachel:** Cover, Playlist, Titel, Künstler, Fortschritt, Zufall, Zurück, Play/Pause, Weiter, Wiederholen, Lautstärke, aktuelles Gerät (antippen zum Wechseln), laufender Timer und bis zu 8 Playlists zum direkten Abspielen. Der Farbverlauf nimmt die Farbe des Covers. Läuft nichts, öffnet der Play-Knopf die Geräteauswahl.
+- **Passt sich jeder Größe an:** Wird die Kachel kleiner gezogen, verschwinden erst die Playlists, dann Gerät und Lautstärke, der Rest wird verkleinert.
+- **Geräte:** alle Spotify-Connect-Geräte mit Typ (Handy, Computer, Lautsprecher, AV-Receiver …) und Lautstärke. Antippen überträgt die Wiedergabe dorthin. Geräte, die gerade aus sind, kannst du über Home Assistant **einschalten lassen** (`einschalten`), die Karte wartet, bis das Gerät in Spotify erscheint, und spielt dann dort.
+- **Playlists und Bibliothek:** Playlists, Lieblingssongs, Alben, Künstler, Podcasts, Zuletzt gehört, Top-Titel und Top-Künstler. Alles lässt sich öffnen; „Abspielen“ und „Zufällig“ für die ganze Playlist, ein Titel spielt die Playlist ab dort.
+- **Suche** nach Titeln, Künstlern, Alben, Playlists und Podcasts. Titel abspielen oder in die Warteschlange hängen.
+- **Warteschlange:** was gerade läuft und was als Nächstes kommt.
+- **Einschlaf-Timer:** 15, 30, 45, 60 oder 90 Minuten oder bis zum Songende; läuft in Home Assistant weiter, auch wenn das Dashboard zu ist.
+- **Favoriten:** eigene Knöpfe für Playlists, Alben, Künstler oder Podcasts. Einfach den Spotify-Link einfügen (in Spotify: ⋯ → Teilen → Link kopieren).
+- Dazu wie bei allen HasOS-Karten: Blöcke für **Schalter** (z. B. die Anlage), **Tasten**, **Werte** und **Listen**.
+
+## Installation
+
+**Über HACS (empfohlen):** HasOS installieren bzw. auf 2.10.0 oder neuer aktualisieren, Home Assistant neu starten, Strg + F5. Die Karte ist dann unter **+ Karte hinzufügen** verfügbar.
+
+**Von Hand (nur die Karte, ohne Suche, Warteschlange und Timer):**
+
+1. `spotify-karte.js` nach `/config/www/spotify-karte.js` kopieren.
+2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: `/local/spotify-karte.js?v=1.0.0`, Typ **JavaScript-Modul**.
+3. Browser mit **Strg + F5** neu laden.
+
+## Optionen
+
+### Allgemein
+
+| Option | Standard | Beschreibung |
+|---|---|---|
+| `entity` | – | Der Spotify-Player (`media_player.spotify_…`) |
+| `name` | `Spotify` | Name im Pop-up |
+| `icon` | `mdi:spotify` | Icon |
+| `popup_breite` | `1100` | Breite des Pop-ups in Pixeln |
+
+### Kachel
+
+| Option | Standard | Beschreibung |
+|---|---|---|
+| `kachel_lautstaerke` | `true` | Lautstärke-Regler |
+| `kachel_geraet` | `true` | Aktuelles Gerät als Knopf (öffnet die Geräteauswahl) |
+| `kachel_playlists` | `5` | Wie viele Playlists unten auf der Kachel (`0` = keine) |
+
+### Geräte (`geraete`)
+
+Optional. Ohne Einträge zeigt die Karte einfach alle Geräte, die Spotify meldet.
+
+| Option | Beschreibung |
+|---|---|
+| `name` | Name des Geräts **genau wie in Spotify** |
+| `anzeige` | Eigener Name in der Karte |
+| `icon` | Eigenes Icon |
+| `einschalten` | Entität, die eingeschaltet wird, wenn das Gerät gerade nicht in Spotify auftaucht (`media_player`, `switch`, `script` …) |
+| `quelle` | Optional: diese Quelle danach am `einschalten`-Player wählen (z. B. `HEOS Music`) |
+| `verstecken` | `true` blendet das Gerät aus |
+
+### Blöcke (`bloecke`)
+
+Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
+
+| Typ | Inhalt | Eigene Optionen |
+|---|---|---|
+| `wiedergabe` | Großes Cover, Spulen, Steuerung, Lautstärke, Knöpfe für Gerät, Timer und Playlist | – |
+| `geraete` | Spotify-Connect-Geräte | – |
+| `playlists` | Deine Playlists als Cover | `anzahl` (Höhe 1 = Reihe zum Wischen, ab Höhe 2 Raster) |
+| `bibliothek` | Reiter für Playlists, Lieblingssongs, Alben, Künstler, Podcasts, Zuletzt gehört, Top-Titel, Top-Künstler | `start` (erster Reiter, z. B. `current_user_saved_tracks`), `ausblenden` (Liste von Reitern) |
+| `suche` | Suchfeld mit Filter | – (braucht HasOS 2.10) |
+| `warteschlange` | Jetzt und als Nächstes | `anzahl` (Standard 20; braucht HasOS 2.10) |
+| `favoriten` | Eigene Knöpfe | `eintraege` mit `name`, `uri` (Spotify-Link oder URI), `icon` |
+| `timer` | Einschlaf-Timer | – (braucht HasOS 2.10) |
+| `schalter`, `tasten`, `werte`, `liste` | Beliebige Entitäten | `eintraege` mit `entity`, `name`, `icon` |
+
+### Farben
+
+Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](https://github.com/txmscr/HasOS#farben--bei-allen-karten-gleich)): `kachel_hintergrund`, `kachel_farbe`, `kachel_bild`, `kachel_abdunkeln`, `verlauf`, `verlauf_modus` (`standard`, `status` = Farbe des Covers, `eigene`), `verlauf_farbe`, `verlauf_staerke`, `verlauf_position`, `popup_hintergrund`, `popup_farbe`, `popup_bild`, `popup_abdunkeln`, `block_hintergrund`, `block_farbe`, `block_deckkraft`, `akzent`, `akzent_farbe`. Die Akzentfarbe (Standard Spotify-Grün `#1db954`) färbt Play/Pause, Fortschritt, Regler, das aktive Gerät und gewählte Reiter. Für den einheitlichen HasOS-Look `akzent: farbe` und `akzent_farbe: "#f1ede4"` setzen.
+
+## Gut zu wissen
+
+- Spotify zeigt nur Geräte, die gerade wach sind (Spotify-App offen oder Lautsprecher an). Für Geräte, die schlafen, gibt es `einschalten`.
+- Die Suche liefert höchstens 10 Treffer je Art. Das ist eine Grenze von Spotify für eigene Apps.
+- Lieblingssongs speichern („Herz“) geht nicht, weil die Spotify-Integration von Home Assistant dafür keine Berechtigung anfragt.
+
+## Changelog
+
+| Version | Änderung |
+|---|---|
+| 1.0.0 | Erste Version: Kachel mit Cover, Steuerung, Lautstärke, Gerät und Playlists; Pop-up mit Wiedergabe, Geräten (auch einschalten), Playlists, Bibliothek, Suche, Warteschlange, Favoriten und Einschlaf-Timer; Playlists, Alben und Künstler mit allen Titeln |
