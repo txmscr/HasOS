@@ -1,0 +1,140 @@
+# Haus-Status-Karte (`custom:haus-status-karte`)
+
+Eine Home-Assistant-Karte, die auf einen Blick zeigt, **was im Haus gerade an oder offen ist**: Fenster, Türen, Rollläden, Lichter, Heizungen, Geräte, Schlösser und Melder. Die Kachel zeigt Zähler je Art (antippbar), die eingeschalteten Dinge als Chips und einen **„Gute Nacht“-Knopf**. Ein Tipp öffnet ein Pop-up, das nach Räumen sortiert **nur das zeigt, was an oder offen ist** – alles Ausgeschaltete ist ausgeblendet. Mit „Alles anzeigen“ siehst du auf Wunsch alle Geräte. **Alles ist antippbar**: schalten direkt in der Zeile, Details (Helligkeit, Farbe, Position, Solltemperatur, Verlauf) im Detail-Pop-up.
+
+Die Räume kommen aus den **Bereichen** von Home Assistant: „Räume automatisch anlegen“ im Editor legt für jeden Bereich einen Raum-Block mit seinen Lichtern, Schaltern, Rollläden, Kontakten und Heizungen an.
+
+**Aktuelle Version:** 1.0.0
+
+## Schnellstart
+
+Über HACS installiert (HasOS-Integration)? Dann Dashboard → **Stift** → **+ Karte hinzufügen** → „Haus-Status Karte“ suchen. Die Karte legt beim Hinzufügen die Räume aus deinen Bereichen selbst an. Oder **Manuell** wählen und diesen Basis-Code einfügen (Entity-IDs durch deine ersetzen):
+
+```yaml
+type: custom:haus-status-karte
+name: Haus-Status
+popup_ansicht: aktiv          # nur was an/offen ist; „alle“ zeigt alles
+gute_nacht_aus: [licht]
+bloecke:
+  - typ: raum
+    titel: Wohnzimmer
+    icon: mdi:sofa-outline
+    eintraege:
+      - entity: cover.wohnzimmer_rollladen
+      - entity: light.wohnzimmer_decke
+      - entity: climate.wohnzimmer
+  - typ: raum
+    titel: Schlafzimmer
+    icon: mdi:bed-outline
+    eintraege:
+      - entity: binary_sensor.fenster_schlafzimmer
+        art: fenster
+      - entity: light.schlafzimmer_bett
+  - typ: aktionen
+    breite: 4
+```
+
+## Vorschau
+
+| Kachel | Pop-up (nur was an oder offen ist) |
+|:---:|:---:|
+| <img src="images/kachel.png" width="340"> | <img src="images/popup.png" width="560"> |
+
+| Detail Heizung | Handy | Editor |
+|:---:|:---:|:---:|
+| <img src="images/detail.png" width="320"> | <img src="images/handy.png" width="220"> | <img src="images/editor.png" width="280"> |
+
+## Funktionen
+
+- **Kachel**
+  - Zähler je Art, z. B. „1 Fenster“, „3/4 Rollläden“, „3 Lichter“; offene Fenster/Türen/Rollläden in Orange; ein Tipp öffnet das Pop-up gefiltert auf diese Art
+  - Eingeschaltetes und Offenes als Chips (bei gleichen Namen mit Raum, z. B. „Rollladen Straße · Wohnzimmer“), Rest als „+9“
+  - **Gute Nacht**: schaltet Lichter (und auf Wunsch Geräte) aus und schließt die Rollläden, mit Rückfrage; oder startet dein eigenes Skript bzw. deine Szene
+- **Pop-up**
+  - Umschalter **„Nur an / offen“** und **„Alles anzeigen“**, dazu Filter nach Art (Fenster, Lichter …) mit Anzahl
+  - Räume als Blöcke, frei anordnen (im Editor ziehen oder mit Pfeilen); Räume ohne aktive Geräte werden zu einer Zeile „Alles aus und zu“ zusammengefasst
+  - Jede Zeile mit Schalter, Rollläden mit Auf/Stopp/Zu, Heizung mit Ist- und Solltemperatur
+  - **Aktionen**: Alle Lichter aus, Alle Rollläden zu/auf, Alle Geräte aus, Gute Nacht und eigene Skripte/Szenen
+  - **Werte, Liste, Schalter, Tasten**: beliebige eigene Entitäten
+- **Detail-Pop-up** je Gerät: Licht mit Helligkeit und Farben, Rollladen mit Position, Heizung mit Solltemperatur und Modus, Ventilator mit Stufe, Verlauf 6 h bis 7 Tage, Attribute
+
+## Installation
+
+Die Karte ist Teil der **HasOS-Integration** (HACS), siehe [Haupt-README](https://github.com/txmscr/HasOS). Nach einem Update: Home Assistant neu starten und **Strg + F5**.
+
+Ohne HACS:
+
+1. [`haus-status-karte.js`](haus-status-karte.js) herunterladen und nach **`/config/www/`** kopieren.
+2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
+   - URL: `/local/haus-status-karte.js?v=1.0.0`
+   - Ressourcentyp: **JavaScript-Modul**
+3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
+4. Karte hinzufügen: **+ Karte hinzufügen → „Haus-Status Karte“**.
+
+> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
+
+Kontrolle: In der Browser-Konsole (F12) erscheint `HAUS-STATUS-KARTE v1.0.0`.
+
+### Was zählt als „an“ oder „offen“?
+
+| Art | Erkennt die Karte an | Gilt als aktiv, wenn |
+|---|---|---|
+| Fenster, Tür | `binary_sensor` mit Klasse `window`, `opening`, `door`, `garage_door` (oder `cover` mit Klasse `window`/`door`/`garage`) | offen |
+| Rollladen | `cover` | nicht ganz zu |
+| Licht | `light`, `switch` mit Licht-Namen | an |
+| Heizung | `climate`, `water_heater` | heizt bzw. nicht aus |
+| Gerät | `switch`, `input_boolean`, `fan`, `media_player` und alles andere | an bzw. spielt |
+| Schloss | `lock` | nicht verriegelt |
+| Melder | alle übrigen `binary_sensor` (z. B. Rauch, Wasser, Bewegung) | ausgelöst |
+
+Passt die Art nicht, setzt du sie je Eintrag mit `art`.
+
+## Optionen
+
+### Allgemein
+
+| Option | Standard | Beschreibung |
+|---|---|---|
+| `name` | `Haus-Status` | Name auf Kachel und Pop-up |
+| `icon` | `mdi:home-outline` | Icon neben dem Namen |
+| `popup_ansicht` | `aktiv` | `aktiv` = beim Öffnen nur was an/offen ist, `alle` = alles |
+| `popup_breite` | `1000` | Breite des Pop-ups in Pixeln |
+
+### Kachel
+
+| Option | Standard | Beschreibung |
+|---|---|---|
+| `kachel_zaehler` | `[fenster, tuer, rollladen, licht, heizung, geraet]` | Zähler auf der Kachel: `fenster`, `tuer`, `rollladen`, `licht`, `heizung`, `geraet`, `schloss`, `sensor`. Es erscheinen nur Arten, die in deinen Räumen vorkommen |
+| `kachel_chips` | `true` | Eingeschaltetes und Offenes als Chips |
+| `kachel_chips_anzahl` | `4` | Höchstens so viele Chips |
+
+### Gute Nacht
+
+| Option | Standard | Beschreibung |
+|---|---|---|
+| `gute_nacht` | `true` | Knopf auf Kachel und im Block „Aktionen“ |
+| `gute_nacht_rueckfrage` | `true` | Vorher nachfragen |
+| `gute_nacht_rolllaeden` | `true` | Rollläden schließen |
+| `gute_nacht_aus` | `[licht]` | Was ausgeschaltet wird: `licht`, `geraet` |
+| `gute_nacht_entity` | – | Eigenes Skript oder eigene Szene statt der Standard-Aktion |
+| `gute_nacht_text` | `Alles aus und zu?` | Text neben dem Knopf |
+
+### Blöcke (`bloecke`)
+
+Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
+
+| `typ` | Inhalt | Eigene Optionen |
+|---|---|---|
+| `raum` | Geräte eines Raums | `icon`; `eintraege` mit `entity`, `name`, `icon`, `art` |
+| `aktionen` | Alle Lichter aus, Rollläden zu/auf, Gute Nacht | `geraete: true` zeigt „Alle Geräte aus“; `eintraege` für eigene Skripte/Szenen |
+| `werte`, `liste`, `schalter`, `tasten` | Beliebige Entitäten | `eintraege` mit `entity`, `name`, `icon` |
+
+### Farben
+
+Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](https://github.com/txmscr/HasOS#farben--bei-allen-karten-gleich)): `kachel_hintergrund`, `kachel_farbe`, `kachel_bild`, `kachel_abdunkeln`, `verlauf`, `verlauf_modus`, `verlauf_farbe`, `verlauf_staerke`, `verlauf_position`, `popup_hintergrund`, `popup_farbe`, `popup_bild`, `popup_abdunkeln`, `block_hintergrund`, `block_farbe`, `block_deckkraft`, `akzent`, `akzent_farbe`. Die Akzentfarbe (Standard Creme) färbt eingeschaltete Lichter, Schalter und den gewählten Filter.
+
+## Changelog
+
+| Version | Änderung |
+|---|---|
+| 1.0.0 | Erste Version: Kachel mit Zählern, Chips und Gute-Nacht-Knopf; Pop-up nach Räumen, standardmäßig nur was an oder offen ist, Filter nach Art; Aktionen; Detail-Pop-ups mit Steuerung und Verlauf; Räume automatisch aus den Bereichen |
