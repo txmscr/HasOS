@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte, die auf einen Blick zeigt, **was im Haus gerade an od
 
 Die Räume kommen aus den **Bereichen** von Home Assistant: „Räume automatisch anlegen“ im Editor legt für jeden Bereich einen Raum-Block mit seinen Lichtern, Schaltern, Rollläden, Kontakten und Heizungen an.
 
-**Aktuelle Version:** 1.1.0
+**Aktuelle Version:** 1.2.0
 
 ## Schnellstart
 
@@ -15,6 +15,8 @@ type: custom:haus-status-karte
 name: Haus-Status
 popup_ansicht: aktiv          # nur was an/offen ist; „alle“ zeigt alles
 gute_nacht_aus: [licht]
+gute_nacht_knopf: Gute Nacht
+gute_nacht_position: auto
 bloecke:
   - typ: raum
     titel: Wohnzimmer
@@ -43,6 +45,10 @@ bloecke:
 | Verschiedene Größen |
 |:---:|
 | <img src="images/groessen.png" width="720"> |
+
+| Gute-Nacht-Knopf: unten, bei wenig Platz rechts neben den Zählern, eigener Text |
+|:---:|
+| <img src="images/gute-nacht.png" width="720"> |
 
 | Detail Heizung | Handy | Editor |
 |:---:|:---:|:---:|
@@ -122,7 +128,9 @@ Passt die Art nicht, setzt du sie je Eintrag mit `art`.
 | `gute_nacht_rolllaeden` | `true` | Rollläden schließen |
 | `gute_nacht_aus` | `[licht]` | Was ausgeschaltet wird: `licht`, `geraet` |
 | `gute_nacht_entity` | – | Eigenes Skript oder eigene Szene statt der Standard-Aktion |
-| `gute_nacht_text` | `Alles aus und zu?` | Text neben dem Knopf |
+| `gute_nacht_knopf` | `Gute Nacht` | Text auf dem Knopf (Kachel, Block „Aktionen“ und Rückfrage) |
+| `gute_nacht_text` | `Alles aus und zu?` | Text neben dem Knopf, wenn er unten steht |
+| `gute_nacht_position` | `auto` | `auto` = unten, bei zu wenig Höhe rechts neben den Zählern; `unten` = immer unten (verschwindet bei wenig Platz); `rechts` = immer rechts neben den Zählern |
 
 ### Blöcke (`bloecke`)
 
@@ -142,5 +150,6 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 
 | Version | Änderung |
 |---|---|
+| 1.2.0 | Text auf dem Gute-Nacht-Knopf einstellbar (`gute_nacht_knopf`, auch im Editor, ebenso `gute_nacht_text`); ist unten zu wenig Platz, rückt der Knopf rechts neben die Zähler statt zu verschwinden; Position wählbar (`gute_nacht_position`) |
 | 1.1.0 | Kachel passt sich jeder Größe an: wird sie kleiner gezogen, blendet sie Unwichtiges aus und verkleinert den Rest, größer gezogen wächst sie mit |
 | 1.0.0 | Erste Version: Kachel mit Zählern, Chips und Gute-Nacht-Knopf; Pop-up nach Räumen, standardmäßig nur was an oder offen ist, Filter nach Art; Aktionen; Detail-Pop-ups mit Steuerung und Verlauf; Räume automatisch aus den Bereichen |

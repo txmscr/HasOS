@@ -48,7 +48,7 @@ Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [p
 | saugroboter-karte | Saugroboter- und Saug-Wisch-Roboter-Kachel mit Bild, Status, Akku, Start/Pause und frei wählbaren Infos; Pop-up mit verschiebbaren Blöcken (Steuerung, Karte, Saugstufe, Wischen, Räume reinigen, Station, Wartung, Statistik), alles antippbar | 1.1.0 | [saugroboter-karte/](https://github.com/txmscr/HasOS/tree/main/saugroboter-karte) |
 | anwesenheit-karte | Präsenzmelder-Kachel (z. B. Aqara FP400): wo gerade jemand ist, Raumleiste und kleiner Raumplan; Pop-up mit Raumplänen, deren Zonen live leuchten (Möbel, Sensor-Sichtfeld), Räumen, Aktivität und Belegung 24 h, alles antippbar; Zonen im Editor anmalen | 1.1.1 | [anwesenheit-karte/](https://github.com/txmscr/HasOS/tree/main/anwesenheit-karte) |
 | energie-kosten-karte | Stromkosten-Kachel: Kosten heute und im Monat mit Prognose, PV-Ertrag, gespart und Eigenverbrauch; Pop-up mit Verlauf (Tag bis Jahr in € oder kWh), Kennzahlen, größten Verbrauchern und Auto laden; jeder Balken antippbar mit den Werten dieses Tages; rechnet mit der Langzeit-Statistik | 1.2.0 | [energie-kosten-karte/](https://github.com/txmscr/HasOS/tree/main/energie-kosten-karte) |
-| haus-status-karte | Haus-Kachel: was an oder offen ist (Fenster, Türen, Rollläden, Lichter, Heizungen, Geräte) mit Zählern, Chips und Gute-Nacht-Knopf; Pop-up nach Räumen, zeigt nur Aktives, alles schaltbar | 1.1.0 | [haus-status-karte/](https://github.com/txmscr/HasOS/tree/main/haus-status-karte) |
+| haus-status-karte | Haus-Kachel: was an oder offen ist (Fenster, Türen, Rollläden, Lichter, Heizungen, Geräte) mit Zählern, Chips und Gute-Nacht-Knopf; Pop-up nach Räumen, zeigt nur Aktives, alles schaltbar | 1.2.0 | [haus-status-karte/](https://github.com/txmscr/HasOS/tree/main/haus-status-karte) |
 | medien-karte | Medien-Kachel für Spotify, Sonos, Denon/HEOS, Echo und Fernseher mit Cover, Steuerung und Lautstärke; Pop-up mit allen Lautsprechern und Gruppen, Quellen, Favoriten, Fernseher und Anlage | 1.1.0 | [medien-karte/](https://github.com/txmscr/HasOS/tree/main/medien-karte) |
 | spotify-karte | Spotify-Kachel mit Cover, Steuerung, Lautstärke, aktuellem Gerät und Playlists zum Antippen; Pop-up mit Spotify-Connect-Geräten (auch einschalten), Playlists, Bibliothek, Suche, Warteschlange, Favoriten und Einschlaf-Timer | 1.0.0 | [spotify-karte/](https://github.com/txmscr/HasOS/tree/main/spotify-karte) |
 | abfallkalender | Abfuhrtermine als Kalender `calendar.abfall` und Sensoren (nächste Abholung, je Tonne), eingerichtet in der HasOS-Integration: 22 Entsorger direkt (z. B. ZAW Darmstadt-Dieburg, MyMüll.de), alle anderen per iCal-Adresse; Anzeige mit der Kalender-Karte | 1.1.0 | [abfallkalender/](https://github.com/txmscr/HasOS/tree/main/abfallkalender) |
@@ -451,6 +451,8 @@ bloecke:
 
 <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/haus-status-karte/images/kachel.png" width="420"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/haus-status-karte/images/popup.png" width="420">
 
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/haus-status-karte/images/gute-nacht.png" width="720">
+
 Was ist gerade an oder offen? Am einfachsten über **+ Karte hinzufügen → „Haus-Status Karte“**: Die Karte legt die Räume aus deinen Bereichen in Home Assistant selbst an. Das Pop-up zeigt standardmäßig nur, was an oder offen ist; „Alles anzeigen“ blendet den Rest ein.
 
 ```yaml
@@ -458,6 +460,8 @@ type: custom:haus-status-karte
 name: Haus-Status
 popup_ansicht: aktiv
 gute_nacht_aus: [licht]
+gute_nacht_knopf: Gute Nacht   # Text auf dem Knopf
+gute_nacht_position: auto     # auto | unten | rechts
 bloecke:
   - typ: raum
     titel: Wohnzimmer
