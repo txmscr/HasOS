@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte für dein Auto, gemacht für E-Autos (z. B. Tesla, VW,
 
 Die Karte ist an keinen Hersteller gebunden: Du ordnest jede Entität frei zu. **„Automatisch suchen“** im Editor füllt die Felder aus den Entitäten deines Autos.
 
-**Aktuelle Version:** 1.1.0
+**Aktuelle Version:** 1.1.1
 
 ## Schnellstart
 
@@ -59,14 +59,14 @@ Ohne HACS:
 
 1. [`auto-karte.js`](auto-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/auto-karte.js?v=1.1.0`
+   - URL: `/local/auto-karte.js?v=1.1.1`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Auto Karte“**.
 
 > **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
 
-Kontrolle: In der Browser-Konsole (F12) erscheint `AUTO-KARTE v1.1.0`.
+Kontrolle: In der Browser-Konsole (F12) erscheint `AUTO-KARTE v1.1.1`.
 
 ### Bild deines Autos
 
@@ -331,6 +331,9 @@ akzent_farbe: "#f1ede4"
 *Vorschaubilder mit Beispieldaten im Browser erzeugt, ohne Bild des Autos (eingebaute Zeichnung).*
 
 ## Changelog
+
+### 1.1.1
+- Fehler behoben: Kachel wurde mit der Zeit immer runder (Eckenradius wuchs beim automatischen Anpassen der Größe)
 
 ### 1.1.0
 - Kachel passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert (nichts läuft mehr über den Rand), größer gezogen wächst er mit

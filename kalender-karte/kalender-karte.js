@@ -14,7 +14,7 @@
  *                Ressource: /local/kalender-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
  */
 (() => {
-  const VERSION = '1.2.0';
+  const VERSION = '1.2.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -257,12 +257,18 @@ class HasosFarbenEditor extends HTMLElement {
 if (!customElements.get('hasos-farben-editor')) customElements.define('hasos-farben-editor', HasosFarbenEditor);
 /* === HASOS-FARBEN ENDE === */
 
-/* ===== HASOS-PASSEN 1.0.0 (Kachel passt sich der Größe an) ===== */
-const HP_VERSION = '1.0.0';
+/* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
+const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
+  /* ha-card von HA hat 'transition: all' – ohne Sperre liest man beim Messen Zwischenwerte
+     (Eckenradius wuchs bei jedem Durchlauf, bis die Kachel rund war) */
+  card.style.transition = 'none';
+  try { hpPassenKern(card, host, opt); } finally { card.getBoundingClientRect(); card.style.transition = ''; }
+}
+function hpPassenKern(card, host, opt) {
   const rs = card.style;
   rs.zoom = ''; rs.width = ''; rs.height = ''; rs.minHeight = ''; rs.borderRadius = '';
   const H = host.clientHeight, W = host.clientWidth;

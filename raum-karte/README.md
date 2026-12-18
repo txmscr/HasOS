@@ -2,7 +2,7 @@
 
 Eigene Home-Assistant-Karte (`custom:raum-karte`) für einen Raum: eine Kachel mit Status auf dem Dashboard und ein Pop-up mit Heizung, Rollos, Licht und Schaltern – alles in einem dunklen, ruhigen Design. Keine weiteren HACS-Karten nötig.
 
-**Aktuelle Version: 1.9.1**
+**Aktuelle Version: 1.12.1**
 
 ## Schnellstart
 
@@ -63,7 +63,7 @@ covers:
 
 1. **Datei kopieren:** `raum-karte.js` nach `/config/www/raum-karte.js` kopieren (z. B. mit dem File editor oder Samba).
 2. **Ressource einbinden:** *Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen*
-   - URL: `/local/raum-karte.js?v=1.12.0`
+   - URL: `/local/raum-karte.js?v=1.12.1`
    - Ressourcentyp: **JavaScript-Modul**
 3. **Browser-Cache leeren:** Seite mit **Strg+F5** neu laden. In der Companion-App: *Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
 4. **Karte hinzufügen:** Dashboard bearbeiten → *Karte hinzufügen* → „Raum-Karte“ suchen, oder manuell mit dem YAML unten.
@@ -178,6 +178,7 @@ akzent_farbe: "#f1ede4"
 
 | Version | Änderungen |
 |---|---|
+| 1.12.1 | Fehler behoben: Kachel wurde mit der Zeit immer runder (Eckenradius wuchs beim automatischen Anpassen der Größe) |
 | 1.12.0 | Kachel passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert (nichts läuft mehr über den Rand), größer gezogen wächst er mit |
 | 1.11.0 | Einheitlicher Editor-Abschnitt **Farben** wie bei allen HasOS-Karten: Kachel (Standard, Farbe, Bild), Farbverlauf (Farbe, Stärke, Position), Pop-up-Hintergrund, Blöcke im Pop-up und Akzentfarbe. Neue Schlüssel `kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`, neu: Pop-up-Hintergrund, Blöcke und Akzent. `background_*` funktioniert weiter |
 | 1.10.1 | Farbverlauf der Kachel etwas schwächer, gleich bei allen HasOS-Karten |

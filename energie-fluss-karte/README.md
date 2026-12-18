@@ -1,6 +1,6 @@
 # Energie-Fluss-Karte (`custom:energie-fluss-karte`)
 
-**Version 2.7.0**
+**Version 2.10.1**
 
 Eine eigene Home-Assistant-Karte für den Stromfluss im Haus. Auf dem Dashboard zeigt eine Kachel nur das Wichtigste, zum Beispiel was aus dem Netz kommt, was die PV liefert und was ein Stockwerk verbraucht. Ein Klick öffnet ein großes Pop-up mit einer Übersicht aller Stockwerke, Räume und Geräte. Jeder Wert lässt sich anklicken und öffnet einen Verlaufsgraphen.
 
@@ -77,7 +77,7 @@ gruppen:
 
 1. **Datei kopieren:** Lade `energie-fluss-karte.js` herunter und kopiere sie nach `/config/www/energie-fluss-karte.js`, z. B. mit dem File Editor oder Samba.
 2. **Ressource einbinden:** Öffne **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
-   - URL: `/local/energie-fluss-karte.js?v=2.10.0`
+   - URL: `/local/energie-fluss-karte.js?v=2.10.1`
    - Ressourcentyp: **JavaScript-Modul**
 3. **Browser-Cache leeren:** Am PC drückst du **Strg+F5**. In der Companion-App gehst du auf **Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen**.
 4. **Karte hinzufügen:** Öffne das Dashboard → Bearbeiten → Karte hinzufügen und wähle **„Energie-Fluss-Karte“**. Oben rechts im Karten-Editor muss die aktuelle Version stehen.
@@ -324,6 +324,7 @@ akzent_farbe: "#f1ede4"
 
 | Version | Änderungen |
 |---|---|
+| 2.10.1 | Fehler behoben: Kachel wurde mit der Zeit immer runder (Eckenradius wuchs beim automatischen Anpassen der Größe) |
 | 2.10.0 | Kachel passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert (nichts läuft mehr über den Rand), größer gezogen wächst er mit |
 | 2.9.0 | Einheitlicher Editor-Abschnitt **Farben** wie bei allen HasOS-Karten: Kachel (Standard, Farbe, Bild), Farbverlauf (Farbe, Stärke, Position), Pop-up-Hintergrund, Blöcke im Pop-up und Akzentfarbe. Neue Schlüssel `kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`, neu: Pop-up-Hintergrund. `hintergrund: {art, …}` funktioniert weiter |
 | 2.8.1 | Farbverlauf der Kachel etwas schwächer, gleich bei allen HasOS-Karten |
