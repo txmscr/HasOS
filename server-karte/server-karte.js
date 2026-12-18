@@ -8,7 +8,7 @@
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.5.0';
+  const VERSION = '1.6.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -250,6 +250,92 @@ class HasosFarbenEditor extends HTMLElement {
 }
 if (!customElements.get('hasos-farben-editor')) customElements.define('hasos-farben-editor', HasosFarbenEditor);
 /* === HASOS-FARBEN ENDE === */
+
+/* ===== HASOS-PASSEN 1.0.0 (Kachel passt sich der Größe an) ===== */
+const HP_VERSION = '1.0.0';
+function hpPassen(host, opt = {}) {
+  const sr = host.shadowRoot || host;
+  const card = sr.querySelector(opt.karte || 'ha-card');
+  if (!card || !card.isConnected) return;
+  const rs = card.style;
+  rs.zoom = ''; rs.width = ''; rs.height = ''; rs.minHeight = ''; rs.borderRadius = '';
+  const H = host.clientHeight, W = host.clientWidth;
+  if (!H || !W) return;
+  rs.height = 'auto';
+  const nat = card.offsetHeight;
+  rs.height = '';
+  /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+  if (Math.abs(nat - H) < 3 && card.offsetHeight <= H + 1) return;
+  const radius = parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0;
+  const raus = () => {
+    const r0 = card.getBoundingClientRect();
+    const gr = r0.bottom + 1, rr = r0.right + 1;
+    const pruef = (el) => {
+      for (const k of el.children) {
+        if (k.localName === 'style' || k.localName === 'script') continue;
+        const cs = getComputedStyle(k);
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        const abs = cs.position === 'absolute' || cs.position === 'fixed';
+        if (abs && !k.children.length) continue;
+        const r = k.getBoundingClientRect();
+        if (r.width && r.height && (r.bottom > gr || r.right > rr) && !abs) return true;
+        if (/(hidden|auto|scroll|clip)/.test(cs.overflow)) continue;
+        if (k.shadowRoot && !k.localName.startsWith('ha-') ) continue;
+        if (pruef(k)) return true;
+      }
+      return false;
+    };
+    return pruef(card);
+  };
+  const setzen = (z) => {
+    rs.minHeight = '0';
+    rs.zoom = String(z);
+    rs.width = `${W / z}px`;
+    rs.height = `${H / z}px`;
+    if (radius) rs.borderRadius = `${radius / z}px`;
+  };
+  const basis = opt.breite || 340;
+  let z = Math.min(1.4, H / Math.max(1, nat), Math.max(1, W / basis));
+  if (opt.nurKleiner) z = 1;
+  z = Math.max(0.5, z);
+  setzen(z);
+  for (let i = 0; i < 24 && z > 0.5 && raus(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setzen(z); }
+  if (Math.abs(z - 1) < 0.02 && !raus()) { rs.zoom = ''; rs.width = ''; rs.height = ''; rs.minHeight = ''; rs.borderRadius = ''; }
+}
+function hpAktivieren(Klasse, opt = {}) {
+  const p = Klasse.prototype;
+  if (p.__hpAktiv) return;
+  p.__hpAktiv = true;
+  const an = p.connectedCallback, ab = p.disconnectedCallback;
+  p.__hpBald = function () {
+    if (this.__hpRaf) return;
+    this.__hpRaf = requestAnimationFrame(() => { this.__hpRaf = null; if (!this.__hpLaeuft) { this.__hpLaeuft = true; try { hpPassen(this, opt); } finally { this.__hpLaeuft = false; } } });
+  };
+  p.connectedCallback = function (...a) {
+    if (an) an.apply(this, a);
+    if (!this.style.display) this.style.display = 'block';
+    if (!this.style.height) this.style.height = '100%';
+    if (window.ResizeObserver) {
+      if (!this.__hpRo) this.__hpRo = new ResizeObserver(() => this.__hpBald());
+      this.__hpRo.observe(this);
+    }
+    const ziel = this.shadowRoot || this;
+    if (!this.__hpMo) this.__hpMo = new MutationObserver((ms) => {
+      if (this.__hpLaeuft) return;
+      const inKarte = (n) => { const e = n && (n.nodeType === 1 ? n : n.parentElement); return !e || e === ziel || !!e.closest('ha-card'); };
+      if (ms.some((m) => m.target === ziel || inKarte(m.target))) this.__hpBald();
+    });
+    this.__hpMo.observe(ziel, { childList: true, subtree: true, characterData: true });
+    this.__hpBald();
+  };
+  p.disconnectedCallback = function (...a) {
+    if (this.__hpRo) this.__hpRo.disconnect();
+    if (this.__hpMo) this.__hpMo.disconnect();
+    if (ab) return ab.apply(this, a);
+  };
+}
+/* ===== /HASOS-PASSEN ===== */
+
 
   /* ---------- Hilfsfunktionen ---------- */
   const esc = (s) =>
@@ -1224,6 +1310,7 @@ if (!customElements.get('hasos-farben-editor')) customElements.define('hasos-far
   }
 
   /* ---------- Registrierung ---------- */
+  hpAktivieren(ServerKarte);
   if (!customElements.get('server-karte')) customElements.define('server-karte', ServerKarte);
   if (!customElements.get('server-karte-editor')) customElements.define('server-karte-editor', ServerKarteEditor);
 
