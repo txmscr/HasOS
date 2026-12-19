@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.12.1)
+/*! HasOS – Home Assistant Karten (Paket 2.12.2)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -23961,7 +23961,7 @@ console.info(`%c MEDIEN-KARTE %c v${MK_VERSION} `, "background:#f1ede4;color:#1c
   console.error("HasOS: medien-karte konnte nicht geladen werden", e);
 }
 
-/* ===== paket-karte v1.8.0 ===== */
+/* ===== paket-karte v1.9.0 ===== */
 try {
 /*
  * paket-karte.js  –  v1.4.0
@@ -23983,7 +23983,7 @@ try {
  *          Bestellung abgeschlossen. Pakete zuweisen/entfernen, abschließen, entfernen.
  */
 (() => {
-  const VERSION = '1.8.0';
+  const VERSION = '1.9.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -24403,7 +24403,11 @@ function hpAktivieren(Klasse, opt = {}) {
   const zaehlerListe = (c) => {
     const w = Array.isArray(c.zaehler) ? c.zaehler : typeof c.zaehler === 'string' ? c.zaehler.split(',') : ZAEHLER_STD;
     const l = Object.keys(ZAEHLER).filter((k) => w.map((x) => String(x).trim()).includes(k));
-    return l.length ? l : ZAEHLER_STD;
+    const liste = l.length ? l : ZAEHLER_STD;
+    /* Option zaehler_reihenfolge: eigene Reihenfolge der Kacheln (ohne Angabe: Standard-Reihenfolge) */
+    const r = Array.isArray(c.zaehler_reihenfolge) ? c.zaehler_reihenfolge.map((x) => String(x).trim()) : [];
+    if (!r.length) return liste;
+    return [...r.filter((k, i) => liste.includes(k) && r.indexOf(k) === i), ...liste.filter((k) => !r.includes(k))];
   };
 
   const GROUP_ORDER = ['delivery', 'pickup', 'shipped', 'problem', 'delivered', 'outgoing', 'cancelled'];
@@ -26123,6 +26127,11 @@ function hpAktivieren(Klasse, opt = {}) {
           fire(this, 'config-changed', { config: this._config });
         });
         this.appendChild(this._form);
+        /* Reihenfolge der Kacheln (Ziehen oder Pfeile) */
+        this._reihe = document.createElement('div');
+        this._reihe.className = 'pk-reihe';
+        this._reihe.style.cssText = 'margin:4px 16px 16px;padding:12px;border:1px solid var(--divider-color,rgba(127,127,127,.35));border-radius:12px';
+        this.appendChild(this._reihe);
         /* Farben (einheitlich für alle HasOS-Karten) */
         this._farben = document.createElement('hasos-farben-editor');
         this._farben.addEventListener('farben-changed', (e) => {
@@ -26137,6 +26146,65 @@ function hpAktivieren(Klasse, opt = {}) {
       this._farben.optionen = PK_FARBEN_OPT;
       this._farben.hass = this._hass;
       this._farben.config = this._config;
+      this._renderReihe();
+    }
+
+    /* Kacheln der Kachel-Ansicht: Reihenfolge per Ziehen (≡) oder Pfeilen ändern */
+    _renderReihe() {
+      const box = this._reihe;
+      if (!box) return;
+      const liste = zaehlerListe(this._config);
+      const ib = 'flex:none;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--primary-text-color);cursor:pointer;display:grid;place-items:center;--mdc-icon-size:18px;padding:0';
+      box.innerHTML = `<div style="font-weight:500;margin-bottom:2px">Reihenfolge der Kacheln</div>
+        <div style="font-size:12.5px;color:var(--secondary-text-color);margin-bottom:10px">Mit Ziehen (≡) oder den Pfeilen verschieben. Welche Kacheln erscheinen, wählst du oben bei „Zähler auf der Kachel“.</div>
+        ${liste.map((k, i) => `<div class="pk-rz" draggable="true" data-i="${i}" style="display:flex;align-items:center;gap:4px;padding:4px 6px;margin-bottom:6px;border:1px solid var(--divider-color,rgba(127,127,127,.35));border-radius:10px;background:var(--secondary-background-color,rgba(127,127,127,.08))">
+          <span style="cursor:grab;color:var(--secondary-text-color);display:grid;place-items:center;--mdc-icon-size:20px" title="Ziehen zum Verschieben"><ha-icon icon="mdi:drag"></ha-icon></span>
+          <ha-icon icon="${ZAEHLER[k].icon}" style="--mdc-icon-size:20px;color:${ZAEHLER[k].color}"></ha-icon>
+          <span style="flex:1;margin-left:4px">${esc(ZAEHLER[k].label)}</span>
+          <button type="button" data-hoch="${i}" style="${ib}" title="Nach oben" ${i === 0 ? 'disabled' : ''}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+          <button type="button" data-runter="${i}" style="${ib}" title="Nach unten" ${i === liste.length - 1 ? 'disabled' : ''}><ha-icon icon="mdi:arrow-down"></ha-icon></button>
+        </div>`).join('')}`;
+      const setze = (von, nach) => {
+        if (von === nach || nach < 0 || nach >= liste.length) return;
+        const neu = liste.slice();
+        const [x] = neu.splice(von, 1);
+        neu.splice(nach, 0, x);
+        const c = { ...this._config };
+        /* Standard-Reihenfolge = Option weglassen */
+        const std = zaehlerListe({ ...c, zaehler_reihenfolge: undefined });
+        if (JSON.stringify(neu) === JSON.stringify(std)) delete c.zaehler_reihenfolge;
+        else c.zaehler_reihenfolge = neu;
+        this._config = c;
+        fire(this, 'config-changed', { config: this._config });
+        this._renderReihe();
+      };
+      box.querySelectorAll('[data-hoch]').forEach((b) => b.addEventListener('click', () => setze(+b.dataset.hoch, +b.dataset.hoch - 1)));
+      box.querySelectorAll('[data-runter]').forEach((b) => b.addEventListener('click', () => setze(+b.dataset.runter, +b.dataset.runter + 1)));
+      let zieht = null;
+      box.querySelectorAll('.pk-rz').forEach((z) => {
+        z.addEventListener('dragstart', (e) => {
+          zieht = +z.dataset.i;
+          e.dataTransfer.effectAllowed = 'move';
+          try { e.dataTransfer.setData('text/plain', String(zieht)); } catch (x) { /* egal */ }
+          z.style.opacity = '.5';
+        });
+        z.addEventListener('dragend', () => {
+          zieht = null;
+          box.querySelectorAll('.pk-rz').forEach((x) => { x.style.opacity = ''; x.style.borderColor = ''; });
+        });
+        z.addEventListener('dragover', (e) => {
+          if (zieht === null) return;
+          e.preventDefault();
+          box.querySelectorAll('.pk-rz').forEach((x) => { x.style.borderColor = x === z ? 'var(--primary-color)' : ''; });
+        });
+        z.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const von = zieht;
+          zieht = null;
+          if (von === null) return this._renderReihe();
+          setze(von, +z.dataset.i);
+        });
+      });
     }
   }
 
@@ -26158,7 +26226,7 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c PAKET-KARTE %c v${VERSION} `, 'background:#e8a33d;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("paket-karte 1.8.0");
+  __hasosKarten.push("paket-karte 1.9.0");
 } catch (e) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
@@ -37521,7 +37589,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.12.1 ",
+  "%c HasOS %c 2.12.2 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
