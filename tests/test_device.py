@@ -32,6 +32,7 @@ ENTITIES = (
         "track17_quota",
         "HasOS 17track-Kontingent",
     ),
+    ("sensor.bestellungen", "orders", "Bestellungen"),
     ("switch.paket_tracker_geschenkmodus", "gift_mode", "Geschenkmodus"),
     (f"sensor.paket_{NUMBER}", NUMBER, "Oma"),
     ("calendar.pakete", "calendar", "Pakete"),

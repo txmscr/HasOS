@@ -1,8 +1,8 @@
 # Paket-Karte (`custom:paket-karte`)
 
-Eine eigene Home-Assistant-Karte für Paketsendungen im Stil der anderen HasOS-Karten. Die Kachel zeigt nur zwei Zahlen: wie viele Pakete **versendet** und wie viele **in Zustellung** sind. Ein Klick öffnet ein Pop-up mit allen Paketen, und jedes Paket hat ein eigenes Detail-Pop-up mit Liefertag, Fortschritt und Sendungsverlauf.
+Eine eigene Home-Assistant-Karte für Paketsendungen im Stil der anderen HasOS-Karten. Die Kachel zeigt nur zwei Zahlen: wie viele Pakete **versendet** und wie viele **in Zustellung** sind. Ein Klick öffnet ein Pop-up mit allen Paketen, und jedes Paket hat ein eigenes Detail-Pop-up mit Liefertag, Fortschritt und Sendungsverlauf. Im Tab **Bestellungen** stehen alle Bestellungen aus deinen Bestellbestätigungen mit ihren Paketen.
 
-**Aktuelle Version:** 1.7.1
+**Aktuelle Version:** 1.8.0 (ab HasOS 2.12.0)
 
 > **Die Pakete liefert die HasOS-Integration selbst.** Sie liest Versand- und Zustellmails (Amazon, DHL, DPD, GLS, Hermes, UPS, eBay …) aus deinem Postfach und legt für jedes Paket einen Sensor `sensor.paket_…` an. Eine weitere Integration brauchst du nicht. Du musst nur einmal den E-Mail-Import einrichten, siehe [Gmail einrichten](#gmail-einrichten).
 
@@ -36,6 +36,12 @@ Entitäten musst du nicht eintragen. Die Karte findet alle `sensor.paket_…` vo
   - Sendungsnummer (Antippen kopiert sie), Paketdienst, Status, Standort, Abholpunkt, Zoll
   - Kompletter Sendungsverlauf
   - Knöpfe: **Verfolgen** (öffnet die Seite des Paketdiensts), **Aktualisieren**, **Erhalten** (fragt vorher nach)
+- **Bestellungen** (Tab im Pop-up, abschaltbar mit `show_orders: false`)
+  - Jede Bestellbestätigung aus dem E-Mail-Import wird eine Bestellung: Shop, Bestellnummer, Artikel mit Menge und Preis, Summe, Datum (z. B. „Vielen Dank für Ihre Bestellung“ von notebooksbilliger.de oder Amazon)
+  - Pakete werden automatisch zugewiesen: Amazon-, eBay-, AliExpress- und Eventim-Bestellungen über ihre eigenen Einträge, alle anderen über die Bestellnummer in der Versandmail (oder die Versandmail des Shops, wenn nur eine Bestellung ohne Paket offen ist)
+  - Von Hand zuweisen: in der Bestellung **Paket zuweisen**, im Paket-Pop-up die Kachel **Bestellung**; mit dem Ketten-Knopf nimmst du ein Paket wieder heraus
+  - Sind alle Pakete einer Bestellung zugestellt, ist sie **abgeschlossen** (bleibt 30 Tage unter „Abgeschlossen“). Von Hand abschließen, wieder öffnen oder entfernen geht auch
+  - Optional als Zähler auf der Kachel: `bestellungen` (offene Bestellungen)
 - **Farben für alle Blöcke auf einmal:** eine Block-Farbe (mit Deckkraft) und eine Akzentfarbe, wie bei Drucker- und Energie-Fluss-Karte. Bei hellen Farben wird die Schrift automatisch dunkel.
 - Visueller Editor für alle Optionen
 
@@ -44,8 +50,9 @@ Entitäten musst du nicht eintragen. Die Karte findet alle `sensor.paket_…` vo
 - Liest neue Mails aus einem IMAP-Ordner (Standard `INBOX`) und erkennt Versand-, Zustell- und Abholmails. Auf Wunsch bleiben die Mails dabei ungelesen.
 - Ein Sensor pro Paket (`sensor.paket_…`) mit Status, Liefertag, Zeitfenster, Standort, Abholpunkt, Zoll und Sendungsverlauf
 - Sammel-Sensoren `sensor.pakete_heute` und `sensor.pakete_unterwegs`
-- Live-Abfrage bei DPD, GLS, Hermes und UPS; DHL optional mit kostenlosem API-Key
-- Dienste unter `hasos.*`: `refresh`, `add_parcel`, `remove_parcel`, `rename_parcel`, `mark_delivered`, `set_tracking_number`, `set_outgoing`, `set_gift`, `set_owner`
+- Live-Abfrage bei DPD, GLS, Hermes und UPS. **DHL auch ohne API-Key:** ohne Key (oder wenn DHL den Key ablehnt) fragt HasOS die öffentliche Sendungsverfolgung von dhl.de ab. Das ist keine offizielle Schnittstelle: DHL kann sie jederzeit ändern oder sperren, dann fehlt nur der DHL-Live-Status, die Mails kommen weiter an. Mit kostenlosem API-Key (developer.dhl.com) wird die offizielle API genutzt
+- `sensor.bestellungen`: Zahl der offenen Bestellungen, alle Bestellungen im Attribut `orders` (nicht im Verlauf gespeichert). Mit „Namen ausblenden“ und bei Geschenken stehen dort keine Artikelnamen
+- Dienste unter `hasos.*`: `refresh`, `add_parcel`, `remove_parcel`, `rename_parcel`, `mark_delivered`, `set_tracking_number`, `set_outgoing`, `set_gift`, `set_owner`, `order_link_parcel`, `order_unlink_parcel`, `order_set_done`, `order_remove`
 - Gerätetrigger für Automationen (z. B. „Paket in Zustellung“)
 
 ## Gmail einrichten
@@ -85,7 +92,7 @@ name: Pakete
 icon: mdi:package-variant-closed
 entity_prefix: sensor.paket_
 zaehler:                       # Zähler auf der Kachel (Reihenfolge fest)
-  - shipped                    # shipped | delivery | pickup | delivered | problem | unterwegs
+  - shipped                    # shipped | delivery | pickup | delivered | problem | unterwegs | bestellungen
   - delivery
 count_announced: true          # „Angekündigt“ bei Versendet mitzählen
 show_next: true                # „Kommt heute“ / „Nächstes: …“ unter dem Namen
@@ -93,6 +100,9 @@ show_delivered: true
 show_outgoing: true
 show_cancelled: false
 hide_gifts: false
+show_orders: true              # Tab „Bestellungen“ im Pop-up
+show_done_orders: true         # abgeschlossene Bestellungen zeigen
+orders_entity: sensor.bestellungen
 accent_color: '#e8c766'        # Symbolfarbe
 shipped_color: '#5b9bd5'
 delivery_color: '#e8a33d'
@@ -108,13 +118,16 @@ problem_color: '#d65454'
 | `name` | string | `Pakete` | Name auf der Kachel und im Pop-up |
 | `icon` | string | `mdi:package-variant-closed` | Symbol |
 | `entity_prefix` | string | `sensor.paket_` | Nur ändern, wenn du die Sensoren umbenannt hast |
-| `zaehler` | Liste | `[shipped, delivery]` | Zähler auf der Kachel und im Pop-up-Kopf: `shipped` (Versendet), `delivery` (In Zustellung), `pickup` (Abholbereit), `delivered` (Zugestellt), `problem` (Problem), `unterwegs` (alle offenen). 1–6 Stück; ab 3 nebeneinander ohne Symbol, bei 4 zwei Reihen |
+| `zaehler` | Liste | `[shipped, delivery]` | Zähler auf der Kachel und im Pop-up-Kopf: `shipped` (Versendet), `delivery` (In Zustellung), `pickup` (Abholbereit), `delivered` (Zugestellt), `problem` (Problem), `unterwegs` (alle offenen), `bestellungen` (offene Bestellungen, öffnet den Tab Bestellungen). 1–7 Stück; ab 3 nebeneinander ohne Symbol, bei 4 zwei Reihen |
 | `count_announced` | bool | `true` | Pakete mit Status „Angekündigt“ bei „Versendet“ mitzählen |
 | `show_next` | bool | `true` | Nächsten Liefertag unter dem Namen zeigen |
 | `show_delivered` | bool | `true` | Zugestellte Pakete im Pop-up zeigen |
 | `show_outgoing` | bool | `true` | Von dir verschickte Pakete im Pop-up zeigen |
 | `show_cancelled` | bool | `false` | Stornierte Bestellungen im Pop-up zeigen |
-| `hide_gifts` | bool | `false` | Als Geschenk markierte Pakete ausblenden |
+| `hide_gifts` | bool | `false` | Als Geschenk markierte Pakete ausblenden (auch Bestellungen mit Geschenk) |
+| `show_orders` | bool | `true` | Tab „Bestellungen“ im Pop-up zeigen |
+| `show_done_orders` | bool | `true` | Abgeschlossene Bestellungen zeigen (bleiben 30 Tage) |
+| `orders_entity` | Entität | `sensor.bestellungen` | Sensor mit den Bestellungen (ab HasOS 2.12.0) |
 | Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
 | `accent_color` | Farbe | `#e8c766` | Symbolfarbe (Kreis oben links, wenn Pakete unterwegs sind) |
 | `shipped_color` | Farbe | `#5b9bd5` | Farbe „Versendet“ |
@@ -171,6 +184,12 @@ akzent_farbe: "#f1ede4"
 |---|---|---|
 | <img src="images/kachel.png" width="260"> | <img src="images/popup.png" width="260"> | <img src="images/paket.png" width="260"> |
 
+**Bestellungen** (Liste, eine Bestellung mit zwei Paketen, Paket einer Bestellung zuweisen):
+
+| Bestellungen | Bestellung | Zuweisen |
+|---|---|---|
+| <img src="images/bestellungen.png" width="260"> | <img src="images/bestellung.png" width="260"> | <img src="images/bestellung-zuweisen.png" width="260"> |
+
 **Eigene Farben** (links Block-Farbe Dunkelblau mit Akzent Grün, rechts helle Blöcke mit Akzent Lila):
 
 | Dunkle Blöcke | Helle Blöcke |
@@ -184,6 +203,13 @@ akzent_farbe: "#f1ede4"
 Die Vorschaubilder sind mit Testpaketen erzeugt.
 
 ## Changelog
+
+### 1.8.0 (HasOS 2.12.0)
+- Neuer Tab **Bestellungen** im Pop-up: Bestellbestätigungen aus dem E-Mail-Import mit Shop, Bestellnummer, Artikeln, Summe und Datum
+- Pakete werden der Bestellung automatisch zugewiesen (Bestellnummer in der Versandmail, Shop-Bestellungen von Amazon & Co.) oder von Hand; sind alle Pakete zugestellt, ist die Bestellung abgeschlossen
+- Paket-Pop-up zeigt die Bestellung des Pakets (antippen öffnet sie) oder bietet „Zuweisen“ an
+- Neuer Zähler `bestellungen`, neue Optionen `show_orders`, `show_done_orders`, `orders_entity` (Editor-Abschnitt „Bestellungen“)
+- Integration: neuer Sensor `sensor.bestellungen`, Dienste `order_link_parcel`, `order_unlink_parcel`, `order_set_done`, `order_remove`; DHL-Sendungsverfolgung auch ohne API-Key (öffentliche Abfrage von dhl.de, inoffiziell)
 
 ### 1.7.1
 - Fehler behoben: Kachel wurde mit der Zeit immer runder (Eckenradius wuchs beim automatischen Anpassen der Größe)

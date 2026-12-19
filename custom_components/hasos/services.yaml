@@ -103,3 +103,39 @@ set_owner:
       required: true
       selector:
         text:
+order_link_parcel:
+  fields:
+    order_id:
+      required: true
+      selector:
+        text:
+    number:
+      required: true
+      selector:
+        text:
+order_unlink_parcel:
+  fields:
+    order_id:
+      required: true
+      selector:
+        text:
+    number:
+      required: true
+      selector:
+        text:
+order_set_done:
+  fields:
+    order_id:
+      required: true
+      selector:
+        text:
+    done:
+      default: true
+      selector:
+        boolean:
+order_remove:
+  fields:
+    order_id:
+      required: true
+      selector:
+        text:

@@ -20,6 +20,7 @@ from .coordinator import ParcelCoordinator
 from .links import tracking_url
 from .models import PROGRESS_STEP, Parcel, ParcelStatus
 from .models import carrier_name as _carrier_name
+from .order_book import BookedOrder
 from .schedule import ParcelSummary, parcel_days_until, summarize
 
 
@@ -76,6 +77,7 @@ async def async_setup_entry(
         TodaySensor(coordinator),
         *(GroupCountSensor(coordinator, *group) for group in _GROUP_SENSORS),
         Track17QuotaSensor(coordinator),
+        OrdersSensor(coordinator),
     ])
 
     @callback
@@ -380,3 +382,80 @@ class Track17QuotaSensor(CoordinatorEntity[ParcelCoordinator], SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         quota = self.coordinator.track17_quota
         return {"total": quota.total if quota else None, "used": quota.used if quota else None}
+
+
+class OrdersSensor(CoordinatorEntity[ParcelCoordinator], SensorEntity):
+    """Order book ("Bestellungen"): how many orders are open; every order in ``orders``.
+
+    An order lists its items, total and parcels as the card shows them. With "Namen
+    ausblenden" its items are not named (only counted), nor are those of an order that
+    holds a gift. The list is not kept in the history.
+    """
+
+    _attr_translation_key = "orders"
+    _attr_has_entity_name = False
+    _attr_icon = "mdi:shopping-outline"
+    _unrecorded_attributes = frozenset({"orders"})
+
+    def __init__(self, coordinator: ParcelCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.entry.entry_id}_orders"
+        self.entity_id = "sensor.bestellungen"
+        self._attr_name = "Bestellungen"
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self) -> int:
+        return sum(1 for o in self.coordinator.store.orders.values() if o.is_open)
+
+    def _order(self, order: BookedOrder) -> dict[str, Any]:
+        parcels = self.coordinator.store.parcels
+        gift = any((p := parcels.get(li.number)) is not None and p.gift for li in order.parcels)
+        hidden = gift or self.coordinator.hide_names
+        linked = []
+        for li in order.parcels:
+            parcel = parcels.get(li.number)
+            linked.append(
+                {
+                    "number": li.number,
+                    "entity_id": f"sensor.paket_{slugify(li.number)}" if parcel else None,
+                    "name": self.coordinator.display_name(parcel) if parcel else None,
+                    "carrier": li.carrier,
+                    "status": li.status,
+                    "manual": li.manual,
+                    "gone": li.gone,
+                }
+            )
+        return {
+            "id": order.key,
+            "shop": order.shop,
+            "shop_name": order.shop_name,
+            "number": order.number,
+            "ordered_at": _iso(order.ordered_at),
+            "state": order.state,
+            "closed_at": _iso(order.closed_at),
+            "done_manual": order.done_manual,
+            "items": [
+                {
+                    "title": None if hidden else li.title,
+                    "quantity": li.quantity,
+                    "price": None if hidden else li.price,
+                }
+                for li in order.lines
+            ],
+            "items_hidden": hidden,
+            "gift": gift,
+            "total": order.total,
+            "currency": order.currency,
+            "parcels": linked,
+        }
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        orders = sorted(
+            self.coordinator.store.orders.values(), key=lambda o: o.ordered_at, reverse=True
+        )
+        return {"orders": [self._order(o) for o in orders]}
