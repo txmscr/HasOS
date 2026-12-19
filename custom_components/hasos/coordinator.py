@@ -355,6 +355,8 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
         self._mail_next: datetime | None = None
         # Do the mails being handled arrive anew (not a rescan)? See ``_import_mail``.
         self._mail_fresh = False
+        # Counters of the last mail run, for the diagnostics and one log line (no contents).
+        self._import_stats: dict[str, Any] = {}
         self._mail_streak = 0
         self._mail_last: datetime | None = None  # start of the last import run
         # "auth" | "folder" | "certificate" | "login_disabled" | "unavailable" | "error"
@@ -1046,6 +1048,18 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
         self._mail_fresh = not keep_unseen or (
             before is not None and cursor is not None and before[0] == cursor[0]
         )
+        self._import_stats = {
+            "at": now.isoformat(),
+            "mode": "keep_unseen" if keep_unseen else "unseen",
+            "rescan": not self._mail_fresh,
+            "fetched": len(mails),
+            "parse_errors": 0,
+            "order_mails": 0,
+            "order_known_mail": 0,
+            "order_booked": 0,
+            "order_skipped_removed": 0,
+            "order_other": 0,
+        }
         scan_done = keep_unseen and not self.store.orders_scanned
         if scan_done:
             self.store.orders_scanned = True
@@ -1056,6 +1070,7 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
                 async with self._lock:
                     await self.store.async_save()
         if not mails:
+            _LOGGER.debug("Mail run: nothing new (%s)", self._import_stats["mode"])
             return
         parsed = await self.hass.async_add_executor_job(
             _parse_mails,
@@ -1077,6 +1092,20 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
             await self.store.async_save()
             added = self._added_since(known)
             book_changed = book_before != [o.to_dict() for o in self.store.orders.values()]
+        stats = self._import_stats
+        stats["parse_errors"] = sum(1 for item in parsed if item.error is not None)
+        stats["order_mails"] = sum(1 for item in parsed if item.order is not None)
+        _LOGGER.info(
+            "Mail run (%s%s): %d mail(s), %d order confirmation(s) recognised, "
+            "%d booked, %d skipped (order removed, mail read again), %d read errors",
+            stats["mode"],
+            ", rescan" if stats["rescan"] else "",
+            stats["fetched"],
+            stats["order_mails"],
+            stats["order_booked"],
+            stats["order_skipped_removed"],
+            stats["parse_errors"],
+        )
         if added:
             # Like the HTTP import and add_parcel: the sensors know the parcel first.
             self.async_set_updated_data(dict(self.store.parcels))
@@ -1149,6 +1178,10 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
         """
         try:
             if item.message_id and item.message_id in self.store.message_ids:
+                if item.order is not None:
+                    self._import_stats["order_known_mail"] = (
+                        self._import_stats.get("order_known_mail", 0) + 1
+                    )
                 if item.order is not None and self._mail_fresh:
                     # An order confirmation that comes back (the user removed the order
                     # and put the mail into the inbox again): the order is booked anew;
@@ -1240,12 +1273,21 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
         if item.order is None:
             return False
         try:
-            order_book.book_mail(
+            before = len(self.store.orders)
+            booked = order_book.book_mail(
                 self.store.orders,
                 item.order,
                 self.store.dismissed_orders,
                 revive=self._mail_fresh,
             )
+            if booked is None and not item.order.cancelled:
+                self._import_stats["order_skipped_removed"] = (
+                    self._import_stats.get("order_skipped_removed", 0) + 1
+                )
+            elif len(self.store.orders) > before:
+                self._import_stats["order_booked"] = (
+                    self._import_stats.get("order_booked", 0) + 1
+                )
         except Exception:  # noqa: BLE001 - the order book never stops the import
             _LOGGER.exception("Could not book an order")
             return False
@@ -2663,6 +2705,12 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
                 "unrecognized": self._mail_unrecognized,
                 "amazon_misses": self._amazon_misses,
                 "known_message_ids": len(self.store.message_ids),
+                # What the last run did with order confirmations (counts only).
+                "last_run_orders": dict(self._import_stats),
+                "orders_total": len(self.store.orders),
+                "orders_removed_by_user": len(self.store.dismissed_orders),
+                "orders_scanned": self.store.orders_scanned,
+                "cursor_set": self.store.mail_cursor is not None,
                 "last_unrecognized": [dict(item) for item in self.unrecognized_mails],
                 # How mails were filed: MOVE/UIDPLUS, the server's namespace prefix and
                 # delimiter (fixed words only), whether the two folders were found or
