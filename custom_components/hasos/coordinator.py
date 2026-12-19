@@ -353,6 +353,8 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
         self.mailbox = mailbox
         self._mail_lock = asyncio.Lock()  # one import at a time (tick vs. refresh service)
         self._mail_next: datetime | None = None
+        # Do the mails being handled arrive anew (not a rescan)? See ``_import_mail``.
+        self._mail_fresh = False
         self._mail_streak = 0
         self._mail_last: datetime | None = None  # start of the last import run
         # "auth" | "folder" | "certificate" | "login_disabled" | "unavailable" | "error"
@@ -1021,8 +1023,10 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
     async def _import_mail(self, mailbox: MailboxClient, now: datetime) -> None:
         keep_unseen = self._keep_unseen
         cursor = None
+        before = self.store.mail_cursor
         if keep_unseen:
             if not self.store.orders_scanned:
+                before = None
                 # Order confirmations are read since HasOS 2.12.0: the mails of the last
                 # days are read once more (as on a first run). A mail that changed a parcel
                 # is known by its Message-ID and applied no second time.
@@ -1037,6 +1041,11 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
         self._mail_error = self._mail_error_kind = None
         self._mail_told.clear()
         self._unavailable_streak = 0
+        # Mails that arrive anew may bring a removed order back; mails of a rescan (first
+        # run, other UIDVALIDITY, the one-time scan) must not.
+        self._mail_fresh = not keep_unseen or (
+            before is not None and cursor is not None and before[0] == cursor[0]
+        )
         scan_done = keep_unseen and not self.store.orders_scanned
         if scan_done:
             self.store.orders_scanned = True
@@ -1140,6 +1149,11 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
         """
         try:
             if item.message_id and item.message_id in self.store.message_ids:
+                if item.order is not None and self._mail_fresh:
+                    # An order confirmation that comes back (the user removed the order
+                    # and put the mail into the inbox again): the order is booked anew;
+                    # the parcels of the mail were applied the first time.
+                    self._book_order(item)
                 return FOLDER_PROCESSED
             if item.stale:
                 return None  # too old to say anything about today's parcels
@@ -1226,7 +1240,12 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
         if item.order is None:
             return False
         try:
-            order_book.book_mail(self.store.orders, item.order, self.store.dismissed_orders)
+            order_book.book_mail(
+                self.store.orders,
+                item.order,
+                self.store.dismissed_orders,
+                revive=self._mail_fresh,
+            )
         except Exception:  # noqa: BLE001 - the order book never stops the import
             _LOGGER.exception("Could not book an order")
             return False

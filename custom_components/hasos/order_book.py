@@ -118,6 +118,9 @@ class BookedOrder:
     cancelled: bool = False
     done_manual: bool = False
     closed_at: datetime | None = None
+    # Other numbers the shop calls the order by ("Auftragsnummer"): a mail naming one of
+    # them belongs to this order.
+    aliases: list[str] = field(default_factory=list)
 
     @property
     def shop_name(self) -> str:
@@ -163,6 +166,7 @@ class BookedOrder:
             "cancelled": self.cancelled,
             "done_manual": self.done_manual,
             "closed_at": _iso(self.closed_at),
+            "aliases": list(self.aliases),
         }
 
     @classmethod
@@ -191,6 +195,7 @@ class BookedOrder:
         currency = data.get("currency")
         parcels = [p for p in map(LinkedParcel.from_dict, data.get("parcels") or []) if p]
         unlinked = data.get("unlinked")
+        aliases = data.get("aliases")
         return cls(
             key=key,
             shop=shop,
@@ -206,31 +211,64 @@ class BookedOrder:
             cancelled=data.get("cancelled") is True,
             done_manual=data.get("done_manual") is True,
             closed_at=_dt(data.get("closed_at")),
+            aliases=[a for a in aliases if isinstance(a, str)] if isinstance(aliases, list) else [],
         )
 
 
 # ----- booking -----
 
 
+def _find_booked(orders: dict[str, BookedOrder], mail: OrderMail) -> BookedOrder | None:
+    """The order a mail belongs to: booked under its number, or under another name of it."""
+    names = [normalize_number(n) for n in (mail.number, *mail.extra_numbers)]
+    for name in names:
+        if (order := orders.get(order_key(mail.shop, name))) is not None:
+            return order
+    for order in orders.values():
+        if order.shop != mail.shop:
+            continue
+        known = {normalize_number(order.number), *map(normalize_number, order.aliases)}
+        if known & set(names):
+            return order
+    return None
+
+
 def book_mail(
-    orders: dict[str, BookedOrder], mail: OrderMail, dismissed: dict[str, datetime]
+    orders: dict[str, BookedOrder],
+    mail: OrderMail,
+    dismissed: dict[str, datetime],
+    revive: bool = False,
 ) -> BookedOrder | None:
     """Book the order a confirmation names, or add what it tells to the order booked
     already (a second confirmation, the "Auftragsbestätigung" after the receipt). A
     cancellation only cancels an order that is booked. Returns the order, None if nothing
-    was booked."""
-    key = order_key(mail.shop, mail.number)
-    order = orders.get(key)
+    was booked.
+
+    An order the user removed is not booked again by a mail read once more (a rescan of
+    the mailbox), but by a mail that arrives anew (``revive``): the user put it back into
+    the inbox on purpose.
+    """
+    order = _find_booked(orders, mail)
     if mail.cancelled:
         if order is not None and order.is_open and not order.parcels:
             order.cancelled = True
         return order
-    if key in dismissed:
-        return None
+    keys = [order_key(mail.shop, n) for n in (mail.number, *mail.extra_numbers)]
+    if order is None and any(k in dismissed for k in keys):
+        if not revive:
+            return None
+        for k in keys:
+            dismissed.pop(k, None)
     if order is None:
+        key = order_key(mail.shop, mail.number)
         order = orders[key] = BookedOrder(
             key=key, shop=mail.shop, number=mail.number, ordered_at=mail.sent_at
         )
+    for name in (mail.number, *mail.extra_numbers):
+        if normalize_number(name) != normalize_number(order.number) and not any(
+            normalize_number(a) == normalize_number(name) for a in order.aliases
+        ):
+            order.aliases.append(name)
     order.ordered_at = min(order.ordered_at, mail.sent_at)
     if mail.lines and not order.lines:
         order.lines = list(mail.lines[:MAX_LINES])
@@ -309,7 +347,11 @@ def link_from_mail(
         return False
     named = [
         o for o in orders.values()
-        if o.is_open and normalize_number(o.number) in refs and len(normalize_number(o.number)) >= 5
+        if o.is_open
+        and any(
+            len(name) >= 5 and name in refs
+            for name in (normalize_number(n) for n in (o.number, *o.aliases))
+        )
     ]
     if not named and shop:
         waiting = [o for o in orders.values() if o.shop == shop and o.is_open and not o.parcels]
