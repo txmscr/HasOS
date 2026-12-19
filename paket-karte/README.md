@@ -211,7 +211,7 @@ Die Vorschaubilder sind mit Testpaketen erzeugt.
 - Neue Option `zaehler_reihenfolge`; ohne Angabe bleibt die bisherige Reihenfolge, bestehende Konfigurationen ändern sich nicht
 - Nicht in Home Assistant getestet
 
-### Integration (HasOS 2.12.3)
+### Integration (HasOS 2.12.3 und 2.12.4)
 - **Entfernte Bestellung wieder einlesen:** Legst du die Bestätigungsmail nach „Entfernen“ wieder in den Posteingang (und markierst sie ungelesen), wird die Bestellung neu angelegt. Bisher blockierten zwei Dinge das: die Bestellung stand 90 Tage auf der Sperrliste, und die Mail war über ihre Message-ID schon „bekannt“. Beim erneuten Durchlesen des Postfachs (Ersteinrichtung, anderer UIDVALIDITY, einmaliges Nachlesen) bleiben entfernte Bestellungen weiter entfernt
 - **Auftragsbestätigung gehört zur selben Bestellung:** Ein Betreff wie „Auftragsbestätigung B1234567 (SHP-12345678)“ wird der Bestellung 12345678 zugeordnet; die Zusatznummer B1234567 wird gemerkt (auch für die Paketzuordnung per Bestellnummer). Es entsteht keine zweite Bestellung
 - Hinweis: Bei „Mails ungelesen lassen“ liest HasOS nur **neu eingetroffene** Mails (nach UID). Eine Mail, die du nur wieder als ungelesen markierst, ohne sie zu verschieben, wird dort nicht erneut gelesen – bitte in den Posteingang verschieben oder erneut zustellen
