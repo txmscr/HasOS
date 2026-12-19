@@ -180,7 +180,7 @@ akzent_farbe: "#f1ede4"
 ### 1.7.0
 - Verlaufs-Pop-up: Graph antippen oder darüberstreichen zeigt Fadenkreuz, Punkt und Tooltip mit genauem Wert und Uhrzeit (wie bei den anderen Karten)
 
-### 1.7.0
+### 1.6.1
 - Fehler behoben: Kachel wurde mit der Zeit immer runder (Eckenradius wuchs beim automatischen Anpassen der Größe)
 
 ### 1.6.0
