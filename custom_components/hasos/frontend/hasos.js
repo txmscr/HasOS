@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.12.6)
+/*! HasOS – Home Assistant Karten (Paket v2.13.0)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -23961,7 +23961,7 @@ console.info(`%c MEDIEN-KARTE %c v${MK_VERSION} `, "background:#f1ede4;color:#1c
   console.error("HasOS: medien-karte konnte nicht geladen werden", e);
 }
 
-/* ===== paket-karte v1.9.0 ===== */
+/* ===== paket-karte v1.10.0 ===== */
 try {
 /*
  * paket-karte.js  –  v1.4.0
@@ -23983,7 +23983,7 @@ try {
  *          Bestellung abgeschlossen. Pakete zuweisen/entfernen, abschließen, entfernen.
  */
 (() => {
-  const VERSION = '1.9.0';
+  const VERSION = '1.10.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -25348,6 +25348,10 @@ function hpAktivieren(Klasse, opt = {}) {
       if (orow) { this._openOrder(orow.dataset.o); return; }
       const pk = find('pk');
       if (pk) { this._openDetail(pk.dataset.id); return; }
+      if (find('rescan')) {
+        this._service('rescan_mail', { days: 7 }, 'Postfach wird neu eingelesen (letzte 7 Tage)');
+        return;
+      }
       if (find('ha-link')) {
         const id = this._view === 'orders' ? (this._config.orders_entity || 'sensor.bestellungen') : 'sensor.pakete_unterwegs';
         this._closePopup();
@@ -25581,7 +25585,7 @@ function hpAktivieren(Klasse, opt = {}) {
         html = `<div class="none"><ha-icon icon="mdi:shopping-outline"></ha-icon>${msg}</div>`;
       }
       r.querySelector('.body').innerHTML = html;
-      r.querySelector('.foot').innerHTML = `${orders.length} Bestellung${orders.length === 1 ? '' : 'en'} · <button class="ha-link">In Home Assistant öffnen</button>`;
+      r.querySelector('.foot').innerHTML = `${orders.length} Bestellung${orders.length === 1 ? '' : 'en'} · <button class="rescan" title="Liest die Mails der letzten 7 Tage noch einmal, auch gelesene; entfernte Bestellungen kommen wieder">Postfach neu einlesen</button> · <button class="ha-link">In Home Assistant öffnen</button>`;
     }
 
     _orderProgress(o) {
@@ -26226,7 +26230,7 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c PAKET-KARTE %c v${VERSION} `, 'background:#e8a33d;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("paket-karte 1.9.0");
+  __hasosKarten.push("paket-karte 1.10.0");
 } catch (e) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
@@ -37589,7 +37593,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.12.6 ",
+  "%c HasOS %c v2.13.0 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
