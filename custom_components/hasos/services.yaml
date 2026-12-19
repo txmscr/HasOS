@@ -139,3 +139,12 @@ order_remove:
       required: true
       selector:
         text:
+rescan_mail:
+  fields:
+    days:
+      default: 7
+      selector:
+        number:
+          min: 1
+          max: 30
+          mode: box
