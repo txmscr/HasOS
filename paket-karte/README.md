@@ -211,6 +211,11 @@ Die Vorschaubilder sind mit Testpaketen erzeugt.
 - Neue Option `zaehler_reihenfolge`; ohne Angabe bleibt die bisherige Reihenfolge, bestehende Konfigurationen ändern sich nicht
 - Nicht in Home Assistant getestet
 
+### Integration (HasOS 2.13.1)
+- **Artikelname statt Artikelnummer:** Steht unter dem Namen „Artikelnummer: …“, zeigt die Bestellung jetzt den Namen. Schon angelegte Bestellungen, die nur Nummern zeigen, bekommen den Namen beim nächsten Lesen der Mail (Knopf „Postfach neu einlesen“)
+- **Artikel aus dem Paket:** Nennt keine Bestellmail die Artikel (z. B. AliExpress), übernimmt die Bestellung die Artikel aus der Versandmail oder den Namen des zugewiesenen Pakets. Kommt später eine Mail mit Artikelliste, ersetzt sie diese; echte Artikel werden nie überschrieben
+- Nicht in Home Assistant getestet
+
 ### 1.10.0 (HasOS 2.13.0)
 - Neuer Knopf **„Postfach neu einlesen“** unten im Tab Bestellungen: liest die Mails der letzten 7 Tage noch einmal, auch gelesene. Nichts wird markiert oder verschoben, schon verarbeitete Mails zählen nicht doppelt, **entfernte Bestellungen kommen wieder**
 - Integration: neuer Dienst `hasos.rescan_mail` (Option `days`, 1–30, Standard 7), z. B. für eine Automation oder die Entwicklerwerkzeuge

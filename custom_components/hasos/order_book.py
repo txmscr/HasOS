@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from .const import CARRIER_NAMES, SHOP_CARRIERS
-from .mail.order_mail import OrderLine, OrderMail, normalize_number
+from .mail.order_mail import OrderLine, OrderMail, _is_code, normalize_number
 from .models import CLOSED_STATUSES, Parcel, ParcelStatus
 
 # A done order stays this long (the card shows it under "Abgeschlossen"), an order that
@@ -121,6 +121,9 @@ class BookedOrder:
     # Other numbers the shop calls the order by ("Auftragsnummer"): a mail naming one of
     # them belongs to this order.
     aliases: list[str] = field(default_factory=list)
+    # The lines were taken from the parcels' names (no mail listed the items): a mail that
+    # lists them replaces them.
+    lines_from_parcel: bool = False
 
     @property
     def shop_name(self) -> str:
@@ -167,6 +170,7 @@ class BookedOrder:
             "done_manual": self.done_manual,
             "closed_at": _iso(self.closed_at),
             "aliases": list(self.aliases),
+            "lines_from_parcel": self.lines_from_parcel,
         }
 
     @classmethod
@@ -212,6 +216,7 @@ class BookedOrder:
             done_manual=data.get("done_manual") is True,
             closed_at=_dt(data.get("closed_at")),
             aliases=[a for a in aliases if isinstance(a, str)] if isinstance(aliases, list) else [],
+            lines_from_parcel=data.get("lines_from_parcel") is True,
         )
 
 
@@ -277,8 +282,12 @@ def book_mail(
             year=mail.ordered_on.year, month=mail.ordered_on.month, day=mail.ordered_on.day
         )
     order.ordered_at = min(order.ordered_at, placed)
-    if mail.lines and not order.lines:
+    if mail.lines and (
+        not order.lines or order.lines_from_parcel or all(_is_code(li.title) for li in order.lines)
+    ):
+        # (lines from a parcel's name, or only article numbers an older version read)
         order.lines = list(mail.lines[:MAX_LINES])
+        order.lines_from_parcel = False
     if mail.total is not None and order.total is None:
         order.total, order.currency = mail.total, mail.currency
     return order
@@ -374,6 +383,31 @@ def link_from_mail(
 # ----- keeping it up to date -----
 
 
+def _lines_from_parcels(order: BookedOrder, parcels: dict[str, Parcel]) -> bool:
+    """An order no mail listed the items of takes them from its parcels: the items a
+    shipping mail named, else the parcel's name from the mail. True if it took any."""
+    lines: list[OrderLine] = []
+    from_items = False
+    for linked in order.parcels:
+        parcel = parcels.get(linked.number)
+        if parcel is None:
+            continue
+        items = [OrderLine(i.title, i.quantity) for i in parcel.items if i.title]
+        if items:
+            lines.extend(items)
+            from_items = True
+            continue
+        title = parcel.mail_title or (parcel.name if not parcel.name_manual else None)
+        if title and title != parcel.number:
+            lines.append(OrderLine(title))
+    lines = lines[:MAX_LINES]
+    if not lines or (lines == order.lines and order.lines_from_parcel == (not from_items)):
+        return False
+    order.lines = lines
+    order.lines_from_parcel = not from_items
+    return True
+
+
 def sync(
     orders: dict[str, BookedOrder],
     parcels: dict[str, Parcel],
@@ -400,16 +434,20 @@ def sync(
                 ordered_at=parcel.added_at,
             )
             changed = True
-        if not order.lines and parcel.items:
-            order.lines = [
+        if (not order.lines or order.lines_from_parcel) and parcel.items:
+            lines = [
                 OrderLine(item.title, item.quantity)
                 for item in parcel.items
                 if item.title
             ][:MAX_LINES]
-            changed = changed or bool(order.lines)
+            if lines:
+                order.lines, order.lines_from_parcel = lines, False
+                changed = True
         if owner_of(orders, parcel.number) is None:
             changed = link(order, parcel.number) or changed
     for order in orders.values():
+        if not order.lines or order.lines_from_parcel:
+            changed = _lines_from_parcels(order, parcels) or changed
         for linked in order.parcels:
             parcel = parcels.get(linked.number)
             if parcel is None:
