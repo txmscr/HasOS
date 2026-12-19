@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.10.8)
+/*! HasOS – Home Assistant Karten (Paket v2.11.0)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -25696,7 +25696,7 @@ function hpAktivieren(Klasse, opt = {}) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
 
-/* ===== raum-karte v1.12.1 ===== */
+/* ===== raum-karte v1.13.0 ===== */
 try {
 /*
  * Raum-Karte für Home Assistant – v1.9.1
@@ -25704,7 +25704,7 @@ try {
  * Einbinden: /config/www/raum-karte.js  ->  Ressource: /local/raum-karte.js?v=16 (JavaScript-Modul)
  */
 
-const RK_VERSION = "1.12.1";
+const RK_VERSION = "1.13.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -26062,6 +26062,24 @@ const UNAVAIL = ["unavailable", "unknown"];
 const fname = (st, id) => st?.attributes?.friendly_name || id;
 const asList = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 
+/* Temperatur-Presets im Thermostat-Pop-up (Knöpfe zwischen Kreis und Heizprofilen) */
+const TP_STD = [
+  { name: "Eco", temp: 18 },
+  { name: "Komfort", temp: 21.5 },
+  { name: "Warm", temp: 23 },
+];
+const tpZahl = (v) => {
+  const n = parseFloat(String(v ?? "").replace(",", "."));
+  return isNaN(n) ? null : Math.round(n * 10) / 10;
+};
+const tempPresets = (cfg) => {
+  if (cfg.temp_presets_anzeigen === false) return [];
+  const list = Array.isArray(cfg.temp_presets) ? cfg.temp_presets : TP_STD;
+  return list
+    .map((p) => (p && typeof p === "object" ? { name: p.name || "", temp: tpZahl(p.temp) } : { name: "", temp: tpZahl(p) }))
+    .filter((p) => p.temp != null);
+};
+
 const START = 135;
 const SWEEP = 270;
 const polar = (cx, cy, r, deg) => {
@@ -26367,6 +26385,14 @@ input[type=range]::-moz-range-thumb{width:4px;height:14px;border:none;border-rad
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;padding:8px;border-radius:24px;background:var(--rk-blockbg,#2a2a2d)}
 .chip{border:none;background:transparent;padding:6px 12px;border-radius:15px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;--mdc-icon-size:15px;transition:.2s}
 .chip.on{background:var(--rk-akzent,#f1ede4);color:var(--rk-akzent-text,#222)}
+.tpre{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px;padding:6px;margin-bottom:10px;border-radius:24px;background:var(--rk-blockbg,#2a2a2d)}
+.tp{border:none;background:transparent;padding:8px 6px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;transition:.2s;min-width:0}
+.tp b{font-size:17px;font-weight:700;letter-spacing:-.3px}
+.tp span{font-size:11.5px;color:#a5a5a5;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp:hover{background:rgba(255,255,255,.06)}
+.tp:active{transform:scale(.95)}
+.tp.on{background:var(--rk-akzent,#f1ede4);color:var(--rk-akzent-text,#222)}
+.tp.on span{color:inherit;opacity:.7}
 .card{padding:12px 16px;border-radius:16px;background:var(--rk-blockbg,#2a2a2d);border:1px solid rgba(255,255,255,.06)}
 .roomnow{display:flex;align-items:center;gap:14px;--mdc-icon-size:18px;color:#aaa}
 .roomnow .v{font-size:15px;font-weight:700;color:#f2f2f2}
@@ -27086,6 +27112,16 @@ class RaumKartePopup extends HTMLElement {
         })
         .join("");
 
+    const tps = tempPresets(this.config);
+    const tpre = tps.length
+      ? `<div class="tpre">${tps
+          .map(
+            (p) =>
+              `<button class="tp ${Math.abs(t - p.temp) < 0.05 ? "on" : ""}" data-act="tpreset" data-v="${p.temp}" title="${esc(p.name || "")} ${fmt(p.temp)} °C"><b>${fmt(p.temp)}°</b>${p.name ? `<span>${esc(p.name)}</span>` : ""}</button>`
+          )
+          .join("")}</div>`
+      : "";
+
     const st = ci.st;
     const area = this.config.name;
     this._tdlg.innerHTML = `
@@ -27097,6 +27133,7 @@ class RaumKartePopup extends HTMLElement {
           <div class="cen"><div class="big">${fmt(t)}°</div><div class="soll">jetzt ${fmt(ci.current)}°</div></div></div>
         <button class="pm" data-act="temp" data-d="1" aria-label="Wärmer"><ha-icon icon="mdi:plus"></ha-icon></button>
       </div>
+      ${tpre}
       ${chips ? `<div class="chips">${chips}</div>` : ""}
       <div class="card roomnow"><ha-icon icon="mdi:thermometer"></ha-icon><div><div class="v">${fmt(ci.current)}°</div><div class="l">Raum jetzt</div></div></div>
       <div class="card chart ${this._chartBig ? "big" : ""}" ${this._chartBig ? "" : 'data-act="chart-big"'}>${this._chart(ci)}</div>`;
@@ -27525,6 +27562,14 @@ class RaumKartePopup extends HTMLElement {
         this._tempTimer = setTimeout(() => this._setTemp(this._pendingT), 600);
         break;
       }
+      case "tpreset": {
+        const v = tpZahl(el.dataset.v);
+        if (v == null) break;
+        clearTimeout(this._tempTimer);
+        this._setTemp(v);
+        this._renderThermo();
+        break;
+      }
       case "light-pop":
         this._lightId = id;
         this._openL2("light");
@@ -27602,6 +27647,12 @@ const EDITOR_CSS = `
 .b:hover{background:rgba(127,127,127,.15);color:var(--primary-text-color)}
 .b[disabled]{opacity:.25;cursor:default;background:none}
 .empty{font-size:13px;color:var(--secondary-text-color);padding:6px 2px}
+.tprow .nm{flex:1}
+.tprow .tv{width:64px;flex:none;text-align:right}
+.tprow .unit{font-size:13px;color:var(--secondary-text-color);flex:none;margin-left:-6px}
+.addbtn{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--divider-color,rgba(255,255,255,.25));background:none;color:var(--primary-text-color);
+  font:inherit;font-size:13px;padding:7px 12px;border-radius:10px;cursor:pointer;--mdc-icon-size:18px}
+.addbtn:hover{border-color:var(--primary-color)}
 `;
 
 class RaumKarteEditor extends HTMLElement {
@@ -27695,6 +27746,8 @@ class RaumKarteEditor extends HTMLElement {
     this._farben.hass = this._hass;
     this._farben.config = this._config;
     r.querySelector(".base").appendChild(this._farben);
+
+    this._tpSection(r);
 
     const sections = [
       { k: "lights", title: "Lichter", domains: TOGGLE_DOMAINS },
@@ -27835,6 +27888,98 @@ class RaumKarteEditor extends HTMLElement {
     });
   }
 
+  /* Temperatur-Presets: ein/aus, Anzahl, Namen, Werte */
+  _tpList() {
+    return Array.isArray(this._config.temp_presets)
+      ? this._config.temp_presets.map((p) => (p && typeof p === "object" ? { ...p } : { name: "", temp: tpZahl(p) }))
+      : TP_STD.map((p) => ({ ...p }));
+  }
+
+  _tpSection(r) {
+    const wrap = document.createElement("div");
+    wrap.className = "sec";
+    wrap.innerHTML = `<h3>Temperatur-Presets</h3><div class="hint">Knöpfe im Heizungs-Pop-up zwischen Kreis und Heizprofilen · ein Tipp setzt die Temperatur</div>
+      <div class="tpon"></div><div class="tpbody"><div class="list tplist"></div>
+      <button class="addbtn" type="button"><ha-icon icon="mdi:plus"></ha-icon>Preset hinzufügen</button></div>`;
+    const body = wrap.querySelector(".tpbody");
+    const list = wrap.querySelector(".tplist");
+    const an = this._config.temp_presets_anzeigen !== false;
+    body.style.display = an ? "" : "none";
+    wrap.querySelector(".tpon").appendChild(
+      this._form([{ name: "an", label: "Presets anzeigen", selector: { boolean: {} } }], { an }, (v) => {
+        if (v.an === false) this._config.temp_presets_anzeigen = false;
+        else delete this._config.temp_presets_anzeigen;
+        body.style.display = v.an === false ? "none" : "";
+        this._emit();
+      })
+    );
+    wrap.querySelector(".addbtn").onclick = () => {
+      const l = this._tpList();
+      const last = l.length ? l[l.length - 1].temp ?? 20 : 20;
+      l.push({ name: "", temp: Math.min(30, Math.round((last + 1) * 10) / 10) });
+      this._config.temp_presets = l;
+      this._fillTp(list);
+      this._emit();
+    };
+    this._fillTp(list);
+    r.appendChild(wrap);
+  }
+
+  _fillTp(list) {
+    const l = this._tpList();
+    if (!l.length) {
+      list.innerHTML = `<div class="empty">Keine Presets – unten hinzufügen</div>`;
+      return;
+    }
+    list.innerHTML = l
+      .map(
+        (p, i) => `<div class="row tprow" data-i="${i}">
+          <ha-icon class="ent" icon="mdi:thermometer"></ha-icon>
+          <input class="nm" data-f="name" value="${esc(p.name || "")}" placeholder="Name (optional)" title="Name unter der Temperatur">
+          <input class="nm tv" data-f="temp" inputmode="decimal" value="${p.temp == null ? "" : esc(String(p.temp).replace(".", ","))}" placeholder="21,5" title="Temperatur in °C">
+          <span class="unit">°C</span>
+          <button class="b" data-mv="-1" ${i === 0 ? "disabled" : ""} title="Nach oben"><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+          <button class="b" data-mv="1" ${i === l.length - 1 ? "disabled" : ""} title="Nach unten"><ha-icon icon="mdi:arrow-down"></ha-icon></button>
+          <button class="b" data-rm="1" title="Entfernen"><ha-icon icon="mdi:close"></ha-icon></button>
+        </div>`
+      )
+      .join("");
+    const save = (arr, redraw) => {
+      this._config.temp_presets = arr;
+      if (redraw) this._fillTp(list);
+      this._emit();
+    };
+    list.querySelectorAll(".tprow").forEach((row) => {
+      const i = Number(row.dataset.i);
+      row.querySelectorAll("input").forEach((inp) => {
+        ["mousedown", "touchstart", "pointerdown", "keydown"].forEach((ev) => inp.addEventListener(ev, (e) => e.stopPropagation()));
+        inp.addEventListener("input", () => {
+          const arr = this._tpList();
+          if (inp.dataset.f === "name") {
+            const v = inp.value.trim();
+            if (v) arr[i].name = v;
+            else delete arr[i].name;
+          } else {
+            const v = tpZahl(inp.value);
+            if (v == null) return;
+            arr[i].temp = v;
+          }
+          save(arr, false);
+        });
+      });
+      const move = (to) => {
+        const arr = this._tpList();
+        if (to < 0 || to >= arr.length) return;
+        const [it] = arr.splice(i, 1);
+        arr.splice(to, 0, it);
+        save(arr, true);
+      };
+      row.querySelector('[data-mv="-1"]').onclick = () => move(i - 1);
+      row.querySelector('[data-mv="1"]').onclick = () => move(i + 1);
+      row.querySelector("[data-rm]").onclick = () => save(this._tpList().filter((_, j) => j !== i), true);
+    });
+  }
+
   _updateNames() {
     this.shadowRoot.querySelectorAll(".nm[data-id]").forEach((el) => {
       el.placeholder = fname(this._hass?.states[el.dataset.id], el.dataset.id);
@@ -27859,7 +28004,7 @@ if (!window.customCards.some((c) => c.type === "raum-karte"))
 
 console.info(`%c RAUM-KARTE %c v${RK_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
 
-  __hasosKarten.push("raum-karte 1.12.1");
+  __hasosKarten.push("raum-karte 1.13.0");
 } catch (e) {
   console.error("HasOS: raum-karte konnte nicht geladen werden", e);
 }
@@ -36909,7 +37054,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.10.8 ",
+  "%c HasOS %c v2.11.0 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
