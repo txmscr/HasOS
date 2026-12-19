@@ -2,7 +2,7 @@
 
 Eigene Home-Assistant-Karte (`custom:raum-karte`) für einen Raum: eine Kachel mit Status auf dem Dashboard und ein Pop-up mit Heizung, Rollos, Licht und Schaltern – alles in einem dunklen, ruhigen Design. Keine weiteren HACS-Karten nötig.
 
-**Aktuelle Version: 1.12.1**
+**Aktuelle Version: 1.13.0**
 
 ## Schnellstart
 
@@ -41,6 +41,7 @@ covers:
 
 **Thermostat-Pop-up**
 - Großer Drehregler (ziehen) und −/+ Knöpfe
+- **Temperatur-Presets** zwischen Drehregler und Heizprofilen: ein Tipp springt direkt auf die Temperatur (Standard: Eco 18 °C, Komfort 21,5 °C, Warm 23 °C). Anzahl, Namen und Werte frei wählbar, ganz ausblendbar
 - HVAC-Modi und Presets (Zeitplan, Heizen, Boost, Eco, …) als Chips
 - Verlaufsgraph mit Temperatur-Achse, Uhrzeiten, Soll-Temperatur als gestrichelte Stufenlinie
 - Wert + Uhrzeit beim Drüberfahren/Antippen; Detailansicht mit 6 Std. / 24 Std. / 7 Tage
@@ -58,12 +59,13 @@ covers:
 - Entitäten für Lichter, Schalter und Rollos auswählen (bei Lichtern und Schaltern sind alle schaltbaren Entitäten erlaubt)
 - Reihenfolge per Ziehen (Griff) oder Pfeilen ändern
 - Jede Entität umbenennen (leer = Standardname)
+- Abschnitt **Temperatur-Presets**: ein-/ausblenden, hinzufügen, entfernen, sortieren, Name und Temperatur ändern (Komma oder Punkt)
 
 ## Installation
 
 1. **Datei kopieren:** `raum-karte.js` nach `/config/www/raum-karte.js` kopieren (z. B. mit dem File editor oder Samba).
 2. **Ressource einbinden:** *Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen*
-   - URL: `/local/raum-karte.js?v=1.12.1`
+   - URL: `/local/raum-karte.js?v=1.13.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. **Browser-Cache leeren:** Seite mit **Strg+F5** neu laden. In der Companion-App: *Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
 4. **Karte hinzufügen:** Dashboard bearbeiten → *Karte hinzufügen* → „Raum-Karte“ suchen, oder manuell mit dem YAML unten.
@@ -93,6 +95,14 @@ names:
   light.led_streifen_tv: LED TV
   switch.lichterkette: Lichterkette
 cover_presets: [5, 50, 75, 100]
+temp_presets_anzeigen: true
+temp_presets:
+  - name: Eco
+    temp: 18
+  - name: Komfort
+    temp: 21.5
+  - name: Warm
+    temp: 23
 show_off_mode: false
 popup_width: 540px
 # Farben: siehe Abschnitt „Farben“ weiter unten
@@ -112,6 +122,8 @@ popup_width: 540px
 | `covers` | Liste | `[]` | Rollos (`cover.*`); zeigt die Rollo-Kachel und das Rollo-Pop-up |
 | `names` | Map | – | Eigene Anzeigenamen: `entity_id: Name` |
 | `cover_presets` | Liste (Zahlen) | `[5, 50, 75, 100]` | Schnellwahl-Positionen im Rollo-Pop-up (in %) |
+| `temp_presets_anzeigen` | boolean | `true` | Temperatur-Knöpfe im Thermostat-Pop-up anzeigen (`false` = ausgeblendet) |
+| `temp_presets` | Liste | Eco 18 / Komfort 21,5 / Warm 23 | Temperatur-Knöpfe: je `name` (optional) und `temp` in °C. Beliebig viele, Reihenfolge wie in der Liste. Werte außerhalb des Thermostat-Bereichs werden begrenzt |
 | `show_off_mode` | boolean | `false` | Zeigt den HVAC-Modus „Aus“ als Chip im Thermostat-Pop-up |
 | `popup_width` | string | `540px` | Breite des Pop-ups am Desktop |
 | Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
@@ -170,6 +182,14 @@ akzent_farbe: "#f1ede4"
 
 ![Thermostat](images/heizung.png)
 
+**Temperatur-Presets im Thermostat-Pop-up** (aktiver Knopf in Creme)
+
+![Temperatur-Presets](images/temperatur-presets.png)
+
+**Editor-Abschnitt Temperatur-Presets**
+
+![Editor Temperatur-Presets](images/editor-temperatur-presets.png)
+
 **Lampen-Pop-up mit Helligkeit, Schnellwahl und Farbauswahl**
 
 ![Lampe](images/lampe.png)
@@ -178,6 +198,7 @@ akzent_farbe: "#f1ede4"
 
 | Version | Änderungen |
 |---|---|
+| 1.13.0 | Neu: Temperatur-Presets im Thermostat-Pop-up zwischen Drehregler und Heizprofilen. Ein Tipp setzt die Soll-Temperatur (z. B. 21,5 °C). Im Editor ein-/ausblendbar, Anzahl, Namen und Werte frei (`temp_presets`, `temp_presets_anzeigen`) |
 | 1.12.1 | Fehler behoben: Kachel wurde mit der Zeit immer runder (Eckenradius wuchs beim automatischen Anpassen der Größe) |
 | 1.12.0 | Kachel passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert (nichts läuft mehr über den Rand), größer gezogen wächst er mit |
 | 1.11.0 | Einheitlicher Editor-Abschnitt **Farben** wie bei allen HasOS-Karten: Kachel (Standard, Farbe, Bild), Farbverlauf (Farbe, Stärke, Position), Pop-up-Hintergrund, Blöcke im Pop-up und Akzentfarbe. Neue Schlüssel `kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`, neu: Pop-up-Hintergrund, Blöcke und Akzent. `background_*` funktioniert weiter |

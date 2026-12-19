@@ -35,7 +35,7 @@ Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [p
 | Name | Kurzbeschreibung | Version | Link |
 |---|---|---|---|
 | frei-raster-ansicht | Ansichtstyp mit freiem Raster: Karten frei verschieben und skalieren, feste Größen, mittig ausgerichtet, Handy-Layout | 3.5.0 | [frei-raster-ansicht/](https://github.com/txmscr/HasOS/tree/main/frei-raster-ansicht) |
-| raum-karte | Raum-Kachel mit Status und Alle-Lichter-Knopf, Pop-up mit Heizung (Thermostat + Verlauf), Rollos, Licht (inkl. Lampen-Pop-up) und Schaltern | 1.12.1 | [raum-karte/](https://github.com/txmscr/HasOS/tree/main/raum-karte) |
+| raum-karte | Raum-Kachel mit Status und Alle-Lichter-Knopf, Pop-up mit Heizung (Thermostat + Verlauf + Temperatur-Presets), Rollos, Licht (inkl. Lampen-Pop-up) und Schaltern | 1.13.0 | [raum-karte/](https://github.com/txmscr/HasOS/tree/main/raum-karte) |
 | server-karte | Serverraum-Kachel mit Verbrauch je Server, schaltbarem Licht, Pop-up mit Ausschalt-Bestätigung und Verlaufsgraphen | 1.6.1 | [server-karte/](https://github.com/txmscr/HasOS/tree/main/server-karte) |
 | energie-fluss-karte | Energie-Kachel (Netz, PV, Stockwerke) mit Pop-up-Übersicht aller Stockwerke, Räume und Geräte, Fluss-Diagramm und Verlaufs-Pop-ups für jeden Wert | 2.10.1 | [energie-fluss-karte/](https://github.com/txmscr/HasOS/tree/main/energie-fluss-karte) |
 | wetter-popup-karte | Große Uhr mit aktuellem Wetter, Pop-up mit Stundenverlauf, Regen, nächsten Tagen, Details und Verlaufsgraphen | 1.4.0 | [wetter-popup-karte/](https://github.com/txmscr/HasOS/tree/main/wetter-popup-karte) |
@@ -109,15 +109,22 @@ views:
 
 ### Raum-Karte · [Anleitung](https://github.com/txmscr/HasOS/tree/main/raum-karte)
 
-<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/raum-karte/images/kacheln.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/raum-karte/images/popup.png" width="260">
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/raum-karte/images/kacheln.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/raum-karte/images/popup.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/raum-karte/images/temperatur-presets.png" width="260">
 
-Raum-Kachel mit Pop-up (Heizung, Rollos, Licht, Schalter).
+Raum-Kachel mit Pop-up (Heizung, Rollos, Licht, Schalter). Im Thermostat-Pop-up springen Temperatur-Presets per Tipp auf eine feste Temperatur (z. B. 21,5 °C), im Editor anpassbar oder ausblendbar.
 
 ```yaml
 type: custom:raum-karte
 name: Wohnzimmer
 icon: mdi:sofa
 climate: climate.wohnzimmer
+temp_presets:          # optional, Standard: Eco 18 / Komfort 21,5 / Warm 23
+  - name: Eco
+    temp: 18
+  - name: Komfort
+    temp: 21.5
+  - name: Warm
+    temp: 23
 lights:
   - light.deckenlampe
   - light.stehlampe
