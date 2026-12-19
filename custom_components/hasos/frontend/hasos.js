@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.13.2)
+/*! HasOS – Home Assistant Karten (Paket v2.13.3)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -31154,7 +31154,7 @@ console.info(`%c SAUGROBOTER-KARTE %c v${SK_VERSION} `, "background:#f1ede4;colo
   console.error("HasOS: saugroboter-karte konnte nicht geladen werden", e);
 }
 
-/* ===== server-karte v1.6.1 ===== */
+/* ===== server-karte v1.7.0 ===== */
 try {
 /*
  * server-karte.js  –  v1.3.0
@@ -31166,7 +31166,7 @@ try {
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.6.1';
+  const VERSION = '1.7.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -31640,8 +31640,11 @@ function hpAktivieren(Klasse, opt = {}) {
         <path d="${area}" fill="url(#${gid})" stroke="none"/>
         <path d="${line}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
         ${xl}
+        <line class="cur" x1="0" y1="${T}" x2="0" y2="${T + ih}" style="display:none"/>
+        <circle class="curd" r="4.5" cx="0" cy="0" style="display:none"/>
       </svg>`;
-    return { svg, min, max };
+    const scrub = { vals, N, W, H, L, iw, start, end, top, T, ih, hours };
+    return { svg, min, max, scrub };
   }
 
   /* Energie aus Leistungsverlauf (zeitgewichtet), Ergebnis in kWh */
@@ -31781,6 +31784,13 @@ function hpAktivieren(Klasse, opt = {}) {
     .gl { stroke:rgba(255,255,255,0.06); stroke-width:1; }
     .yl { fill:#8a8a8e; font-size:9px; text-anchor:end; dominant-baseline:middle; }
     .xl { fill:#8a8a8e; font-size:9px; text-anchor:middle; }
+    .cw { position:relative; touch-action:pan-y; }
+    .cw .chart { cursor:crosshair; }
+    .cur { stroke:rgba(255,255,255,0.45); stroke-width:1; stroke-dasharray:3 3; pointer-events:none; }
+    .curd { fill:#fff; stroke:var(--sk-akzent, #efeae2); stroke-width:2.5; pointer-events:none; }
+    .ctip { position:absolute; top:0; transform:translate(-50%,-110%); background:#1d1d1f; color:#fff; font-size:12px; font-weight:700;
+      padding:5px 9px; border-radius:10px; white-space:nowrap; pointer-events:none; display:none; z-index:2;
+      border:1px solid rgba(255,255,255,0.14); box-shadow:0 4px 14px rgba(0,0,0,0.5); }
     .g-empty { height:120px; display:flex; align-items:center; justify-content:center; color:#7d7d7d; font-size:13px; }
     .g-foot { display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:#9a9a9a; margin-top:6px; }
     .leg { display:flex; align-items:center; gap:6px; }
@@ -32213,12 +32223,14 @@ function hpAktivieren(Klasse, opt = {}) {
       let chartHtml = '<div class="g-empty">Verlauf wird geladen …</div>';
       let mm = '';
       let kwh = '';
+      let scrub = null;
       if (cached) {
         const f = unitFactor(pst);
         const pts = cached.pts.map((p) => ({ t: Math.max(p.t, start), v: p.v * f }));
         if (!isNaN(cur)) pts.push({ t: now, v: cur });
         const ch = buildChart(pts, start, now, 'dgrad', hours, { W: 560, H: 240, N: 240 });
         chartHtml = ch.svg;
+        scrub = ch.scrub || null;
         if (ch.min != null) {
           mm = `↓ ${fmtW(ch.min)}&nbsp;&nbsp;↑ ${fmtW(ch.max)}`;
           kwh = fmtKWh(energyKWh(pts, start, now));
@@ -32240,7 +32252,7 @@ function hpAktivieren(Klasse, opt = {}) {
             </div>
             <div class="dt-box">
               <div class="g-head"><span>${title}</span><span class="mm">${mm}</span></div>
-              ${chartHtml}
+              <div class="cw">${chartHtml}<div class="ctip"></div></div>
               <div class="g-foot"><span class="leg"><i></i>${name}</span><b>${kwh}</b></div>
               <div class="rng-row">
                 ${ranges.map((r) => `<button class="rng ${r.h === hours ? 'act' : ''}" data-h="${r.h}">${r.label}</button>`).join('')}
@@ -32249,6 +32261,45 @@ function hpAktivieren(Klasse, opt = {}) {
             <button class="dt-link">In Home Assistant öffnen</button>
           </div>
         </div>`;
+      this._bindScrub(scrub);
+    }
+
+    /* Antippen/Streichen im Verlaufs-Graphen: Fadenkreuz, Punkt und Tooltip mit Wert und Uhrzeit */
+    _bindScrub(sc) {
+      const cw = this._popup.root.querySelector('.dt-layer .cw');
+      const svg = cw && cw.querySelector('svg');
+      if (!sc || !svg) return;
+      const cur = svg.querySelector('.cur'), dot = svg.querySelector('.curd'), tip = cw.querySelector('.ctip');
+      const { vals, N, W, H, L, iw, start, end, top, T, ih, hours } = sc;
+      const days = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+      const show = (clientX) => {
+        const r = svg.getBoundingClientRect();
+        if (!r.width) return;
+        const x = ((clientX - r.left) / r.width) * W;
+        let b = Math.round(((x - L) / iw) * N);
+        b = Math.min(N, Math.max(0, b));
+        let v = vals[b];
+        for (let k = b; v == null && k >= 0; k--) v = vals[k];
+        for (let k = b; v == null && k <= N; k++) v = vals[k];
+        if (v == null) return;
+        const bx = L + (b / N) * iw;
+        const by = T + ih - (Math.max(0, v) / top) * ih;
+        cur.setAttribute('x1', bx); cur.setAttribute('x2', bx); cur.style.display = '';
+        dot.setAttribute('cx', bx); dot.setAttribute('cy', by); dot.style.display = '';
+        const d = new Date(start + (b / N) * (end - start));
+        const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        const when = hours > 24 ? `${days[d.getDay()]} ${hm}` : hm;
+        tip.innerHTML = `${fmtW(v)} · ${when}`;
+        tip.style.display = 'block';
+        const px = (bx / W) * r.width;
+        tip.style.left = `${Math.min(r.width - 50, Math.max(50, px))}px`;
+        tip.style.top = `${(by / H) * r.height}px`;
+      };
+      const hide = () => { cur.style.display = 'none'; dot.style.display = 'none'; tip.style.display = 'none'; };
+      svg.addEventListener('pointerdown', (e) => show(e.clientX));
+      svg.addEventListener('pointermove', (e) => show(e.clientX));
+      svg.addEventListener('pointerleave', hide);
+      svg.addEventListener('pointercancel', hide);
     }
 
     async _fetchHistory(ids, hours) {
@@ -32491,7 +32542,7 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c SERVER-KARTE %c v${VERSION} `, 'background:#6dbf94;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("server-karte 1.6.1");
+  __hasosKarten.push("server-karte 1.7.0");
 } catch (e) {
   console.error("HasOS: server-karte konnte nicht geladen werden", e);
 }
@@ -37593,7 +37644,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.13.2 ",
+  "%c HasOS %c v2.13.3 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
