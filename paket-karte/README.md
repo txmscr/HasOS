@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für Paketsendungen im Stil der anderen HasOS-Karten. Die Kachel zeigt nur zwei Zahlen: wie viele Pakete **versendet** und wie viele **in Zustellung** sind. Ein Klick öffnet ein Pop-up mit allen Paketen, und jedes Paket hat ein eigenes Detail-Pop-up mit Liefertag, Fortschritt und Sendungsverlauf. Im Tab **Bestellungen** stehen alle Bestellungen aus deinen Bestellbestätigungen mit ihren Paketen.
 
-**Aktuelle Version:** 1.8.0 (ab HasOS 2.12.0)
+**Aktuelle Version:** 1.9.0 (ab HasOS 2.12.2)
 
 > **Die Pakete liefert die HasOS-Integration selbst.** Sie liest Versand- und Zustellmails (Amazon, DHL, DPD, GLS, Hermes, UPS, eBay …) aus deinem Postfach und legt für jedes Paket einen Sensor `sensor.paket_…` an. Eine weitere Integration brauchst du nicht. Du musst nur einmal den E-Mail-Import einrichten, siehe [Gmail einrichten](#gmail-einrichten).
 
@@ -91,9 +91,10 @@ type: custom:paket-karte
 name: Pakete
 icon: mdi:package-variant-closed
 entity_prefix: sensor.paket_
-zaehler:                       # Zähler auf der Kachel (Reihenfolge fest)
+zaehler:                       # Zähler auf der Kachel
   - shipped                    # shipped | delivery | pickup | delivered | problem | unterwegs | bestellungen
   - delivery
+zaehler_reihenfolge: []        # Reihenfolge der Kacheln, z. B. [delivery, shipped]; leer = Standard
 count_announced: true          # „Angekündigt“ bei Versendet mitzählen
 show_next: true                # „Kommt heute“ / „Nächstes: …“ unter dem Namen
 show_delivered: true
@@ -119,6 +120,7 @@ problem_color: '#d65454'
 | `icon` | string | `mdi:package-variant-closed` | Symbol |
 | `entity_prefix` | string | `sensor.paket_` | Nur ändern, wenn du die Sensoren umbenannt hast |
 | `zaehler` | Liste | `[shipped, delivery]` | Zähler auf der Kachel und im Pop-up-Kopf: `shipped` (Versendet), `delivery` (In Zustellung), `pickup` (Abholbereit), `delivered` (Zugestellt), `problem` (Problem), `unterwegs` (alle offenen), `bestellungen` (offene Bestellungen, öffnet den Tab Bestellungen). 1–7 Stück; ab 3 nebeneinander ohne Symbol, bei 4 zwei Reihen |
+| `zaehler_reihenfolge` | Liste | leer (Standard-Reihenfolge) | Reihenfolge der Kacheln, z. B. `[delivery, shipped]`. Im Editor per Ziehen oder Pfeilen. Nicht genannte Kacheln folgen in der Standard-Reihenfolge |
 | `count_announced` | bool | `true` | Pakete mit Status „Angekündigt“ bei „Versendet“ mitzählen |
 | `show_next` | bool | `true` | Nächsten Liefertag unter dem Namen zeigen |
 | `show_delivered` | bool | `true` | Zugestellte Pakete im Pop-up zeigen |
@@ -203,6 +205,11 @@ akzent_farbe: "#f1ede4"
 Die Vorschaubilder sind mit Testpaketen erzeugt.
 
 ## Changelog
+
+### 1.9.0 (HasOS 2.12.2)
+- Die **Kacheln** (Versendet, In Zustellung, Zugestellt, Bestellungen …) lassen sich im visuellen Editor per Ziehen (≡) oder Pfeilen **in der Reihenfolge verschieben** (Abschnitt „Reihenfolge der Kacheln“)
+- Neue Option `zaehler_reihenfolge`; ohne Angabe bleibt die bisherige Reihenfolge, bestehende Konfigurationen ändern sich nicht
+- Nicht in Home Assistant getestet
 
 ### Integration (HasOS 2.12.1)
 - Bestellbestätigungen, die vor dem Update eingetroffen sind, werden einmal nachgelesen (bei „Mails ungelesen lassen“ die Mails der letzten Tage; schon verarbeitete Mails zählen nicht doppelt)
