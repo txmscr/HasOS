@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.11.0)
+/*! HasOS – Home Assistant Karten (Paket v2.12.0)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -23961,7 +23961,7 @@ console.info(`%c MEDIEN-KARTE %c v${MK_VERSION} `, "background:#f1ede4;color:#1c
   console.error("HasOS: medien-karte konnte nicht geladen werden", e);
 }
 
-/* ===== paket-karte v1.7.1 ===== */
+/* ===== paket-karte v1.8.0 ===== */
 try {
 /*
  * paket-karte.js  –  v1.4.0
@@ -23977,10 +23977,13 @@ try {
  *          Filter oben, jedes Paket anklickbar.
  * Paket-Pop-up: Liefertag + Zeitfenster, Fortschritt, Standort, Abholpunkt,
  *          Zoll, kompletter Sendungsverlauf, Sendungsverfolgung öffnen,
- *          Aktualisieren, „Erhalten“ (mit Rückfrage).
+ *          Aktualisieren, „Erhalten“ (mit Rückfrage), Bestellung zuweisen.
+ * Bestellungen (Tab im Pop-up, sensor.bestellungen): Shop, Bestellnummer, Artikel,
+ *          Summe, Datum und die zugewiesenen Pakete. Sind alle Pakete da, ist die
+ *          Bestellung abgeschlossen. Pakete zuweisen/entfernen, abschließen, entfernen.
  */
 (() => {
-  const VERSION = '1.7.1';
+  const VERSION = '1.8.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -24394,6 +24397,7 @@ function hpAktivieren(Klasse, opt = {}) {
     delivered: { label: 'Zugestellt', sub: 'zugestellt', icon: 'mdi:package-variant-closed-check', color: 'var(--pk-delivered)', filter: 'delivered' },
     problem: { label: 'Problem', sub: 'mit Problem', icon: 'mdi:alert-circle-outline', color: 'var(--pk-problem)', filter: 'problem' },
     unterwegs: { label: 'Unterwegs', sub: 'unterwegs', icon: 'mdi:package-variant', color: 'var(--pk-accent)', filter: 'all' },
+    bestellungen: { label: 'Bestellungen', sub: 'Bestellungen offen', icon: 'mdi:shopping-outline', color: 'var(--pk-accent)', filter: 'orders' },
   };
   const ZAEHLER_STD = ['shipped', 'delivery'];
   const zaehlerListe = (c) => {
@@ -24403,6 +24407,65 @@ function hpAktivieren(Klasse, opt = {}) {
   };
 
   const GROUP_ORDER = ['delivery', 'pickup', 'shipped', 'problem', 'delivered', 'outgoing', 'cancelled'];
+
+  /* Bestellungen (sensor.bestellungen der HasOS-Integration) */
+  const ORDER_STATE = {
+    ordered: { label: 'Bestellt', icon: 'mdi:receipt-text-outline', color: 'var(--pk-accent)' },
+    shipped: { label: 'Unterwegs', icon: 'mdi:truck-fast-outline', color: 'var(--pk-shipped)' },
+    partly: { label: 'Teilweise da', icon: 'mdi:package-variant', color: 'var(--pk-delivery)' },
+    done: { label: 'Abgeschlossen', icon: 'mdi:check-circle-outline', color: 'var(--pk-delivered)' },
+    cancelled: { label: 'Storniert', icon: 'mdi:cancel', color: '#8d8d8d' },
+  };
+  const ORDER_OPEN = ['ordered', 'shipped', 'partly'];
+  const SHOP_COLORS = ['#5b9bd5', '#e8a33d', '#a77fd8', '#6dbf94', '#d6735a', '#4fb3bf', '#c98bb9'];
+
+  const fmtMoney = (v, cur) => {
+    const n = Number(v);
+    if (v == null || v === '' || isNaN(n)) return '';
+    try { return n.toLocaleString('de-DE', { style: 'currency', currency: cur || 'EUR' }); } catch (e) { return `${n.toFixed(2)} ${cur || ''}`.trim(); }
+  };
+
+  function readOrder(o) {
+    const st = ORDER_STATE[o.state] ? o.state : 'ordered';
+    const parcels = Array.isArray(o.parcels) ? o.parcels : [];
+    const items = Array.isArray(o.items) ? o.items : [];
+    return {
+      id: String(o.id || ''),
+      shop: String(o.shop || ''),
+      shopName: String(o.shop_name || o.shop || 'Shop'),
+      number: String(o.number || ''),
+      orderedAt: parseTime(o.ordered_at),
+      closedAt: parseTime(o.closed_at),
+      state: st,
+      open: ORDER_OPEN.includes(st),
+      doneManual: !!o.done_manual,
+      items,
+      itemsHidden: !!o.items_hidden,
+      gift: !!o.gift,
+      total: o.total,
+      currency: o.currency || 'EUR',
+      parcels,
+    };
+  }
+
+  /* Abzeichen eines Shops: bekannte Shops wie die Paketdienste, sonst Anfangsbuchstabe */
+  const shopBadge = (o, cls = '') => {
+    if (CARRIERS[o.shop]) return badge(o.shop, cls);
+    const name = o.shopName.replace(/^www\./, '');
+    let h = 0;
+    for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const col = SHOP_COLORS[h % SHOP_COLORS.length];
+    return `<div class="badge ${cls}" style="background:color-mix(in srgb, ${col} 26%, #1f1f21);color:${col}">${esc((name[0] || '?').toUpperCase())}</div>`;
+  };
+
+  const itemsText = (o) => {
+    if (!o.items.length) return o.itemsHidden ? 'Artikel ausgeblendet' : 'Artikel unbekannt';
+    const n = o.items.reduce((a, i) => a + (Number(i.quantity) || 1), 0);
+    if (o.itemsHidden) return o.gift ? `Geschenk · ${n} Artikel` : `${n} Artikel`;
+    const first = o.items[0];
+    const q = Number(first.quantity) > 1 ? `${first.quantity}× ` : '';
+    return `${q}${first.title || 'Artikel'}${o.items.length > 1 ? ` (+${o.items.length - 1})` : ''}`;
+  };
 
   /* Paketdienste: Abzeichen-Farben */
   const CARRIERS = {
@@ -24654,6 +24717,49 @@ function hpAktivieren(Klasse, opt = {}) {
     .hbtn.spin ha-icon { animation:spin 1s linear infinite; }
     @keyframes spin { to { transform:rotate(360deg); } }
 
+    .views { display:flex; gap:8px; margin-bottom:10px; }
+    .views[hidden] { display:none; }
+    .vb { flex:1; height:44px; border-radius:15px; cursor:pointer; font-family:inherit; font-size:14px; font-weight:700;
+      display:flex; align-items:center; justify-content:center; gap:8px; color:#d6d6d6;
+      background:var(--pk-blockbg, rgba(255,255,255,0.05)); border:1.5px solid rgba(255,255,255,0.06); transition:all .15s; }
+    .vb ha-icon { --mdc-icon-size:19px; }
+    .vb i { font-style:normal; min-width:22px; height:22px; border-radius:11px; padding:0 7px; font-size:12px;
+      display:inline-flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.12); }
+    .vb:hover { border-color:rgba(255,255,255,0.16); }
+    .vb.act { border-color:var(--pk-akzent,#efeae2); color:#fff; background:color-mix(in srgb, var(--pk-akzent,#efeae2) 12%, var(--pk-blockbg, transparent)); }
+    .vb.act i { background:var(--pk-akzent,#efeae2); color:var(--pk-akzent-text,#222); }
+    .oprog { display:grid; grid-template-columns:repeat(var(--n,1),1fr); gap:3px; margin-top:8px; max-width:260px; }
+    .oprog i { height:4px; border-radius:2px; background:rgba(255,255,255,0.1); }
+    .oprog i.on { background:var(--pk-delivered); }
+    .oprog.big { max-width:none; margin-top:14px; gap:4px; }
+    .oprog.big i { height:6px; border-radius:3px; }
+    .ois { padding-bottom:8px; }
+    .oi { display:flex; gap:10px; align-items:baseline; padding:6px 0; font-size:14px; border-bottom:1px solid rgba(255,255,255,0.05); }
+    .oi:last-child { border-bottom:none; }
+    .oi b { flex:0 0 auto; color:var(--c); min-width:26px; }
+    .oi span { flex:1; min-width:0; line-height:1.35; }
+    .oi em { flex:0 0 auto; font-style:normal; color:#9a9a9a; font-size:13px; }
+    .ops { display:flex; flex-direction:column; gap:8px; padding-bottom:8px; }
+    .op, .pi { display:flex; align-items:center; gap:10px; padding:10px; border-radius:16px; cursor:pointer;
+      background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.05); }
+    .op:hover, .pi:hover { border-color:rgba(255,255,255,0.16); }
+    .op.off { cursor:default; opacity:.7; }
+    .op .badge, .pi .badge { width:36px; height:36px; font-size:15px; border-radius:11px; }
+    .op .badge.long, .pi .badge.long { font-size:11px; }
+    .op .pk-name, .pi .pk-name { font-size:14px; }
+    .op-x { width:34px; height:34px; border-radius:50%; border:none; cursor:pointer; flex:0 0 auto;
+      background:rgba(255,255,255,0.08); color:#bdbdbd; display:flex; align-items:center; justify-content:center; }
+    .op-x:hover { background:rgba(214,84,84,0.25); color:#fff; }
+    .op-x ha-icon { --mdc-icon-size:17px; }
+    .cf.pick { width:min(460px,94vw); text-align:left; }
+    .cf.pick .cf-t, .cf.pick .cf-s { text-align:center; }
+    .cf.pick .cf-s { margin-bottom:14px; }
+    .pis { display:flex; flex-direction:column; gap:8px; max-height:52vh; overflow:auto; margin-bottom:16px; }
+    .or .pk-meta { white-space:normal; }
+    .cf-ic.rm { background:rgba(214,84,84,0.2); color:#e57373; }
+    .cf-yes.rm { background:#d65454; color:#fff; }
+    .it .v u { text-decoration:underline; color:var(--pk-akzent,#efeae2); }
+
     .flt { display:flex; gap:6px; background:#1d1d1f; border-radius:16px; padding:5px; margin-bottom:16px; overflow-x:auto; scrollbar-width:none; }
     .flt::-webkit-scrollbar { display:none; }
     .fb { flex:1 0 auto; height:38px; border:none; border-radius:12px; cursor:pointer; font-size:13px; font-weight:700; padding:0 12px;
@@ -24790,7 +24896,7 @@ function hpAktivieren(Klasse, opt = {}) {
     .cf-yes { background:var(--pk-delivered); color:#1e1e1e; }
 
     /* Helle Block-Farbe: dunkle Schrift in den Blöcken */
-    .bl-hell .pk, .bl-hell .hero, .bl-hell .it, .bl-hell .tl-box { color:#1e1e1e; border-color:rgba(0,0,0,0.12); }
+    .bl-hell .pk, .bl-hell .hero, .bl-hell .it, .bl-hell .tl-box, .bl-hell .vb { color:#1e1e1e; border-color:rgba(0,0,0,0.12); }
     .bl-hell .pk-eta, .bl-hell .hero-w, .bl-hell .ev .et, .bl-hell .ev:not(:first-child) .et, .bl-hell .tl-h { color:#2e2e2e; }
     .bl-hell .pk-eta b { color:#000; }
     .bl-hell .pk-name small, .bl-hell .pk-meta, .bl-hell .hero-l, .bl-hell .it .k, .bl-hell .ev .es, .bl-hell .tl-h span, .bl-hell .st { color:#5a5a5a; }
@@ -24834,6 +24940,9 @@ function hpAktivieren(Klasse, opt = {}) {
         show_outgoing: true,
         show_cancelled: false,
         hide_gifts: false,
+        show_orders: true,
+        show_done_orders: true,
+        orders_entity: 'sensor.bestellungen',
         ...config,
       });
       this._sig = null;
@@ -24852,6 +24961,8 @@ function hpAktivieren(Klasse, opt = {}) {
         if (this._popup) {
           this._renderPopup();
           this._renderDetail();
+          this._renderOrder();
+          this._renderPick();
         }
       }
     }
@@ -24892,7 +25003,32 @@ function hpAktivieren(Klasse, opt = {}) {
       return ids.map((id) => {
         const st = this._hass.states[id];
         return `${id}|${st.state}|${st.last_updated}`;
-      }).join(';') + `|${startOfToday().getTime()}`;
+      }).join(';') + `|${startOfToday().getTime()}|${this._ordersSig()}`;
+    }
+
+    /* ----- Bestellungen ----- */
+    _ordersOn() { return this._config.show_orders !== false; }
+
+    _ordersSt() {
+      if (!this._hass || !this._ordersOn()) return null;
+      return this._hass.states[this._config.orders_entity || 'sensor.bestellungen'] || null;
+    }
+
+    _ordersSig() {
+      const st = this._ordersSt();
+      return st ? `${st.state}@${st.last_updated}` : '-';
+    }
+
+    _orders() {
+      const st = this._ordersSt();
+      const list = st && Array.isArray(st.attributes.orders) ? st.attributes.orders : [];
+      const c = this._config;
+      return list.map(readOrder).filter((o) => !(c.hide_gifts && o.gift));
+    }
+
+    /* Bestellung, zu der ein Paket gehört */
+    _orderOf(number, orders) {
+      return (orders || this._orders()).find((o) => o.parcels.some((p) => p.number === number)) || null;
     }
 
     _parcels() {
@@ -24923,6 +25059,7 @@ function hpAktivieren(Klasse, opt = {}) {
         problem: grp('problem'),
       };
       counts.unterwegs = counts.shipped + counts.delivery + counts.pickup;
+      counts.bestellungen = this._orders().filter((o) => o.open).length;
       return { all, shipped, delivery, next, stale, counts };
     }
 
@@ -25091,7 +25228,13 @@ function hpAktivieren(Klasse, opt = {}) {
 
     /* ----- Pop-up ----- */
     _openPopup(filter = 'all') {
-      this._filter = filter;
+      if (filter === 'orders' && this._ordersOn()) {
+        this._view = 'orders';
+        this._filter = 'all';
+      } else {
+        this._view = 'parcels';
+        this._filter = filter === 'orders' ? 'all' : filter;
+      }
       if (this._popup) { this._renderPopup(); return; }
       const host = document.createElement('div');
       const root = host.attachShadow({ mode: 'open' });
@@ -25100,11 +25243,13 @@ function hpAktivieren(Klasse, opt = {}) {
         <div class="backdrop">
           <div class="dlg">
             <div class="head"></div>
+            <div class="views"></div>
             <div class="flt"></div>
             <div class="body"></div>
             <div class="foot"></div>
           </div>
         </div>
+        <div class="od-layer"></div>
         <div class="dt-layer"></div>
         <div class="cf-layer"></div>`;
       document.body.appendChild(host);
@@ -25113,8 +25258,9 @@ function hpAktivieren(Klasse, opt = {}) {
       root.addEventListener('click', (e) => this._popupClick(e));
       this._onKey = (e) => {
         if (e.key !== 'Escape') return;
-        if (this._pending) this._closeConfirm();
+        if (this._pending || this._pick || this._askRemove) this._closeConfirm();
         else if (this._detail) this._closeDetail();
+        else if (this._order) this._closeOrder();
         else this._closePopup();
       };
       document.addEventListener('keydown', this._onKey);
@@ -25128,6 +25274,9 @@ function hpAktivieren(Klasse, opt = {}) {
       this._popup = null;
       this._pending = null;
       this._detail = null;
+      this._order = null;
+      this._pick = null;
+      this._askRemove = null;
     }
 
     _popupClick(e) {
@@ -25136,15 +25285,42 @@ function hpAktivieren(Klasse, opt = {}) {
       const find = (cls) => path.find((n) => n.classList && n.classList.contains(cls));
       const isBg = (cls) => target.classList && target.classList.contains(cls);
 
+      // Auswahl (Paket zuweisen / Bestellung wählen)
+      const pi = find('pi');
+      if (pi && this._pick) {
+        const pick = this._pick;
+        this._closeConfirm();
+        if (pick.mode === 'parcel') this._service('order_link_parcel', { order_id: pick.order, number: pi.dataset.v }, 'Paket zugewiesen');
+        else this._service('order_link_parcel', { order_id: pi.dataset.v, number: pick.number }, 'Bestellung zugewiesen');
+        return;
+      }
       // Rückfrage
       if (find('cf-yes')) {
         const num = this._pending;
+        const rm = this._askRemove;
         this._closeConfirm();
-        if (num) this._service('mark_delivered', { number: num }, 'Als erhalten markiert');
+        if (rm) {
+          this._closeOrder();
+          this._service('order_remove', { order_id: rm }, 'Bestellung entfernt');
+        } else if (num) this._service('mark_delivered', { number: num }, 'Als erhalten markiert');
         return;
       }
       if (find('cf-no') || isBg('cf-back')) { this._closeConfirm(); return; }
       if (find('cf')) return;
+
+      // Bestell-Pop-up
+      if (find('od-back')) {
+        if (find('od-close') || isBg('od-back')) { this._closeOrder(); return; }
+        const oa = find('oa');
+        if (oa) { this._orderAction(oa.dataset.a); return; }
+        const opx = find('op-x');
+        if (opx && this._order) { this._service('order_unlink_parcel', { order_id: this._order, number: opx.dataset.n }, 'Paket aus der Bestellung genommen'); return; }
+        const op = find('op');
+        if (op && op.dataset.id) { this._openDetail(op.dataset.id); return; }
+        const oit = find('it');
+        if (oit && oit.dataset.copy) this._copy(oit.dataset.copy);
+        return;
+      }
 
       // Paket-Pop-up
       if (find('dt-close') || isBg('dt-back')) { this._closeDetail(); return; }
@@ -25153,17 +25329,23 @@ function hpAktivieren(Klasse, opt = {}) {
       if (find('ev-more')) { this._detail.all = true; this._renderDetail(); return; }
       const it = find('it');
       if (it && it.dataset.copy) { this._copy(it.dataset.copy); return; }
+      if (it && it.dataset.order && find('dt')) { this._closeDetail(); this._openOrder(it.dataset.order); return; }
+      if (it && it.dataset.pickorder && find('dt')) { this._openPick({ mode: 'order', number: it.dataset.pickorder }); return; }
       if (find('dt')) return;
 
       // Haupt-Pop-up
       if (find('close')) { this._closePopup(); return; }
       if (find('rf')) { this._refresh(); return; }
+      const vb = find('vb');
+      if (vb) { this._view = vb.dataset.v; this._filter = 'all'; this._renderPopup(); return; }
       const fb = find('fb');
       if (fb) { this._filter = fb.dataset.f; this._renderPopup(); return; }
+      const orow = find('or');
+      if (orow) { this._openOrder(orow.dataset.o); return; }
       const pk = find('pk');
       if (pk) { this._openDetail(pk.dataset.id); return; }
       if (find('ha-link')) {
-        const id = 'sensor.pakete_unterwegs';
+        const id = this._view === 'orders' ? (this._config.orders_entity || 'sensor.bestellungen') : 'sensor.pakete_unterwegs';
         this._closePopup();
         fire(this, 'hass-more-info', { entityId: id });
         return;
@@ -25235,7 +25417,7 @@ function hpAktivieren(Klasse, opt = {}) {
       const vis = this._visible(all);
       const dlg = r.querySelector('.dlg');
       const vars = this._vars(sum);
-      [dlg, r.querySelector('.dt-layer'), r.querySelector('.cf-layer')].forEach((el) => this._applyVars(el, vars));
+      [dlg, r.querySelector('.od-layer'), r.querySelector('.dt-layer'), r.querySelector('.cf-layer')].forEach((el) => this._applyVars(el, vars));
       const pop = hfPopup(c);
       dlg.style.background = pop.farbe || pop.bild || '';
 
@@ -25251,6 +25433,24 @@ function hpAktivieren(Klasse, opt = {}) {
         </div>
         <button class="hbtn rf ${this._busy === 'all' ? 'spin' : ''}" title="Alle Pakete und das Postfach jetzt abfragen"><ha-icon icon="mdi:refresh"></ha-icon><span>Aktualisieren</span></button>
         <button class="hbtn close" title="Schließen"><ha-icon icon="mdi:close"></ha-icon></button>`;
+
+      // Tabs Pakete / Bestellungen
+      const ordersOn = this._ordersOn() && !!this._ordersSt();
+      if (!ordersOn) this._view = 'parcels';
+      const orders = ordersOn ? this._orders() : [];
+      const views = r.querySelector('.views');
+      views.hidden = !ordersOn;
+      views.innerHTML = ordersOn
+        ? [['parcels', 'Pakete', 'mdi:package-variant-closed', vis.filter((p) => !['delivered', 'cancelled'].includes(p.group)).length],
+          ['orders', 'Bestellungen', 'mdi:shopping-outline', orders.filter((o) => o.open).length]]
+          .map(([v, l, ic, n]) => `<button class="vb ${this._view === v ? 'act' : ''}" data-v="${v}"><ha-icon icon="${ic}"></ha-icon>${l}<i>${n}</i></button>`).join('')
+        : '';
+      if (this._view === 'orders') {
+        this._renderOrders(r, orders);
+        this._renderOrder();
+        this._renderPick();
+        return;
+      }
 
       // Filter
       const count = (g) => vis.filter((p) => p.group === g).length;
@@ -25352,6 +25552,245 @@ function hpAktivieren(Klasse, opt = {}) {
         </div>`;
     }
 
+    /* ----- Bestellungen: Liste ----- */
+    _renderOrders(r, orders) {
+      const c = this._config;
+      const open = orders.filter((o) => o.open);
+      const closed = orders.filter((o) => !o.open);
+      const filters = [
+        { f: 'all', label: 'Offen', n: open.length },
+        { f: 'done', label: 'Abgeschlossen', n: closed.length, hide: c.show_done_orders === false },
+      ].filter((x) => !x.hide);
+      if (!filters.some((x) => x.f === this._filter)) this._filter = 'all';
+      r.querySelector('.flt').innerHTML = filters
+        .map((x) => `<button class="fb ${x.f === this._filter ? 'act' : ''}" data-f="${x.f}">${x.label}<i>${x.n}</i></button>`)
+        .join('');
+      const list = this._filter === 'done' ? closed : open;
+      let html = '';
+      if (list.length) {
+        const sorted = [...list].sort((a, b) => (b.orderedAt || 0) - (a.orderedAt || 0));
+        html = `<div class="list">${sorted.map((o) => this._orderRow(o)).join('')}</div>`;
+      } else {
+        const msg = !orders.length
+          ? 'Noch keine Bestellungen.<br>Bestellbestätigungen aus dem E-Mail-Import erscheinen hier.'
+          : this._filter === 'done' ? 'Noch keine abgeschlossene Bestellung.' : 'Gerade ist keine Bestellung offen.';
+        html = `<div class="none"><ha-icon icon="mdi:shopping-outline"></ha-icon>${msg}</div>`;
+      }
+      r.querySelector('.body').innerHTML = html;
+      r.querySelector('.foot').innerHTML = `${orders.length} Bestellung${orders.length === 1 ? '' : 'en'} · <button class="ha-link">In Home Assistant öffnen</button>`;
+    }
+
+    _orderProgress(o) {
+      const total = o.parcels.length;
+      const done = o.parcels.filter((p) => this._linkedGroup(p) === 'delivered').length;
+      return { total, done };
+    }
+
+    /* Gruppe eines zugewiesenen Pakets (live aus seinem Sensor, sonst gespeicherter Stand) */
+    _linkedGroup(lp) {
+      const st = lp.entity_id && this._hass.states[lp.entity_id];
+      const status = st ? st.state : lp.status;
+      if (lp.gone && !st) return status === 'cancelled' ? 'cancelled' : 'delivered';
+      return (STATUS[status] || STATUS.unknown).group;
+    }
+
+    _orderRow(o) {
+      const s = ORDER_STATE[o.state];
+      const pr = this._orderProgress(o);
+      const day = o.orderedAt ? fmtDay(new Date(o.orderedAt.getFullYear(), o.orderedAt.getMonth(), o.orderedAt.getDate())) : '';
+      const meta = [day ? `Bestellt ${/^(Heute|Gestern|Morgen|Übermorgen)$/.test(day) ? day.toLowerCase() : day}` : '', fmtMoney(o.total, o.currency)].filter(Boolean);
+      const sub = pr.total
+        ? `${pr.done} von ${pr.total} Paket${pr.total === 1 ? '' : 'en'} zugestellt`
+        : o.open ? 'Noch kein Paket zugewiesen' : '';
+      const bar = pr.total
+        ? `<div class="oprog" style="--n:${Math.min(pr.total, 8)}">${o.parcels.slice(0, 8).map((p) => `<i class="${this._linkedGroup(p) === 'delivered' ? 'on' : ''}"></i>`).join('')}</div>`
+        : '';
+      return `
+        <div class="pk or ${o.open ? '' : 'g-delivered'}" data-o="${esc(o.id)}" style="--c:${s.color}">
+          ${shopBadge(o)}
+          <div class="pk-txt">
+            <div class="pk-name">${o.gift ? '<ha-icon icon="mdi:gift"></ha-icon>' : ''}${esc(o.shopName)} <small>Nr. ${esc(o.number)}</small></div>
+            <div class="pk-eta">${esc(itemsText(o))}</div>
+            <div class="pk-meta">${esc([...meta, sub].filter(Boolean).join(' · '))}</div>
+            ${bar}
+          </div>
+          <div class="pill"><ha-icon icon="${s.icon}"></ha-icon><span>${esc(s.label)}</span></div>
+          <ha-icon class="chev" icon="mdi:chevron-right"></ha-icon>
+        </div>`;
+    }
+
+    /* ----- Bestell-Pop-up ----- */
+    _openOrder(id) {
+      this._order = id;
+      this._renderOrder();
+    }
+
+    _closeOrder() {
+      this._order = null;
+      if (this._popup) this._popup.root.querySelector('.od-layer').innerHTML = '';
+    }
+
+    _orderAction(a) {
+      const o = this._orders().find((x) => x.id === this._order);
+      if (!o) return;
+      if (a === 'add') this._openPick({ mode: 'parcel', order: o.id });
+      else if (a === 'done') this._service('order_set_done', { order_id: o.id, done: true }, 'Bestellung abgeschlossen');
+      else if (a === 'reopen') this._service('order_set_done', { order_id: o.id, done: false }, 'Bestellung wieder offen');
+      else if (a === 'remove') this._openRemove(o);
+      else if (a === 'copy') this._copy(o.number);
+    }
+
+    _renderOrder() {
+      if (!this._popup || !this._order || !this._hass) return;
+      const o = this._orders().find((x) => x.id === this._order);
+      if (!o) return this._closeOrder();
+      const s = ORDER_STATE[o.state];
+      const pr = this._orderProgress(o);
+
+      let heroD = s.label;
+      let heroW = '';
+      if (o.state === 'done') heroW = o.doneManual ? 'Von Hand abgeschlossen' : o.closedAt ? `Alle Pakete da · ${fmtStamp(o.closedAt.toISOString())}` : 'Alle Pakete da';
+      else if (pr.total) heroW = `${pr.done} von ${pr.total} Paket${pr.total === 1 ? '' : 'en'} zugestellt`;
+      else if (o.state === 'ordered') heroW = 'Sobald eine Versandmail kommt, wird das Paket hier zugewiesen';
+      const bar = pr.total
+        ? `<div class="oprog big" style="--n:${Math.min(pr.total, 8)}">${o.parcels.slice(0, 8).map((p) => `<i class="${this._linkedGroup(p) === 'delivered' ? 'on' : ''}"></i>`).join('')}</div>`
+        : '';
+
+      const info = [];
+      info.push(`<div class="it click" data-copy="${esc(o.number)}" title="Antippen zum Kopieren"><div class="k"><ha-icon icon="mdi:pound"></ha-icon>Bestellnummer</div><div class="v">${esc(o.number)}</div></div>`);
+      if (o.orderedAt) info.push(`<div class="it"><div class="k"><ha-icon icon="mdi:calendar-outline"></ha-icon>Bestellt</div><div class="v">${esc(fmtStamp(o.orderedAt.toISOString()))}</div></div>`);
+      if (o.total != null) info.push(`<div class="it"><div class="k"><ha-icon icon="mdi:cash"></ha-icon>Summe</div><div class="v">${esc(fmtMoney(o.total, o.currency))}</div></div>`);
+      info.push(`<div class="it"><div class="k"><ha-icon icon="mdi:storefront-outline"></ha-icon>Shop</div><div class="v">${esc(o.shopName)}</div></div>`);
+
+      const items = o.items.length
+        ? o.items.map((i) => `
+            <div class="oi"><b>${Number(i.quantity) || 1}×</b><span>${esc(i.title || (o.itemsHidden ? (o.gift ? 'Geschenk' : 'Artikel (ausgeblendet)') : 'Artikel'))}</span>${i.price != null ? `<em>${esc(fmtMoney(i.price, o.currency))}</em>` : ''}</div>`).join('')
+        : '<div class="tl-empty">Die Bestätigung nennt keine Artikel.</div>';
+
+      const parcels = o.parcels.length
+        ? o.parcels.map((lp) => {
+          const st = lp.entity_id && this._hass.states[lp.entity_id];
+          const p = st ? readParcel(st.entity_id, st) : null;
+          const g = this._linkedGroup(lp);
+          const col = this._groupColor(g);
+          const label = p ? p.label : lp.gone ? (g === 'cancelled' ? 'Storniert' : 'Nicht mehr verfolgt') : (STATUS[lp.status] || STATUS.unknown).label;
+          const name = p ? p.name : (lp.name || lp.number);
+          const eta = p ? etaText(p) : '';
+          return `
+            <div class="op ${p ? '' : 'off'}" ${p ? `data-id="${esc(p.id)}"` : ''} style="--c:${col}">
+              ${badge(p ? p.carrier : lp.carrier)}
+              <div class="pk-txt">
+                <div class="pk-name">${esc(name)}</div>
+                <div class="pk-meta">${esc([eta, lp.manual ? 'von Hand zugewiesen' : 'automatisch zugewiesen'].filter(Boolean).join(' · '))}</div>
+              </div>
+              <div class="pill"><span>${esc(label)}</span></div>
+              <button class="op-x" data-n="${esc(lp.number)}" title="Aus der Bestellung nehmen"><ha-icon icon="mdi:link-variant-off"></ha-icon></button>
+            </div>`;
+        }).join('')
+        : '<div class="tl-empty">Noch kein Paket zugewiesen.</div>';
+
+      const acts = ['<button class="oa act pri" data-a="add"><ha-icon icon="mdi:link-variant-plus"></ha-icon>Paket zuweisen</button>'];
+      if (o.open) acts.push('<button class="oa act ok" data-a="done"><ha-icon icon="mdi:check"></ha-icon>Abschließen</button>');
+      else acts.push('<button class="oa act" data-a="reopen"><ha-icon icon="mdi:restore"></ha-icon>Wieder öffnen</button>');
+      acts.push('<button class="oa act" data-a="remove"><ha-icon icon="mdi:delete-outline"></ha-icon>Entfernen</button>');
+
+      this._popup.root.querySelector('.od-layer').innerHTML = `
+        <div class="dt-back od-back">
+          <div class="dt od" style="--c:${s.color}">
+            <div class="dt-head">
+              ${shopBadge(o, 'big')}
+              <div class="dt-txt">
+                <div class="dt-name">${o.gift ? '🎁 ' : ''}${esc(o.shopName)}</div>
+                <div class="dt-sub">Bestellung ${esc(o.number)}</div>
+              </div>
+              <button class="dt-close od-close" title="Schließen"><ha-icon icon="mdi:close"></ha-icon></button>
+            </div>
+            <div class="hero">
+              <div class="hero-top">
+                <div>
+                  <div class="hero-l">Bestellung</div>
+                  <div class="hero-d">${esc(heroD)}</div>
+                  ${heroW ? `<div class="hero-w">${esc(heroW)}</div>` : ''}
+                </div>
+                <div class="pill"><ha-icon icon="${s.icon}"></ha-icon><span>${esc(s.label)}</span></div>
+              </div>
+              ${bar}
+            </div>
+            <div class="info">${info.join('')}</div>
+            <div class="tl-box">
+              <div class="tl-h">Artikel<span>${o.items.length ? `${o.items.reduce((a, i) => a + (Number(i.quantity) || 1), 0)} Stück` : ''}</span></div>
+              <div class="ois">${items}</div>
+            </div>
+            <div class="tl-box">
+              <div class="tl-h">Pakete<span>${pr.total ? `${pr.done}/${pr.total} zugestellt` : ''}</span></div>
+              <div class="ops">${parcels}</div>
+            </div>
+            <div class="acts">${acts.join('')}</div>
+          </div>
+        </div>`;
+    }
+
+    /* ----- Auswahl: Paket für eine Bestellung / Bestellung für ein Paket ----- */
+    _openPick(pick) {
+      this._pick = pick;
+      this._renderPick();
+    }
+
+    _renderPick() {
+      if (!this._popup || !this._pick || !this._hass) return;
+      const orders = this._orders();
+      let title, sub, rows;
+      if (this._pick.mode === 'parcel') {
+        const o = orders.find((x) => x.id === this._pick.order);
+        if (!o) { this._closeConfirm(); return; }
+        const taken = new Set(orders.flatMap((x) => x.parcels.map((p) => p.number)));
+        const free = this._parcels()
+          .filter((p) => !p.outgoing && !taken.has(p.number))
+          .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
+        title = 'Paket zuweisen';
+        sub = `zu ${o.shopName} · ${o.number}`;
+        rows = free.map((p) => `
+          <div class="pi" data-v="${esc(p.number)}" style="--c:${this._groupColor(p.group)}">
+            ${badge(p.carrier)}
+            <div class="pk-txt"><div class="pk-name">${esc(p.name)}</div><div class="pk-meta">${esc(`${p.carrierName} · ${p.label}`)}</div></div>
+          </div>`).join('') || '<div class="tl-empty">Kein freies Paket. Jedes Paket gehört schon zu einer Bestellung.</div>';
+      } else {
+        const choices = orders.filter((o) => o.state !== 'cancelled').sort((a, b) => (b.open - a.open) || ((b.orderedAt || 0) - (a.orderedAt || 0)));
+        title = 'Bestellung wählen';
+        sub = 'Zu welcher Bestellung gehört das Paket?';
+        rows = choices.map((o) => `
+          <div class="pi" data-v="${esc(o.id)}">
+            ${shopBadge(o)}
+            <div class="pk-txt"><div class="pk-name">${esc(o.shopName)} <small>Nr. ${esc(o.number)}</small></div><div class="pk-meta">${esc([itemsText(o), ORDER_STATE[o.state].label].join(' · '))}</div></div>
+          </div>`).join('') || '<div class="tl-empty">Noch keine Bestellung vorhanden.</div>';
+      }
+      this._popup.root.querySelector('.cf-layer').innerHTML = `
+        <div class="cf-back">
+          <div class="cf pick">
+            <div class="cf-t">${esc(title)}</div>
+            <div class="cf-s">${esc(sub)}</div>
+            <div class="pis">${rows}</div>
+            <div class="cf-b"><button class="cf-no">Abbrechen</button></div>
+          </div>
+        </div>`;
+    }
+
+    _openRemove(o) {
+      this._askRemove = o.id;
+      this._popup.root.querySelector('.cf-layer').innerHTML = `
+        <div class="cf-back">
+          <div class="cf">
+            <div class="cf-ic rm"><ha-icon icon="mdi:delete-outline"></ha-icon></div>
+            <div class="cf-t">Bestellung entfernen?</div>
+            <div class="cf-s"><b>${esc(o.shopName)} · ${esc(o.number)}</b> verschwindet aus den Bestellungen. Die Pakete bleiben.</div>
+            <div class="cf-b">
+              <button class="cf-no">Abbrechen</button>
+              <button class="cf-yes rm">Entfernen</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
     /* ----- Paket-Pop-up ----- */
     _openDetail(id) {
       this._detail = { id, all: false };
@@ -25440,6 +25879,12 @@ function hpAktivieren(Klasse, opt = {}) {
       }
       if (p.hasCode) add('Zustell-Code', 'mdi:key-outline', 'Vorhanden (in der HasOS-Paketübersicht aufdecken)');
       if (p.owner && this._hass.states[p.owner]) add('Gehört', 'mdi:account-outline', esc(this._hass.states[p.owner].attributes.friendly_name || p.owner));
+      if (this._ordersOn() && this._ordersSt() && !p.outgoing) {
+        const ord = this._orderOf(p.number);
+        info.push(ord
+          ? `<div class="it click" data-order="${esc(ord.id)}" title="Bestellung öffnen"><div class="k"><ha-icon icon="mdi:shopping-outline"></ha-icon>Bestellung</div><div class="v">${esc(ord.shopName)} · ${esc(ord.number)}</div></div>`
+          : `<div class="it click" data-pickorder="${esc(p.number)}" title="Einer Bestellung zuweisen"><div class="k"><ha-icon icon="mdi:shopping-outline"></ha-icon>Bestellung</div><div class="v">Keiner zugewiesen · <u>Zuweisen</u></div></div>`);
+      }
       add('Letzte Abfrage', p.stale ? 'mdi:cloud-alert' : 'mdi:update', esc(ago(p.lastUpdate)) + (p.stale ? ' · fehlgeschlagen' : ''), p.stale ? 'warn' : '');
 
       // Verlauf
@@ -25495,6 +25940,8 @@ function hpAktivieren(Klasse, opt = {}) {
 
     /* ----- Rückfrage "Erhalten" ----- */
     _openConfirm(p) {
+      this._pick = null;
+      this._askRemove = null;
       this._pending = p.number;
       this._popup.root.querySelector('.cf-layer').innerHTML = `
         <div class="cf-back">
@@ -25512,6 +25959,8 @@ function hpAktivieren(Klasse, opt = {}) {
 
     _closeConfirm() {
       this._pending = null;
+      this._pick = null;
+      this._askRemove = null;
       if (this._popup) this._popup.root.querySelector('.cf-layer').innerHTML = '';
     }
   }
@@ -25530,6 +25979,7 @@ function hpAktivieren(Klasse, opt = {}) {
           { value: 'delivered', label: 'Zugestellt' },
           { value: 'problem', label: 'Problem' },
           { value: 'unterwegs', label: 'Unterwegs (alle offenen)' },
+          { value: 'bestellungen', label: 'Bestellungen (offene)' },
         ] } } },
         { name: 'count_announced', selector: { boolean: {} } },
         { name: 'show_next', selector: { boolean: {} } },
@@ -25538,6 +25988,14 @@ function hpAktivieren(Klasse, opt = {}) {
         { name: 'show_cancelled', selector: { boolean: {} } },
         { name: 'hide_gifts', selector: { boolean: {} } },
         { name: 'entity_prefix', selector: { text: {} } },
+      ],
+    },
+    {
+      type: 'expandable', name: '', flatten: true, title: 'Bestellungen', icon: 'mdi:shopping-outline',
+      schema: [
+        { name: 'show_orders', selector: { boolean: {} } },
+        { name: 'show_done_orders', selector: { boolean: {} } },
+        { name: 'orders_entity', selector: { entity: { domain: 'sensor' } } },
       ],
     },
     {
@@ -25579,6 +26037,9 @@ function hpAktivieren(Klasse, opt = {}) {
     show_cancelled: 'Stornierte Bestellungen im Pop-up zeigen',
     hide_gifts: 'Geschenke ausblenden',
     entity_prefix: 'Sensor-Präfix',
+    show_orders: 'Tab „Bestellungen“ im Pop-up zeigen',
+    show_done_orders: 'Abgeschlossene Bestellungen zeigen',
+    orders_entity: 'Bestellungen-Sensor',
     bg_type: 'Hintergrund',
     bg_color: 'Hintergrundfarbe',
     bg_image: 'Bild-URL (z. B. /local/pakete.jpg)',
@@ -25606,6 +26067,9 @@ function hpAktivieren(Klasse, opt = {}) {
     zaehler: 'Was auf der Kachel gezählt wird (Standard: Versendet und In Zustellung). Antippen öffnet das Pop-up mit dieser Gruppe.',
     count_announced: 'Aus: nur Pakete, die wirklich unterwegs sind',
     entity_prefix: 'Standard: sensor.paket_ (nur ändern, wenn du die Sensoren umbenannt hast)',
+    show_orders: 'Bestellbestätigungen aus dem E-Mail-Import mit Shop, Nummer, Artikeln, Summe und ihren Paketen. Sind alle Pakete da, ist die Bestellung abgeschlossen.',
+    show_done_orders: 'Abgeschlossene Bestellungen bleiben 30 Tage sichtbar',
+    orders_entity: 'Standard: sensor.bestellungen (ab HasOS 2.12.0)',
     gradient_color: 'Nur bei Farbe des Verlaufs = Eigene Farbe',
     bg_color: 'Nur bei Hintergrund = Farbe',
     bg_image: 'Nur bei Hintergrund = Bild',
@@ -25624,6 +26088,9 @@ function hpAktivieren(Klasse, opt = {}) {
     show_cancelled: false,
     hide_gifts: false,
     entity_prefix: 'sensor.paket_',
+    show_orders: true,
+    show_done_orders: true,
+    orders_entity: 'sensor.bestellungen',
   };
 
   class PaketKarteEditor extends HTMLElement {
@@ -25683,7 +26150,7 @@ function hpAktivieren(Klasse, opt = {}) {
     window.customCards.push({
       type: 'paket-karte',
       name: 'Paket-Karte',
-      description: 'Pakete „Versendet“ und „In Zustellung“ auf der Kachel, alle Sendungen mit Liefertag und Verlauf im Pop-up (HasOS)',
+      description: 'Pakete „Versendet“ und „In Zustellung“ auf der Kachel, alle Sendungen mit Liefertag und Verlauf und alle Bestellungen im Pop-up (HasOS)',
       preview: true,
     });
   }
@@ -25691,7 +26158,7 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c PAKET-KARTE %c v${VERSION} `, 'background:#e8a33d;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("paket-karte 1.7.1");
+  __hasosKarten.push("paket-karte 1.8.0");
 } catch (e) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
@@ -37054,7 +37521,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.11.0 ",
+  "%c HasOS %c v2.12.0 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
