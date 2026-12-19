@@ -91,6 +91,9 @@ class ParcelStore:
         # the user removed (with the time): not booked again for a while.
         self.orders: dict[str, BookedOrder] = {}
         self.dismissed_orders: dict[str, datetime] = {}
+        # The mails of the last days were read once for order confirmations (see the
+        # coordinator's ``_import_mail``): set after that first run of the order book.
+        self.orders_scanned = False
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
@@ -140,6 +143,7 @@ class ParcelStore:
             order = BookedOrder.from_dict(item)
             if order is not None:
                 self.orders[order.key] = order
+        self.orders_scanned = data.get("orders_scanned") is True
         self.dismissed_orders = {}
         stored = data.get("dismissed_orders")
         for key, when in (stored.items() if isinstance(stored, dict) else ()):
@@ -167,6 +171,7 @@ class ParcelStore:
                 "mail_cursor": list(self.mail_cursor) if self.mail_cursor else None,
                 "removed": {n: at.isoformat() for n, at in self.removed.items()},
                 "orders": [o.to_dict() for o in self.orders.values()],
+                "orders_scanned": self.orders_scanned,
                 "dismissed_orders": {
                     k: at.isoformat() for k, at in self.dismissed_orders.items()
                 },

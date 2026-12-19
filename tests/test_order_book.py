@@ -385,3 +385,68 @@ async def test_services(hass, entry):
     assert key not in coordinator.store.orders and key in coordinator.store.dismissed_orders
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(DOMAIN, "order_remove", {"order_id": key}, blocking=True)
+
+
+# ----- Bestellbestätigung wie notebooksbilliger.de sie schickt, über den Mail-Import -----
+
+NBB_HTML = SHOP_HTML.replace(
+    "vielen Dank für Ihre Bestellung bei beispielshop.de,\nderen Eingang wir hiermit bestätigen.",
+    "vielen Dank für Ihre Bestellung bei beispielshop.de, deren Eingang wir hiermit bestätigen.",
+)
+
+
+def _nbb_mail(**kw) -> EmailMessage:
+    return _mail(
+        "service@beispielshop.de",
+        "Ihre Bestellung bei BS ist eingegangen und wird geprüft",
+        html=NBB_HTML,
+        plain="Guten Tag,\nIhre Bestellung 12345678 vom 19. Dezember\n1 × 249,00 EUR\n",
+        **kw,
+    )
+
+
+def test_subject_only_wording_is_enough():
+    msg = _mail(
+        "service@beispielshop.de",
+        "Ihre Bestellung bei BS ist eingegangen und wird geprüft",
+        plain="Ihre Bestellung 12345678 vom 19. Dezember\nBruttopreis inkl. MwSt.: 254,99 EUR\n",
+    )
+    order = parse_order_mail(msg)
+    assert order is not None and order.number == "12345678" and order.total == 254.99
+
+
+class KeepUnseenBox:
+    """A mailbox for "Mails ungelesen lassen": the cursor says what was read before."""
+
+    def __init__(self, mails):
+        self.mails = mails
+        self.cursors = []
+
+    def fetch_new(self, cursor, today):
+        self.cursors.append(cursor)
+        return (list(self.mails) if cursor is None else []), (7, len(self.mails))
+
+    def finish(self, dispositions, move):
+        raise AssertionError("nothing is marked or moved")
+
+
+async def test_first_import_after_the_update_reads_the_recent_mails_again(hass):
+    from custom_components.hasos.coordinator import ParcelCoordinator
+
+    raw = _nbb_mail(date=_now_date(1), message_id="<n@example.org>").as_bytes()
+    box = KeepUnseenBox([("1", raw)])
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={CONF_POSTCODE: "10115"}, options={"keep_unseen": True}
+    )
+    entry.add_to_hass(hass)
+    store = ParcelStore(hass)
+    await store.async_load()
+    store.mail_cursor = (7, 99)  # read to the end before the update
+    coordinator = ParcelCoordinator(hass, entry, store, {}, box)
+    await coordinator.async_import_mail()
+    assert box.cursors == [None]
+    assert "beispielshop.de:12345678" in store.orders and store.orders_scanned
+    # only once: the next import goes on from the cursor
+    coordinator._mail_next = None
+    await coordinator.async_import_mail()
+    assert box.cursors == [None, (7, 1)]

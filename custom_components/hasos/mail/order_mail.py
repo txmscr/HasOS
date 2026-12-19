@@ -33,6 +33,8 @@ _CONFIRM = re.compile(
     r"|auftragsbest(?:ä|ae)tigung"
     r"|(?:ihre|deine)\s+bestellung\s+(?:ist\s+)?(?:bei\s+uns\s+)?eingegangen"
     r"|wir\s+haben\s+(?:ihre|deine)\s+bestellung\s+erhalten"
+    r"|bestellung\s+(?:bei\s+[\w.-]+\s+)?ist\s+(?:bei\s+uns\s+)?eingegangen"
+    r"|bestellung\s+(?:bei\s+[\w.-]+\s+)?wird\s+gepr(?:ü|ue)ft"
     r"|thank\s+you\s+for\s+your\s+order"
     r"|order\s+confirmation",
     re.IGNORECASE,
