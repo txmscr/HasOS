@@ -15,7 +15,7 @@ from datetime import date, datetime, timedelta
 from email.message import EmailMessage
 from urllib.parse import parse_qsl, urlsplit
 
-from ..models import ParcelStatus
+from ..models import OrderItem, ParcelStatus
 from .base import (
     PROBLEM_TEXT,
     READY_TEXT,
@@ -275,6 +275,34 @@ def _item_names(lines: list[str]) -> list[str]:
     return names
 
 
+def _item_list(lines: list[str]) -> tuple[OrderItem, ...]:
+    """The items in ``lines`` like ``_item_names``, each with its variant ("8Pin, 10Pcs")
+    behind the name and its quantity ("x2"): for the order book and the parcel's items."""
+    items: list[OrderItem] = []
+    for index, line in enumerate(lines):
+        variant = None
+        if _QUANTITY.fullmatch(line):
+            rows = (index - 1, index - 2)
+        elif _VARIANT_QUANTITY.fullmatch(line):
+            rows = (index - 1,)
+            variant = line.rsplit(" x", 1)[0].strip()
+        else:
+            continue
+        row = next((r for r in rows if r >= 1 and _above_items(lines, r - 1)), None)
+        if row is None or _above_items(lines, row) or _NO_ITEM.search(lines[row]):
+            continue
+        name = lines[row].strip()
+        if not name:
+            continue
+        if row == index - 2:
+            variant = lines[index - 1].strip() or None
+        found = re.search(r"x(\d+)$", line)
+        quantity = int(found.group(1)) if found and int(found.group(1)) > 0 else 1
+        title = f"{name} ({variant})" if variant else name
+        items.append(OrderItem(None, quantity, title[:120].rstrip()))
+    return tuple(items)
+
+
 def _orders(lines: list[str], subject_order: str) -> dict[str, str | None]:
     """Order number -> title for every order of a mail, in mail order.
 
@@ -349,6 +377,7 @@ def _order_mail(msg: EmailMessage, order: str, step: str) -> MailResult:
     orders = _orders(text.splitlines(), order)
     if confirmation:
         orders = {order: orders.get(order)}
+    items = _item_list(text.splitlines()) if len(orders) == 1 else ()
     return MailResult(
         updates=[
             MailUpdate(
@@ -366,6 +395,7 @@ def _order_mail(msg: EmailMessage, order: str, step: str) -> MailResult:
                 tracking_carrier=tracking_carrier,
                 status_text=words,
                 confirmation=confirmation,
+                items=items if len(orders) == 1 else (),
             )
             for number, title in orders.items()
         ]
@@ -463,6 +493,7 @@ def _parcel_mail(
                 sent_at=sent,
                 # (which item belongs to which order is not told)
                 title=_title(names) if len(orders) == 1 else None,
+                items=_item_list(_lines(body_text(msg))) if len(orders) == 1 else (),
                 tracking_ref=number if carrier else None,
                 tracking_carrier=carrier,
                 status_text=words,

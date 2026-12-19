@@ -1196,6 +1196,15 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
                     self._import_stats["order_known_mail"] = (
                         self._import_stats.get("order_known_mail", 0) + 1
                     )
+                if self._mail_fresh and item.result is not None:
+                    # Read again (e.g. "Postfach neu einlesen"): a mail applied before
+                    # changes no status, but may give its parcel the items an older
+                    # version did not read (for the order book).
+                    for update in item.result.updates:
+                        parcel = self.store.parcels.get(update.number)
+                        if update.items and parcel is not None and not parcel.items:
+                            parcel.items = list(update.items)
+                            parcel.items_at = update.sent_at
                 if item.order is not None and self._mail_fresh:
                     # An order confirmation that comes back (the user removed the order
                     # and put the mail into the inbox again): the order is booked anew;
