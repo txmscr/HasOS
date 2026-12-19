@@ -1022,6 +1022,11 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
         keep_unseen = self._keep_unseen
         cursor = None
         if keep_unseen:
+            if not self.store.orders_scanned:
+                # Order confirmations are read since HasOS 2.12.0: the mails of the last
+                # days are read once more (as on a first run). A mail that changed a parcel
+                # is known by its Message-ID and applied no second time.
+                self.store.mail_cursor = None
             mails, cursor = await self.hass.async_add_executor_job(
                 mailbox.fetch_new, self.store.mail_cursor, dt_util.now().date()
             )
@@ -1032,7 +1037,10 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
         self._mail_error = self._mail_error_kind = None
         self._mail_told.clear()
         self._unavailable_streak = 0
-        if keep_unseen and cursor != self.store.mail_cursor:
+        scan_done = keep_unseen and not self.store.orders_scanned
+        if scan_done:
+            self.store.orders_scanned = True
+        if (keep_unseen and cursor != self.store.mail_cursor) or scan_done:
             # Saved with the parcels below; without mails right away.
             self.store.mail_cursor = cursor
             if not mails:
@@ -1051,6 +1059,7 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
         )
         async with self._lock:
             known = set(self.store.parcels)
+            book_before = [o.to_dict() for o in self.store.orders.values()]
             dispositions = [
                 (uid, self._handle_mail(item, now))
                 for (uid, _), item in zip(mails, parsed, strict=True)
@@ -1058,10 +1067,14 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
             self._settle_orders(now)
             await self.store.async_save()
             added = self._added_since(known)
+            book_changed = book_before != [o.to_dict() for o in self.store.orders.values()]
         if added:
             # Like the HTTP import and add_parcel: the sensors know the parcel first.
             self.async_set_updated_data(dict(self.store.parcels))
             self._fire_added_all(added)
+        elif book_changed:
+            # A new order alone changes no parcel: the order sensor is told all the same.
+            self.async_set_updated_data(dict(self.store.parcels))
         if keep_unseen:
             # Nothing is marked or moved: the read state stays as the user left it.
             return

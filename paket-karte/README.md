@@ -204,6 +204,11 @@ Die Vorschaubilder sind mit Testpaketen erzeugt.
 
 ## Changelog
 
+### Integration (HasOS 2.12.1)
+- Bestellbestätigungen, die vor dem Update eingetroffen sind, werden einmal nachgelesen (bei „Mails ungelesen lassen“ die Mails der letzten Tage; schon verarbeitete Mails zählen nicht doppelt)
+- Eine neue Bestellung erscheint sofort in `sensor.bestellungen`, nicht erst bei der nächsten Abfrage
+- Weitere Formulierungen erkannt („Ihre Bestellung … ist eingegangen und wird geprüft“)
+
 ### 1.8.0 (HasOS 2.12.0)
 - Neuer Tab **Bestellungen** im Pop-up: Bestellbestätigungen aus dem E-Mail-Import mit Shop, Bestellnummer, Artikeln, Summe und Datum
 - Pakete werden der Bestellung automatisch zugewiesen (Bestellnummer in der Versandmail, Shop-Bestellungen von Amazon & Co.) oder von Hand; sind alle Pakete zugestellt, ist die Bestellung abgeschlossen
