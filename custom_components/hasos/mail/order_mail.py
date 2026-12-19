@@ -52,6 +52,13 @@ _NUMBER = re.compile(
     r"[\s:#.]*\n?[\s:#]*([A-Z0-9][A-Z0-9-]{3,30}[A-Z0-9])\b",
     re.IGNORECASE,
 )
+# "Auftragsbestätigung B8722054 (NBB-23603169)": the shop's own number first, the order
+# number of the customer in brackets (a short prefix of the shop in front of it).
+_SUBJECT_PAIR = re.compile(
+    r"best(?:ä|ae)tigung\s+([A-Z0-9][A-Z0-9-]{3,30}[A-Z0-9])\s*"
+    r"\(\s*(?:[A-Z]{2,5}-)?([A-Z0-9][A-Z0-9-]{3,30}[A-Z0-9])\s*\)",
+    re.IGNORECASE,
+)
 # An amount: "254,99", "1.234,56", "21.62", "1,234.56".
 _AMOUNT = r"(\d{1,3}(?:[.,\s]\d{3})*(?:[.,]\d{2})|\d+(?:[.,]\d{2})?)"
 _CURRENCY = r"(€|EUR|CHF|USD|\$|£|GBP)"
@@ -110,6 +117,8 @@ class OrderMail:
     total: float | None = None
     currency: str | None = None
     cancelled: bool = False
+    # Further numbers the same order is known by ("B8722054" for "23603169").
+    extra_numbers: list[str] = field(default_factory=list)
 
 
 def shop_domain(address: str) -> str:
@@ -159,6 +168,18 @@ def mail_refs(text: str) -> frozenset[str]:
         if sum(c.isdigit() for c in value) >= 5:
             refs.add(value)
     return frozenset(refs)
+
+
+def find_number_pair(subj: str) -> tuple[str, str] | None:
+    """(order number, further number) of a subject like "Auftragsbestätigung B8722054
+    (NBB-23603169)": the number in brackets is the order's, the first one its other name."""
+    found = _SUBJECT_PAIR.search(subj)
+    if found is None:
+        return None
+    other, main = found.group(1).strip("-"), found.group(2).strip("-")
+    if not (_is_number(main) and _is_number(other)) or normalize_number(main) == normalize_number(other):
+        return None
+    return main, other
 
 
 def parse_amount(value: str) -> float | None:
@@ -273,6 +294,9 @@ def parse_order_mail(
     if not cancelled and not _CONFIRM.search(text):
         return None
     number = find_order_number(f"{subj}\n{plain}") or find_order_number(text)
+    extra: list[str] = []
+    if pair := find_number_pair(subj):
+        number, extra = pair[0], [pair[1]]
     if number is None:
         return None
     try:
@@ -280,7 +304,7 @@ def parse_order_mail(
     except (TypeError, ValueError):
         return None
     if cancelled:
-        return OrderMail(shop_key(address), number, sent, cancelled=True)
+        return OrderMail(shop_key(address), number, sent, cancelled=True, extra_numbers=extra)
     body = html or plain
     total, currency = find_total(body)
     return OrderMail(
@@ -290,4 +314,5 @@ def parse_order_mail(
         lines=find_lines(body),
         total=total,
         currency=currency or ("EUR" if total is not None else None),
+        extra_numbers=extra,
     )
