@@ -677,7 +677,10 @@ class MailboxClient:
             self._logout(conn)
 
     def fetch_new(
-        self, cursor: tuple[int, int] | None, today: date
+        self,
+        cursor: tuple[int, int] | None,
+        today: date,
+        days: int = KEEP_UNSEEN_FIRST_DAYS,
     ) -> tuple[list[tuple[str, bytes]], tuple[int, int] | None]:
         """New mails since ``cursor`` (UIDVALIDITY, last UID), read or not; nothing is marked.
 
@@ -703,7 +706,7 @@ class MailboxClient:
                 if status != "OK":
                     raise ImapUnavailable("search failed")
                 top = max(_uids(data), default=0)
-                since = imap_date(today - timedelta(days=KEEP_UNSEEN_FIRST_DAYS))
+                since = imap_date(today - timedelta(days=days))
                 status, data = conn.uid("SEARCH", None, "SINCE", since)
                 if status != "OK":
                     raise ImapUnavailable("search failed")
