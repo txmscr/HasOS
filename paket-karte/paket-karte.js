@@ -18,7 +18,7 @@
  *          Bestellung abgeschlossen. Pakete zuweisen/entfernen, abschließen, entfernen.
  */
 (() => {
-  const VERSION = '1.9.0';
+  const VERSION = '1.10.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -1383,6 +1383,10 @@ function hpAktivieren(Klasse, opt = {}) {
       if (orow) { this._openOrder(orow.dataset.o); return; }
       const pk = find('pk');
       if (pk) { this._openDetail(pk.dataset.id); return; }
+      if (find('rescan')) {
+        this._service('rescan_mail', { days: 7 }, 'Postfach wird neu eingelesen (letzte 7 Tage)');
+        return;
+      }
       if (find('ha-link')) {
         const id = this._view === 'orders' ? (this._config.orders_entity || 'sensor.bestellungen') : 'sensor.pakete_unterwegs';
         this._closePopup();
@@ -1616,7 +1620,7 @@ function hpAktivieren(Klasse, opt = {}) {
         html = `<div class="none"><ha-icon icon="mdi:shopping-outline"></ha-icon>${msg}</div>`;
       }
       r.querySelector('.body').innerHTML = html;
-      r.querySelector('.foot').innerHTML = `${orders.length} Bestellung${orders.length === 1 ? '' : 'en'} · <button class="ha-link">In Home Assistant öffnen</button>`;
+      r.querySelector('.foot').innerHTML = `${orders.length} Bestellung${orders.length === 1 ? '' : 'en'} · <button class="rescan" title="Liest die Mails der letzten 7 Tage noch einmal, auch gelesene; entfernte Bestellungen kommen wieder">Postfach neu einlesen</button> · <button class="ha-link">In Home Assistant öffnen</button>`;
     }
 
     _orderProgress(o) {

@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für Paketsendungen im Stil der anderen HasOS-Karten. Die Kachel zeigt nur zwei Zahlen: wie viele Pakete **versendet** und wie viele **in Zustellung** sind. Ein Klick öffnet ein Pop-up mit allen Paketen, und jedes Paket hat ein eigenes Detail-Pop-up mit Liefertag, Fortschritt und Sendungsverlauf. Im Tab **Bestellungen** stehen alle Bestellungen aus deinen Bestellbestätigungen mit ihren Paketen.
 
-**Aktuelle Version:** 1.9.0 (ab HasOS 2.12.2)
+**Aktuelle Version:** 1.10.0 (ab HasOS 2.13.0)
 
 > **Die Pakete liefert die HasOS-Integration selbst.** Sie liest Versand- und Zustellmails (Amazon, DHL, DPD, GLS, Hermes, UPS, eBay …) aus deinem Postfach und legt für jedes Paket einen Sensor `sensor.paket_…` an. Eine weitere Integration brauchst du nicht. Du musst nur einmal den E-Mail-Import einrichten, siehe [Gmail einrichten](#gmail-einrichten).
 
@@ -52,7 +52,7 @@ Entitäten musst du nicht eintragen. Die Karte findet alle `sensor.paket_…` vo
 - Sammel-Sensoren `sensor.pakete_heute` und `sensor.pakete_unterwegs`
 - Live-Abfrage bei DPD, GLS, Hermes und UPS. **DHL auch ohne API-Key:** ohne Key (oder wenn DHL den Key ablehnt) fragt HasOS die öffentliche Sendungsverfolgung von dhl.de ab. Das ist keine offizielle Schnittstelle: DHL kann sie jederzeit ändern oder sperren, dann fehlt nur der DHL-Live-Status, die Mails kommen weiter an. Mit kostenlosem API-Key (developer.dhl.com) wird die offizielle API genutzt
 - `sensor.bestellungen`: Zahl der offenen Bestellungen, alle Bestellungen im Attribut `orders` (nicht im Verlauf gespeichert). Mit „Namen ausblenden“ und bei Geschenken stehen dort keine Artikelnamen
-- Dienste unter `hasos.*`: `refresh`, `add_parcel`, `remove_parcel`, `rename_parcel`, `mark_delivered`, `set_tracking_number`, `set_outgoing`, `set_gift`, `set_owner`, `order_link_parcel`, `order_unlink_parcel`, `order_set_done`, `order_remove`
+- Dienste unter `hasos.*`: `refresh`, `add_parcel`, `remove_parcel`, `rename_parcel`, `mark_delivered`, `set_tracking_number`, `set_outgoing`, `set_gift`, `set_owner`, `order_link_parcel`, `order_unlink_parcel`, `order_set_done`, `order_remove`, `rescan_mail`
 - Gerätetrigger für Automationen (z. B. „Paket in Zustellung“)
 
 ## Gmail einrichten
@@ -210,6 +210,12 @@ Die Vorschaubilder sind mit Testpaketen erzeugt.
 - Die **Kacheln** (Versendet, In Zustellung, Zugestellt, Bestellungen …) lassen sich im visuellen Editor per Ziehen (≡) oder Pfeilen **in der Reihenfolge verschieben** (Abschnitt „Reihenfolge der Kacheln“)
 - Neue Option `zaehler_reihenfolge`; ohne Angabe bleibt die bisherige Reihenfolge, bestehende Konfigurationen ändern sich nicht
 - Nicht in Home Assistant getestet
+
+### 1.10.0 (HasOS 2.13.0)
+- Neuer Knopf **„Postfach neu einlesen“** unten im Tab Bestellungen: liest die Mails der letzten 7 Tage noch einmal, auch gelesene. Nichts wird markiert oder verschoben, schon verarbeitete Mails zählen nicht doppelt, **entfernte Bestellungen kommen wieder**
+- Integration: neuer Dienst `hasos.rescan_mail` (Option `days`, 1–30, Standard 7), z. B. für eine Automation oder die Entwicklerwerkzeuge
+- Hintergrund: Mit „Mails ungelesen lassen“ merkt sich HasOS, bis zu welcher Mail es gelesen hat. Eine ältere Mail nur wieder auf ungelesen zu setzen, reicht deshalb nicht – dafür ist dieser Knopf da
+- Mit Testdaten geprüft (pytest), nicht in Home Assistant
 
 ### Integration (HasOS 2.12.5 und 2.12.6)
 - Diagnose für den Mail-Import: Im Diagnose-Download steht unter `mail_import.last_run_orders`, was der letzte Lauf mit Bestellbestätigungen gemacht hat (nur Zahlen: gelesene Mails, erkannte Bestellmails, neu angelegt, übersprungen, Lesefehler) sowie `orders_total`, `orders_removed_by_user`, `cursor_set`. Dazu eine Protokollzeile „Mail run …“ (nur Zahlen, keine Inhalte)

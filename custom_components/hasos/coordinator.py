@@ -355,6 +355,8 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
         self._mail_next: datetime | None = None
         # Do the mails being handled arrive anew (not a rescan)? See ``_import_mail``.
         self._mail_fresh = False
+        # Days to read again at the next mail run (set by ``async_rescan_mail``).
+        self._rescan_days: int | None = None
         # Counters of the last mail run, for the diagnostics and one log line (no contents).
         self._import_stats: dict[str, Any] = {}
         self._mail_streak = 0
@@ -1024,9 +1026,17 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
 
     async def _import_mail(self, mailbox: MailboxClient, now: datetime) -> None:
         keep_unseen = self._keep_unseen
+        rescan, self._rescan_days = self._rescan_days, None
         cursor = None
         before = self.store.mail_cursor
-        if keep_unseen:
+        if rescan is not None:
+            # Asked for by the user: the mails of the last days, read or not, nothing is
+            # marked or moved. Mails applied before are known by their Message-ID.
+            before = None
+            mails, cursor = await self.hass.async_add_executor_job(
+                mailbox.fetch_new, None, dt_util.now().date(), rescan
+            )
+        elif keep_unseen:
             if not self.store.orders_scanned:
                 before = None
                 # Order confirmations are read since HasOS 2.12.0: the mails of the last
@@ -1045,13 +1055,17 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
         self._unavailable_streak = 0
         # Mails that arrive anew may bring a removed order back; mails of a rescan (first
         # run, other UIDVALIDITY, the one-time scan) must not.
-        self._mail_fresh = not keep_unseen or (
-            before is not None and cursor is not None and before[0] == cursor[0]
+        # (A rescan the user asked for brings removed orders back on purpose.)
+        self._mail_fresh = (
+            rescan is not None
+            or not keep_unseen
+            or (before is not None and cursor is not None and before[0] == cursor[0])
         )
         self._import_stats = {
             "at": now.isoformat(),
             "mode": "keep_unseen" if keep_unseen else "unseen",
             "rescan": not self._mail_fresh,
+            "asked_rescan_days": rescan,
             "fetched": len(mails),
             "parse_errors": 0,
             "order_mails": 0,
@@ -1113,7 +1127,7 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
         elif book_changed:
             # A new order alone changes no parcel: the order sensor is told all the same.
             self.async_set_updated_data(dict(self.store.parcels))
-        if keep_unseen:
+        if keep_unseen or rescan is not None:
             # Nothing is marked or moved: the read state stays as the user left it.
             return
         try:
@@ -1361,6 +1375,19 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
             self._sync_orders(dt_util.utcnow())
             await self.store.async_save()
         self.async_set_updated_data(dict(self.store.parcels))
+
+    async def async_rescan_mail(self, days: int) -> None:
+        """Read the mails of the last ``days`` days once more (at the next mail run, which
+        starts now), read or not: for an order confirmation the order book missed. Mails
+        applied before are known by their Message-ID, nothing is applied twice; orders the
+        user removed come back."""
+        if self.mailbox is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="mail_not_set_up"
+            )
+        self._rescan_days = max(1, min(int(days), 30))
+        self._mail_next = None
+        await self.async_import_mail()
 
     async def async_order_remove(self, key: str) -> None:
         """Remove an order from the book; it is not booked again for a while."""

@@ -410,6 +410,9 @@
     },
     "order_unknown": {
       "message": "This order or parcel is not in the order book."
+    },
+    "mail_not_set_up": {
+      "message": "This mail account is not set up in HasOS."
     }
   },
   "device_automation": {
@@ -713,6 +716,16 @@
         "order_id": {
           "name": "Order",
           "description": "Id of the order (attribute \"id\" in sensor.bestellungen)."
+        }
+      }
+    },
+    "rescan_mail": {
+      "name": "Read mailbox again",
+      "description": "Reads the mails of the last days again, read or not, nothing is marked or moved. Mails already applied are not applied twice. Orders you removed are booked again.",
+      "fields": {
+        "days": {
+          "name": "Days",
+          "description": "How many days back (1 to 30)."
         }
       }
     }

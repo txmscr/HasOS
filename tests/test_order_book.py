@@ -450,3 +450,40 @@ async def test_first_import_after_the_update_reads_the_recent_mails_again(hass):
     coordinator._mail_next = None
     await coordinator.async_import_mail()
     assert box.cursors == [None, (7, 1)]
+
+
+class RescanBox(KeepUnseenBox):
+    def __init__(self, mails):
+        super().__init__(mails)
+        self.days = []
+
+    def fetch_new(self, cursor, today, days=7):
+        self.days.append(days)
+        return super().fetch_new(cursor, today)
+
+
+async def test_rescan_reads_again_and_brings_a_removed_order_back(hass):
+    from custom_components.hasos.coordinator import ParcelCoordinator
+
+    raw = _nbb_mail(date=_now_date(1), message_id="<n@example.org>").as_bytes()
+    box = RescanBox([("1", raw)])
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={CONF_POSTCODE: "10115"}, options={"keep_unseen": True}
+    )
+    entry.add_to_hass(hass)
+    store = ParcelStore(hass)
+    await store.async_load()
+    store.orders_scanned = True
+    store.mail_cursor = (7, 1)  # the mail is behind the cursor: never read again
+    coordinator = ParcelCoordinator(hass, entry, store, {}, box)
+    await coordinator.async_import_mail()
+    assert not store.orders
+    await coordinator.async_rescan_mail(14)
+    assert box.days == [7, 14]  # (the first import reads with the default)
+    assert "beispielshop.de:12345678" in store.orders
+    key = "beispielshop.de:12345678"
+    await coordinator.async_order_remove(key)
+    assert key not in store.orders
+    await coordinator.async_rescan_mail(14)
+    assert key in store.orders
+    assert [li.title for li in store.orders[key].lines]
