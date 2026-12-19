@@ -343,6 +343,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         except KeyError as err:
             raise _err("order_unknown") from err
 
+    async def rescan_mail(call: ServiceCall) -> None:
+        await _coordinator(hass).async_rescan_mail(call.data["days"])
+
     number = vol.All(cv.string, vol.Length(min=1))
     owner_id = vol.Any("all", vol.Match(r"^person\.[a-z0-9_]+$"))
     hass.services.async_register(
@@ -431,6 +434,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.services.async_register(
         DOMAIN, "order_remove", order_remove,
         schema=vol.Schema({vol.Required("order_id"): order_id}),
+    )
+    hass.services.async_register(
+        DOMAIN, "rescan_mail", rescan_mail,
+        schema=vol.Schema({
+            vol.Optional("days", default=7): vol.All(vol.Coerce(int), vol.Range(min=1, max=30)),
+        }),
     )
     async_register_websocket(hass)
     async_register_spotify_websocket(hass)

@@ -80,3 +80,10 @@ def test_other_uidvalidity_starts_over():
     mails, cursor = client.fetch_new((3, 99), date(2026, 12, 17))
     assert [u for u, _ in mails] == ["3", "4", "5"]
     assert cursor == (7, 5)
+
+
+def test_days_set_how_far_back_a_rescan_reads():
+    client = _client(MAILS)
+    client.fetch_new(None, date(2026, 12, 17), 14)
+    searches = [c for c in FakeImap.instances[-1].calls if c[:3] == ("uid", "SEARCH", None)]
+    assert any("03-Dec-2026" in c for c in searches)
