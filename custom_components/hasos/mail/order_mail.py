@@ -271,16 +271,42 @@ def find_total(text: str) -> tuple[float | None, str | None]:
     return (best[1], best[2]) if best else (None, None)
 
 
+# A line that is only a code ("A1123326", "SKU-12345"): an article number, never a title.
+_CODE = re.compile(r"^[A-Z0-9][A-Z0-9./-]{3,24}$", re.IGNORECASE)
+# A label whose value stands on the next line ("Artikelnummer:" / "A1123326").
+_LABEL_ONLY = re.compile(r"^[^\d:]{2,30}:\s*$")
+
+
+def _is_code(line: str) -> bool:
+    return bool(_CODE.match(line)) and any(c.isdigit() for c in line)
+
+
 def _title(lines: list[str], index: int) -> str | None:
-    """The item's title: the nearest line above ``index`` that is one."""
-    for back in range(index - 1, max(index - 6, -1), -1):
+    """The item's title: the nearest line above ``index`` that is one, never an article
+    number ("A1123326") or its label ("Artikelnummer:")."""
+    parts: list[str] = []
+    for back in range(index - 1, max(index - 9, -1), -1):
         line = lines[back].strip()
-        if not line or _NO_TITLE.match(line) or _PRICE_LINE.match(line) or len(line) < 4:
+        skip = (
+            not line
+            or _NO_TITLE.match(line)
+            or _PRICE_LINE.match(line)
+            or _LABEL_ONLY.match(line)
+            or _is_code(line)
+            or len(line) < 4
+        )
+        if skip:
+            if parts:
+                break
             continue
         if _QTY_PRICE.match(line) or _QTY_LINE.match(line):
-            return None
-        return line[:TITLE_MAX].rstrip()
-    return None
+            break
+        parts.insert(0, line)
+        if len(parts) == 1:
+            break
+    if not parts:
+        return None
+    return " ".join(parts)[:TITLE_MAX].rstrip()
 
 
 def find_lines(text: str) -> list[OrderLine]:
