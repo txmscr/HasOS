@@ -211,6 +211,11 @@ Die Vorschaubilder sind mit Testpaketen erzeugt.
 - Neue Option `zaehler_reihenfolge`; ohne Angabe bleibt die bisherige Reihenfolge, bestehende Konfigurationen ändern sich nicht
 - Nicht in Home Assistant getestet
 
+### Integration (HasOS 2.13.2)
+- **AliExpress-Artikel aus der Versandmail:** Der Block „Paketinfos“ (Name, Variante, Menge) wird gelesen und in die Bestellung übernommen, z. B. „2× Steckklemme 2,54 mm … (6Pin, 10Pcs)“. Der Name des Pakets bleibt wie bisher
+- Bereits verarbeitete Versandmails liefern die Artikel beim Knopf „Postfach neu einlesen“ nach
+- Nicht in Home Assistant getestet
+
 ### Integration (HasOS 2.13.1)
 - **Artikelname statt Artikelnummer:** Steht unter dem Namen „Artikelnummer: …“, zeigt die Bestellung jetzt den Namen. Schon angelegte Bestellungen, die nur Nummern zeigen, bekommen den Namen beim nächsten Lesen der Mail (Knopf „Postfach neu einlesen“)
 - **Artikel aus dem Paket:** Nennt keine Bestellmail die Artikel (z. B. AliExpress), übernimmt die Bestellung die Artikel aus der Versandmail oder den Namen des zugewiesenen Pakets. Kommt später eine Mail mit Artikelliste, ersetzt sie diese; echte Artikel werden nie überschrieben

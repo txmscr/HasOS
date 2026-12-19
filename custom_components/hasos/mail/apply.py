@@ -622,7 +622,12 @@ def _remember_items(parcel: Parcel, update: MailUpdate) -> None:
     if parcel.items_at is not None and update.sent_at < parcel.items_at and not boxed:
         return
     parcel.items, parcel.items_at = list(update.items), update.sent_at
-    if not parcel.name_manual and (title := _items_title(parcel.items)):
+    # (AliExpress's items go to the order book only: its parcel keeps the subject's name)
+    if (
+        not parcel.name_manual
+        and update.carrier != "aliexpress"
+        and (title := _items_title(parcel.items))
+    ):
         parcel.name = title
 
 
