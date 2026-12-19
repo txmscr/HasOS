@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from email.message import EmailMessage
 
 from .base import (
@@ -57,6 +57,16 @@ _NUMBER = re.compile(
 _SUBJECT_PAIR = re.compile(
     r"best(?:ä|ae)tigung\s+([A-Z0-9][A-Z0-9-]{3,30}[A-Z0-9])\s*"
     r"\(\s*(?:[A-Z]{2,5}-)?([A-Z0-9][A-Z0-9-]{3,30}[A-Z0-9])\s*\)",
+    re.IGNORECASE,
+)
+_MONTHS = {
+    "januar": 1, "februar": 2, "märz": 3, "maerz": 3, "april": 4, "mai": 5, "juni": 6,
+    "juli": 7, "august": 8, "september": 9, "oktober": 10, "november": 11, "dezember": 12,
+}
+# "Ihre Bestellung 23603169 vom 19. Dezember", "Bestellung 123456 vom 19.12.2026"
+_ORDER_DAY = re.compile(
+    r"bestellung\s+(?:nr\.?\s*)?[A-Z0-9][A-Z0-9-]{3,30}[A-Z0-9]\s+vom\s+(\d{1,2})\.\s*"
+    r"(?:(\d{1,2})\.(\d{2,4})|([A-Za-zäÄ]+)(?:\s+(\d{4}))?)",
     re.IGNORECASE,
 )
 # An amount: "254,99", "1.234,56", "21.62", "1,234.56".
@@ -119,6 +129,32 @@ class OrderMail:
     cancelled: bool = False
     # Further numbers the same order is known by ("B8722054" for "23603169").
     extra_numbers: list[str] = field(default_factory=list)
+    # The day the mail says the order was placed ("vom 19. Dezember"), if it says one.
+    ordered_on: date | None = None
+
+
+def find_order_day(text: str, sent: datetime) -> date | None:
+    """The day named behind "Bestellung <Nr> vom …", never one after the mail's own day
+    (a missing year is the mail's year, or the one before for a day that lies ahead)."""
+    for found in _ORDER_DAY.finditer(text):
+        try:
+            day = int(found.group(1))
+            if found.group(2):
+                month, year = int(found.group(2)), int(found.group(3))
+                year += 2000 if year < 100 else 0
+            else:
+                month = _MONTHS.get(found.group(4).lower())
+                if month is None:
+                    continue
+                year = int(found.group(5)) if found.group(5) else sent.year
+            result = date(year, month, day)
+            if not found.group(5) and not found.group(2) and result > sent.date():
+                result = date(year - 1, month, day)
+        except ValueError:
+            continue
+        if result <= sent.date() and (sent.date() - result).days <= 31:
+            return result
+    return None
 
 
 def shop_domain(address: str) -> str:
@@ -317,4 +353,5 @@ def parse_order_mail(
         total=total,
         currency=currency or ("EUR" if total is not None else None),
         extra_numbers=extra,
+        ordered_on=find_order_day(body, sent) or find_order_day(text, sent),
     )

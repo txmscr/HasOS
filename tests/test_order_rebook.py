@@ -66,3 +66,27 @@ def test_aliases_survive_storing():
     book_mail(orders, parse_order_mail(CONFIRMATION), {})
     order = next(iter(orders.values()))
     assert BookedOrder.from_dict(order.to_dict()).aliases == ["B1234567"]
+
+
+def test_items_come_from_the_receipt_whatever_the_order_of_the_mails():
+    for first, second in ((RECEIPT, CONFIRMATION), (CONFIRMATION, RECEIPT)):
+        orders: dict[str, BookedOrder] = {}
+        for msg in (first, second):
+            book_mail(orders, parse_order_mail(msg), {})
+        order = next(iter(orders.values()))
+        assert [(li.title, li.quantity, li.price) for li in order.lines] == [
+            ("Testartikel", 1, 10.0)
+        ]
+        assert order.total == 15.99
+
+
+def test_day_of_the_order_is_taken_from_the_text():
+    from custom_components.hasos.mail.order_mail import find_order_day
+
+    sent = datetime(2026, 12, 21, 9, 0, tzinfo=UTC)
+    assert find_order_day("Ihre Bestellung 12345678 vom 19. Dezember", sent).day == 19
+    assert find_order_day("Bestellung 12345678 vom 19.12.2026", sent).day == 19
+    # a day that lies ahead of the mail is a year ago, a day after the mail is ignored
+    january = datetime(2027, 1, 2, 9, 0, tzinfo=UTC)
+    assert find_order_day("Bestellung 12345678 vom 30. Dezember", january).year == 2026
+    assert find_order_day("Bestellung 12345678 vom 19. Dezember 2027", sent) is None
