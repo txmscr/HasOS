@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für einen Serverraum. Die Kachel zeigt den Zustand und den aktuellen Verbrauch aller Server. Ein Klick darauf öffnet ein Pop-up, in dem du die Server schaltest und den Verbrauchsverlauf siehst.
 
-**Aktuelle Version:** 1.6.1
+**Aktuelle Version:** 1.7.0
 
 ## Schnellstart
 
@@ -49,7 +49,7 @@ server:
 2. Kopiere die Datei nach **`/config/www/`** (z. B. mit dem File-Editor- oder Samba-Add-on). Im Dashboard ist sie dann unter `/local/server-karte.js` erreichbar.
 3. Binde die Ressource ein:
    **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/server-karte.js?v=1.6.1`
+   - URL: `/local/server-karte.js?v=1.7.0`
    - Ressourcentyp: **JavaScript-Modul**
 4. Leere den Browser-Cache:
    - am PC: **Strg + F5** (Mac: Cmd + Shift + R)
@@ -58,7 +58,7 @@ server:
 
 > **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` in der Ressource erhöhen (z. B. `?v=1.3.1`) und den Cache leeren. Sonst lädt der Browser die alte Version.
 
-Kontrolle: In der Browser-Konsole (F12) erscheint beim Laden `SERVER-KARTE v1.6.1`.
+Kontrolle: In der Browser-Konsole (F12) erscheint beim Laden `SERVER-KARTE v1.7.0`.
 
 ## YAML-Beispiel (alle Optionen)
 
@@ -177,7 +177,10 @@ akzent_farbe: "#f1ede4"
 
 ## Changelog
 
-### 1.6.1
+### 1.7.0
+- Verlaufs-Pop-up: Graph antippen oder darüberstreichen zeigt Fadenkreuz, Punkt und Tooltip mit genauem Wert und Uhrzeit (wie bei den anderen Karten)
+
+### 1.7.0
 - Fehler behoben: Kachel wurde mit der Zeit immer runder (Eckenradius wuchs beim automatischen Anpassen der Größe)
 
 ### 1.6.0
