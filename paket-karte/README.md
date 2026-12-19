@@ -211,7 +211,7 @@ Die Vorschaubilder sind mit Testpaketen erzeugt.
 - Neue Option `zaehler_reihenfolge`; ohne Angabe bleibt die bisherige Reihenfolge, bestehende Konfigurationen ändern sich nicht
 - Nicht in Home Assistant getestet
 
-### Integration (HasOS 2.12.5)
+### Integration (HasOS 2.12.5 und 2.12.6)
 - Diagnose für den Mail-Import: Im Diagnose-Download steht unter `mail_import.last_run_orders`, was der letzte Lauf mit Bestellbestätigungen gemacht hat (nur Zahlen: gelesene Mails, erkannte Bestellmails, neu angelegt, übersprungen, Lesefehler) sowie `orders_total`, `orders_removed_by_user`, `cursor_set`. Dazu eine Protokollzeile „Mail run …“ (nur Zahlen, keine Inhalte)
 - **Bestelldatum aus der Mail:** Steht in der Mail „Bestellung 23603169 vom 19. Dezember“, gilt dieser Tag als Bestelldatum (mit der Uhrzeit der Mail), nicht der Zeitpunkt der Verarbeitung
 - **Artikel und Summe aus dem Bestelleingang:** Kommen sie aus der ersten Mail („Ihre Bestellung … ist eingegangen“), werden sie der Bestellung auch dann zugeordnet, wenn die Auftragsbestätigung (Artikel nur als PDF) zuerst gelesen wurde; eine spätere Mail ohne Artikel überschreibt nichts. Wichtig: Eine Mail, die du schon geöffnet (gelesen) hast, liest HasOS ohne „Mails ungelesen lassen“ nicht mehr – sie muss ungelesen sein
