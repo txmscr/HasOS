@@ -269,7 +269,14 @@ def book_mail(
             normalize_number(a) == normalize_number(name) for a in order.aliases
         ):
             order.aliases.append(name)
-    order.ordered_at = min(order.ordered_at, mail.sent_at)
+    placed = mail.sent_at
+    if mail.ordered_on is not None and mail.ordered_on < placed.date():
+        # The mail names the day of the order (a later "Auftragsbestätigung" comes days
+        # after): that day, at the mail's time of day.
+        placed = placed.replace(
+            year=mail.ordered_on.year, month=mail.ordered_on.month, day=mail.ordered_on.day
+        )
+    order.ordered_at = min(order.ordered_at, placed)
     if mail.lines and not order.lines:
         order.lines = list(mail.lines[:MAX_LINES])
     if mail.total is not None and order.total is None:
