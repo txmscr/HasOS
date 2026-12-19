@@ -177,7 +177,9 @@ def find_number_pair(subj: str) -> tuple[str, str] | None:
     if found is None:
         return None
     other, main = found.group(1).strip("-"), found.group(2).strip("-")
-    if not (_is_number(main) and _is_number(other)) or normalize_number(main) == normalize_number(other):
+    if not (_is_number(main) and _is_number(other)):
+        return None
+    if normalize_number(main) == normalize_number(other):
         return None
     return main, other
 
