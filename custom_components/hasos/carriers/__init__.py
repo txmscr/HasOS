@@ -21,7 +21,7 @@ def build_carriers(
     ``country`` (``de``, ``at``, ``ch``) only picks the path of the GLS lookup.
     """
     return {
-        "dhl": DhlCarrier(session, dhl_api_key),
+        "dhl": DhlCarrier(session, dhl_api_key, public=True),
         "dpd": DpdCarrier(country),
         "hermes": HermesCarrier(session),
         "hes": HesCarrier(session),

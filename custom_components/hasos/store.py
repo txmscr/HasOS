@@ -19,6 +19,7 @@ from .const import (
     STORAGE_VERSION,
 )
 from .models import Parcel, TrackingEvent, TrackingResult
+from .order_book import BookedOrder
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -86,6 +87,10 @@ class ParcelStore:
         self.gift_mode = False
         # Mutated in place by the UPS carrier, so keep the same object across loads.
         self.ups_budget = ApiBudget()
+        # Order book ("Bestellungen", see ``order_book``) by key, and the keys of orders
+        # the user removed (with the time): not booked again for a while.
+        self.orders: dict[str, BookedOrder] = {}
+        self.dismissed_orders: dict[str, datetime] = {}
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
@@ -129,6 +134,21 @@ class ParcelStore:
                 continue
             if isinstance(number, str) and at.tzinfo is not None:
                 self.removed[number] = at
+        self.orders = {}
+        stored_orders = data.get("orders")
+        for item in stored_orders if isinstance(stored_orders, list) else ():
+            order = BookedOrder.from_dict(item)
+            if order is not None:
+                self.orders[order.key] = order
+        self.dismissed_orders = {}
+        stored = data.get("dismissed_orders")
+        for key, when in (stored.items() if isinstance(stored, dict) else ()):
+            try:
+                at = datetime.fromisoformat(when)
+            except (TypeError, ValueError):
+                continue
+            if isinstance(key, str) and at.tzinfo is not None:
+                self.dismissed_orders[key] = at
         loaded = ApiBudget.from_dict(data.get("ups_budget"))
         self.ups_budget.month, self.ups_budget.count = loaded.month, loaded.count
         if scrubbed:
@@ -146,6 +166,10 @@ class ParcelStore:
                 "gift_mode": self.gift_mode,
                 "mail_cursor": list(self.mail_cursor) if self.mail_cursor else None,
                 "removed": {n: at.isoformat() for n, at in self.removed.items()},
+                "orders": [o.to_dict() for o in self.orders.values()],
+                "dismissed_orders": {
+                    k: at.isoformat() for k, at in self.dismissed_orders.items()
+                },
             }
         )
 

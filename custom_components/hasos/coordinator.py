@@ -22,6 +22,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
+from . import order_book
 from .carriers.base import (
     AuthError,
     Carrier,
@@ -109,7 +110,13 @@ from .const import (
     TRACK17_QUOTA_RETRY,
 )
 from .detect import candidates, normalize
-from .mail import OTHER_DOMAIN, forwarded_original, known_sender_domain, parse_mail
+from .mail import (
+    KNOWN_MAIL_DOMAINS,
+    OTHER_DOMAIN,
+    forwarded_original,
+    known_sender_domain,
+    parse_mail,
+)
 from .mail.apply import (
     Change,
     apply_update,
@@ -124,7 +131,16 @@ from .mail.apply import (
     tells_newer,
     unlink_tracking,
 )
-from .mail.base import MailResult, MailUpdate, is_forwarded, sender, sent_at
+from .mail.base import (
+    MailResult,
+    MailUpdate,
+    body_text,
+    html_body_text,
+    is_forwarded,
+    sender,
+    sent_at,
+    subject,
+)
 from .mail.imap import (
     ImapAuthError,
     ImapCertificateError,
@@ -135,6 +151,7 @@ from .mail.imap import (
     MailboxClient,
     unavailable_kind,
 )
+from .mail.order_mail import OrderMail, mail_refs, parse_order_mail, shop_key
 from .mail.owner import owner_from_message
 from .models import (
     CLOSED_STATUSES,
@@ -185,6 +202,33 @@ class _ParsedMail:
     forwarded: bool = False
     # The person the mail's headers name (see ``mail.owner``); None: unclear or no persons.
     owner: str | None = None
+    # Order book: the order the mail confirms (``mail.order_mail``), the tokens of its text
+    # that may be an order number, and the shop that sent it (domain or known shop).
+    order: OrderMail | None = None
+    refs: frozenset[str] = frozenset()
+    shop: str | None = None
+
+
+# Domains of carriers: their mails never confirm an order of a shop.
+_CARRIER_DOMAINS = frozenset(
+    d for d in KNOWN_MAIL_DOMAINS
+    if not any(shop in d for shop in ("amazon", "ebay", "aliexpress", "eventim"))
+)
+
+
+def _order_facts(msg, item: _ParsedMail) -> None:
+    """Fill in what the order book needs of a mail. Never raises: the order book is
+    an extra, a mail it cannot read is applied to the parcels as before."""
+    try:
+        source = forwarded_original(msg) or msg
+        address = sender(source)[0]
+        item.order = parse_order_mail(source, _CARRIER_DOMAINS)
+        if address and known_sender_domain(address) not in _CARRIER_DOMAINS:
+            item.shop = shop_key(address)
+        text = f"{subject(source)}\n{body_text(source)}\n{html_body_text(source)}"
+        item.refs = mail_refs(text)
+    except Exception:  # noqa: BLE001 - odd mail: no order facts
+        item.order, item.refs, item.shop = None, frozenset(), None
 
 
 def _parse_one(
@@ -216,6 +260,7 @@ def _parse_one(
             item.stale = False  # no usable Date: let the parser decide
         if not item.stale:
             item.result = parse_mail(msg, read_otp, plain_names)
+            _order_facts(msg, item)
     except Exception as err:  # noqa: BLE001 - reported per mail by the coordinator
         item.error = err
     return item
@@ -880,7 +925,7 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
             if old is not None:
                 self._fire(parcel, old)
             changed = True
-        return changed
+        return self._sync_orders(now) or changed
 
     # ----- mail import -----
     async def async_import_mail(self) -> None:
@@ -1088,9 +1133,16 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
             if item.error is not None:
                 raise item.error
             result = item.result
+            booked = self._book_order(item)
             if result is None or result.ignored:
                 return None
             if not result.updates:
+                if booked:
+                    # An order confirmation: no parcel, but the mail was read.
+                    if item.message_id:
+                        self.store.remember_message(item.message_id)
+                    self._mail_recognized += 1
+                    return FOLDER_PROCESSED
                 self._unrecognized(item, amazon=result.amazon)
                 return FOLDER_UNRECOGNIZED
             if result.amazon:
@@ -1102,6 +1154,7 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
             # status to the same targets. If not (it was new, so its first status is no
             # news; it is another person's), the order that came along tells it.
             told: set[tuple[tuple[str, ...], ParcelStatus]] = set()
+            touched: list[str] = []
             # Only a detected owner is stored; an unclear mail leaves the owner open and
             # the default person applies while it is open (``effective_owner``).
             for update in result.updates:
@@ -1122,6 +1175,10 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
                         # what the one typed in told is gone with it.
                         self._forget_typed(order)
                 if change:
+                    touched.append(change.parcel.number)
+                elif update.number in self.store.parcels:
+                    touched.append(update.number)
+                if change:
                     news = _news(change)
                     told_to = (self._audience(change.parcel), change.parcel.status)
                     # (only news: a change that tells nothing must leave no mark, or it
@@ -1137,6 +1194,7 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
                         self._arriving_soon(change.parcel)
                     if news:
                         told.add(told_to)
+            self._link_order_parcels(item, touched)
         except Exception as err:  # noqa: BLE001 - one odd mail must not stop the import
             if self._unrecognized(item):
                 # Only the error type: mail contents never go into the log.
@@ -1148,6 +1206,96 @@ class ParcelCoordinator(DataUpdateCoordinator[dict[str, Parcel]]):
             return FOLDER_UNRECOGNIZED
         self._mail_recognized += 1
         return FOLDER_PROCESSED
+
+    # ----- order book ("Bestellungen") -----
+    def _book_order(self, item: _ParsedMail) -> bool:
+        """Book the order a mail confirms; True if it confirms (or cancels) one."""
+        if item.order is None:
+            return False
+        try:
+            order_book.book_mail(self.store.orders, item.order, self.store.dismissed_orders)
+        except Exception:  # noqa: BLE001 - the order book never stops the import
+            _LOGGER.exception("Could not book an order")
+            return False
+        return True
+
+    def _link_order_parcels(self, item: _ParsedMail, numbers: list[str]) -> None:
+        """Link the parcels a mail told about to the order the mail names."""
+        if not numbers:
+            return
+        try:
+            order_book.link_from_mail(
+                self.store.orders,
+                list(dict.fromkeys(numbers)),
+                item.refs,
+                item.shop,
+                self.store.parcels,
+            )
+        except Exception:  # noqa: BLE001 - the order book never stops the import
+            _LOGGER.exception("Could not link a parcel to its order")
+
+    def _sync_orders(self, now: datetime) -> bool:
+        try:
+            return order_book.sync(
+                self.store.orders, self.store.parcels, now, self.store.dismissed_orders
+            )
+        except Exception:  # noqa: BLE001 - the order book never stops a refresh
+            _LOGGER.exception("Could not update the order book")
+            return False
+
+    def _find_order(self, key: str) -> order_book.BookedOrder:
+        order = self.store.orders.get(key)
+        if order is None:
+            raise KeyError(key)
+        return order
+
+    async def async_order_link(self, key: str, number: str) -> None:
+        """Link a parcel to an order by hand (and out of any other order)."""
+        async with self._lock:
+            order = self._find_order(key)
+            number = normalize(number)
+            if number not in self.store.parcels:
+                raise KeyError(number)
+            order_book.unlink(self.store.orders, number, keep=order)
+            order_book.link(order, number, manual=True)
+            self._sync_orders(dt_util.utcnow())
+            await self.store.async_save()
+        self.async_set_updated_data(dict(self.store.parcels))
+
+    async def async_order_unlink(self, key: str, number: str) -> None:
+        """Take a parcel out of an order by hand: it is not linked to it again."""
+        async with self._lock:
+            order = self._find_order(key)
+            number = normalize(number)
+            found = order.linked(number)
+            if found is None:
+                raise KeyError(number)
+            order.parcels.remove(found)
+            if number not in order.unlinked:
+                order.unlinked.append(number)
+            self._sync_orders(dt_util.utcnow())
+            await self.store.async_save()
+        self.async_set_updated_data(dict(self.store.parcels))
+
+    async def async_order_done(self, key: str, done: bool) -> None:
+        """Mark an order done by hand, or open it again."""
+        async with self._lock:
+            order = self._find_order(key)
+            order.done_manual = done
+            if not done:
+                order.cancelled = False
+            self._sync_orders(dt_util.utcnow())
+            await self.store.async_save()
+        self.async_set_updated_data(dict(self.store.parcels))
+
+    async def async_order_remove(self, key: str) -> None:
+        """Remove an order from the book; it is not booked again for a while."""
+        async with self._lock:
+            self._find_order(key)
+            del self.store.orders[key]
+            self.store.dismissed_orders[key] = dt_util.utcnow()
+            await self.store.async_save()
+        self.async_set_updated_data(dict(self.store.parcels))
 
     def _removed_lately(self, update: MailUpdate) -> bool:
         """A late mail about a parcel the cleanup just removed (``REMOVED_KEEP``) changes

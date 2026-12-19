@@ -317,6 +317,32 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         except ValueError as err:
             raise _err("gift_target") from err
 
+    async def order_link_parcel(call: ServiceCall) -> None:
+        try:
+            await _coordinator(hass).async_order_link(call.data["order_id"], call.data["number"])
+        except KeyError as err:
+            raise _err("order_unknown") from err
+
+    async def order_unlink_parcel(call: ServiceCall) -> None:
+        try:
+            await _coordinator(hass).async_order_unlink(
+                call.data["order_id"], call.data["number"]
+            )
+        except KeyError as err:
+            raise _err("order_unknown") from err
+
+    async def order_set_done(call: ServiceCall) -> None:
+        try:
+            await _coordinator(hass).async_order_done(call.data["order_id"], call.data["done"])
+        except KeyError as err:
+            raise _err("order_unknown") from err
+
+    async def order_remove(call: ServiceCall) -> None:
+        try:
+            await _coordinator(hass).async_order_remove(call.data["order_id"])
+        except KeyError as err:
+            raise _err("order_unknown") from err
+
     number = vol.All(cv.string, vol.Length(min=1))
     owner_id = vol.Any("all", vol.Match(r"^person\.[a-z0-9_]+$"))
     hass.services.async_register(
@@ -385,6 +411,26 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             vol.Required("number"): number,
             vol.Required("person"): owner_id,
         }),
+    )
+    order_id = vol.All(cv.string, vol.Length(min=1))
+    hass.services.async_register(
+        DOMAIN, "order_link_parcel", order_link_parcel,
+        schema=vol.Schema({vol.Required("order_id"): order_id, vol.Required("number"): number}),
+    )
+    hass.services.async_register(
+        DOMAIN, "order_unlink_parcel", order_unlink_parcel,
+        schema=vol.Schema({vol.Required("order_id"): order_id, vol.Required("number"): number}),
+    )
+    hass.services.async_register(
+        DOMAIN, "order_set_done", order_set_done,
+        schema=vol.Schema({
+            vol.Required("order_id"): order_id,
+            vol.Optional("done", default=True): cv.boolean,
+        }),
+    )
+    hass.services.async_register(
+        DOMAIN, "order_remove", order_remove,
+        schema=vol.Schema({vol.Required("order_id"): order_id}),
     )
     async_register_websocket(hass)
     async_register_spotify_websocket(hass)

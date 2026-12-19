@@ -1,7 +1,14 @@
-"""DHL via the official Shipment Tracking – Unified API."""
+"""DHL via the official Shipment Tracking – Unified API, or without a key via the
+public tracking page of dhl.de (the JSON its "Sendungsverfolgung" loads).
+
+The public lookup is no official API: DHL may change or block it at any time. It is only
+used while no key is set (or DHL rejects the key), asked as seldom as every other carrier,
+and a change of its format shows as an error of this one carrier, never more.
+"""
 
 from __future__ import annotations
 
+import logging
 import re
 from datetime import date, datetime
 from typing import Any
@@ -23,7 +30,19 @@ from .base import (
     plain_text,
 )
 
+_LOGGER = logging.getLogger(__name__)
+
 DHL_URL = "https://api-eu.dhl.com/track/shipments"
+DHL_PUBLIC_URL = "https://www.dhl.de/int-verfolgen/data/search"
+# The public lookup answers a browser only (a client without one is kept waiting).
+_PUBLIC_HEADERS = {
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "de-DE,de;q=0.9",
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    ),
+}
 _PROBE_NUMBER = "00340000000000000000"
 _TIMEOUT = aiohttp.ClientTimeout(total=20)
 
@@ -158,6 +177,128 @@ def parse_dhl(data: dict[str, Any]) -> TrackingResult:
     )
 
 
+# ----- public lookup (no key) -----
+
+_PICKUP_PLACE = re.compile(
+    r"\b(Packstation|Postfiliale|Filiale|Paketshop|Paketbox|Poststation)(?:\s+(\d+))?",
+    re.IGNORECASE,
+)
+_PROBLEM = re.compile(
+    r"nicht zugestellt|zustellversuch|nicht angetroffen|adresse|anschrift|beschädigt",
+    re.IGNORECASE,
+)
+
+
+def _public_ts(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        return _ts(value)
+    except ValueError:
+        return None
+
+
+def _public_place(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    text = _text(value)
+    if not text or text.lower() in _COUNTRIES:
+        return None
+    return text
+
+
+def parse_dhl_public(data: Any) -> TrackingResult:
+    """Normalise the answer of dhl.de's public lookup.
+
+    NotFound for a number DHL does not know (yet), RateLimited when it says so,
+    ParseError for anything else that is not a shipment.
+    """
+    if not isinstance(data, dict):
+        raise ParseError("no shipment in DHL's public answer")
+    if data.get("rateLimited") is True:
+        raise RateLimited(None)
+    try:
+        shipment = data["sendungen"][0]
+    except (KeyError, IndexError, TypeError) as err:
+        raise ParseError("no shipment in DHL's public answer") from err
+    if not isinstance(shipment, dict):
+        raise ParseError("no shipment in DHL's public answer")
+    details = shipment.get("sendungsdetails")
+    history = details.get("sendungsverlauf") if isinstance(details, dict) else None
+    if shipment.get("sendungNichtGefunden") or not isinstance(history, dict):
+        raise NotFound(str(shipment.get("id") or ""))
+    delivery = details.get("zustellung") if isinstance(details.get("zustellung"), dict) else {}
+    raw_events = history.get("events") if isinstance(history.get("events"), list) else []
+    events = [
+        TrackingEvent(
+            timestamp=ts,
+            text=_text(ev.get("status")),
+            location=_public_place(ev.get("ort")),
+        )
+        for ev in raw_events
+        if isinstance(ev, dict) and (ts := _public_ts(ev.get("datum")))
+    ]
+    events.sort(key=lambda e: e.timestamp, reverse=True)
+    text = _text(history.get("status")) or (events[0].text if events else "")
+    last_text = events[0].text if events else ""
+    both = f"{text} {last_text}"
+    progress = history.get("fortschritt")
+    top = history.get("maximalFortschritt")
+    returning = details.get("retoure") is True or details.get("ruecksendung") is True or any(
+        isinstance(ev, dict) and ev.get("ruecksendung") is True for ev in raw_events[-1:]
+    )
+    pickup = (
+        delivery.get("abholcodeAvailable") is True
+        or bool(delivery.get("packageStationType"))
+        or delivery.get("benachrichtigtInFiliale") is True
+        or "abhol" in both.lower()
+    )
+    if details.get("istZugestellt") is True:
+        status = ParcelStatus.DELIVERED
+    elif returning:
+        status = ParcelStatus.EXCEPTION
+    elif pickup:
+        status = ParcelStatus.AWAITING_PICKUP
+    elif _PROBLEM.search(both):
+        status = ParcelStatus.EXCEPTION
+    elif isinstance(progress, int) and isinstance(top, int) and top > 0 and progress >= top:
+        status = ParcelStatus.DELIVERED
+    elif progress == 4:
+        status = ParcelStatus.OUT_FOR_DELIVERY
+    elif progress in (2, 3):
+        status = _refine(ParcelStatus.IN_TRANSIT, both)
+    elif progress in (0, 1):
+        status = ParcelStatus.PRE_TRANSIT
+    else:
+        status = _refine(ParcelStatus.IN_TRANSIT if events else ParcelStatus.UNKNOWN, both)
+    eta_from = _public_ts(delivery.get("zustellzeitfensterVon"))
+    eta_to = _public_ts(delivery.get("zustellzeitfensterBis"))
+    eta_day = (eta_from or eta_to).astimezone(BERLIN).date() if (eta_from or eta_to) else None
+    place = None
+    if status is ParcelStatus.AWAITING_PICKUP:
+        for candidate in (last_text, text):
+            if found := _PICKUP_PLACE.search(candidate):
+                place = " ".join(p for p in found.groups() if p)
+                break
+    location = next((e.location for e in events if e.location), None)
+    current = _public_ts(history.get("datumAktuellerStatus"))
+    return TrackingResult(
+        status=status,
+        status_text=text or None,
+        eta_date=None if status in (ParcelStatus.DELIVERED, ParcelStatus.AWAITING_PICKUP)
+        else eta_day,
+        eta_from=eta_from if status is not ParcelStatus.DELIVERED else None,
+        eta_to=eta_to if status is not ParcelStatus.DELIVERED else None,
+        location=location,
+        pickup_point=place,
+        pickup_until=None,
+        delivered_at=(current or (events[0].timestamp if events else None))
+        if status is ParcelStatus.DELIVERED
+        else None,
+        events=events[:MAX_EVENTS],
+    )
+
+
 # International shipments: a UPU S10 number issued in Germany ("CQ…DE", "RR…DE"). No other
 # carrier's rule takes 13 characters, so it is a sure match. This rule only serves
 # "Automatisch" for a number typed in: one of another country ("…AT", "…CH", "…NL", "…BE")
@@ -172,14 +313,24 @@ class DhlCarrier(Carrier):
     key = "dhl"
     name = "DHL"
 
-    def __init__(self, session: aiohttp.ClientSession, api_key: str | None) -> None:
+    def __init__(
+        self, session: aiohttp.ClientSession, api_key: str | None, public: bool = False
+    ) -> None:
         self._session = session
         self._api_key = api_key
+        # Without a key (or with one DHL rejects) the public lookup of dhl.de is asked.
+        self._public = public
+        self._key_rejected = False
 
     @property
     def configured(self) -> bool:
-        """An API key is set (whether DHL accepts it shows the first call)."""
-        return bool(self._api_key)
+        """DHL can be asked: an API key is set, or the public lookup is used."""
+        return bool(self._api_key) or self._public
+
+    @property
+    def keyless(self) -> bool:
+        """The public lookup is used for the next call (no key, or the key was rejected)."""
+        return self._public and (not self._api_key or self._key_rejected)
 
     @staticmethod
     def matches(number: str) -> Match:
@@ -207,6 +358,46 @@ class DhlCarrier(Carrier):
             raise CarrierUnavailable(str(err)) from err
 
     async def fetch(self, number: str, postcode: str | None) -> TrackingResult:
+        if self.keyless:
+            return await self._fetch_public(number, postcode)
+        try:
+            return await self._fetch_api(number, postcode)
+        except AuthError:
+            if not self._public:
+                raise
+            self._key_rejected = True
+            _LOGGER.warning(
+                "DHL rejected the API key; DHL parcels are looked up without a key until "
+                "the integration is reloaded"
+            )
+            return await self._fetch_public(number, postcode)
+
+    async def _fetch_public(self, number: str, postcode: str | None) -> TrackingResult:
+        params = {"piececode": number, "language": "de"}
+        if postcode:
+            params["zip"] = postcode
+        try:
+            resp = await self._session.get(
+                DHL_PUBLIC_URL, params=params, headers=_PUBLIC_HEADERS, timeout=_TIMEOUT
+            )
+        except (TimeoutError, aiohttp.ClientError) as err:
+            raise CarrierUnavailable(str(err)) from err
+        async with resp:
+            if resp.status == 200:
+                try:
+                    data = await resp.json(content_type=None)
+                except (ValueError, aiohttp.ContentTypeError) as err:
+                    raise ParseError("DHL's public lookup returned a non-JSON body") from err
+                return parse_dhl_public(data)
+            if resp.status == 404:
+                raise NotFound(number)
+            if resp.status == 429:
+                retry = resp.headers.get("Retry-After")
+                raise RateLimited(int(retry) if retry and retry.isdigit() else None)
+            # 403: blocked (bot protection); like any other failure, tried again later.
+            raise CarrierUnavailable(f"DHL public lookup HTTP {resp.status}")
+
+    async def _fetch_api(self, number: str, postcode: str | None) -> TrackingResult:
         # No "service": DHL finds it from the number, and a fixed one ("parcel-de") would
         # turn Express and eCommerce shipments into a 404. No country codes either.
         params = {"trackingNumber": number, "language": "de"}
