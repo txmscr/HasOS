@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für einen Serverraum. Die Kachel zeigt den Zustand und den aktuellen Verbrauch aller Server. Ein Klick darauf öffnet ein Pop-up, in dem du die Server schaltest und den Verbrauchsverlauf siehst.
 
-**Aktuelle Version:** 1.10.0
+**Aktuelle Version:** 1.11.0
 
 ## Schnellstart
 
@@ -49,7 +49,7 @@ server:
 2. Kopiere die Datei nach **`/config/www/`** (z. B. mit dem File-Editor- oder Samba-Add-on). Im Dashboard ist sie dann unter `/local/server-karte.js` erreichbar.
 3. Binde die Ressource ein:
    **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/server-karte.js?v=1.10.0`
+   - URL: `/local/server-karte.js?v=1.11.0`
    - Ressourcentyp: **JavaScript-Modul**
 4. Leere den Browser-Cache:
    - am PC: **Strg + F5** (Mac: Cmd + Shift + R)
@@ -204,6 +204,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 *Bild folgt.*
 
 ## Changelog
+
+### 1.11.0
+- Designs IOS, Tec und Silence: Farben in Kachel, Pop-ups, Detail-Fenstern und Graphen durchgehend angepasst (Pop-up-Hintergründe nicht mehr grau, eigene Farbpalette je Design, Silence einfarbig mit Rot nur für Fehler). Modern unverändert.
 
 ### 1.10.0
 - Die Designs gibt es jetzt auch als echte Home-Assistant-Themes „HasOS Modern/IOS/Tec/Silence“: wählbar im Profil (Theme) und pro Ansicht („Design“), die Karten folgen dem Theme automatisch.

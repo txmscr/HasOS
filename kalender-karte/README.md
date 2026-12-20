@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für deine Termine, z. B. aus dem **Google Kalender**. Die Kachel zeigt die nächsten Termine, nach Tag gruppiert. Ein Klick öffnet ein Pop-up mit der Monatsansicht, der Tagesliste und den Details jedes Termins. Neue Termine legst du direkt im Pop-up an.
 
-**Aktuelle Version:** 1.5.0
+**Aktuelle Version:** 1.6.0
 
 ## Schnellstart
 
@@ -62,7 +62,7 @@ Nachteile: nur lesen (kein „+ Termin“), und Home Assistant lädt den Kalende
 1. Lade [`kalender-karte.js`](kalender-karte.js) herunter.
 2. Kopiere die Datei nach **`/config/www/`**.
 3. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/kalender-karte.js?v=1.5.0`
+   - URL: `/local/kalender-karte.js?v=1.6.0`
    - Ressourcentyp: **JavaScript-Modul**
 4. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 5. Karte hinzufügen: **+ Karte hinzufügen → „Kalender-Karte“**.
@@ -215,6 +215,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 *Vorschaubilder mit Beispieldaten im Browser erzeugt.*
 
 ## Changelog
+
+### 1.6.0
+- Designs IOS, Tec und Silence: Farben in Kachel, Pop-ups, Detail-Fenstern und Graphen durchgehend angepasst (Pop-up-Hintergründe nicht mehr grau, eigene Farbpalette je Design, Silence einfarbig mit Rot nur für Fehler). Modern unverändert.
 
 ### 1.5.0
 - Die Designs gibt es jetzt auch als echte Home-Assistant-Themes „HasOS Modern/IOS/Tec/Silence“: wählbar im Profil (Theme) und pro Ansicht („Design“), die Karten folgen dem Theme automatisch.

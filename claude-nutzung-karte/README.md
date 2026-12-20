@@ -2,7 +2,7 @@
 
 Eigene Home-Assistant-Karte (`custom:claude-nutzung-karte`), die die Nutzung deines Claude-Abos anzeigt: das 5-Stunden-Session-Limit, das Wochenlimit und optional ein drittes Limit (z. B. Woche · Sonnet). Mit Fortschrittsbalken, Plan-Strich, Reset-Countdown, Prognose und einem Pop-up mit Details und Verlaufsgraphen.
 
-**Aktuelle Version:** 1.10.0
+**Aktuelle Version:** 1.11.0
 
 ## Schnellstart
 
@@ -52,7 +52,7 @@ Andere Quellen gehen auch, z. B. ccusage-mqtt. Als Reset-Sensor nimmt die Karte 
    Wenn du den Ordner `www` neu angelegt hast, starte Home Assistant einmal neu.
 2. Gehe zu **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
 3. Trage ein:
-   - URL: `/local/claude-nutzung-karte.js?v=1.10.0`
+   - URL: `/local/claude-nutzung-karte.js?v=1.11.0`
    - Ressourcen-Typ: **JavaScript-Modul**
 4. Leere den Browser-Cache:
    - am PC mit **Strg + F5**
@@ -241,6 +241,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 > Ein Bild vom Verlaufs-Pop-up (neu in v1.3.0) folgt noch.
 
 ## Changelog
+
+### 1.11.0
+- Designs IOS, Tec und Silence: Farben in Kachel, Pop-ups, Detail-Fenstern und Graphen durchgehend angepasst (Pop-up-Hintergründe nicht mehr grau, eigene Farbpalette je Design, Silence einfarbig mit Rot nur für Fehler). Modern unverändert.
 
 ### 1.10.0
 - Die Designs gibt es jetzt auch als echte Home-Assistant-Themes „HasOS Modern/IOS/Tec/Silence“: wählbar im Profil (Theme) und pro Ansicht („Design“), die Karten folgen dem Theme automatisch.

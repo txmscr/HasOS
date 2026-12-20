@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte, die auf einen Blick zeigt, **was im Haus gerade an od
 
 Die Räume kommen aus den **Bereichen** von Home Assistant: „Räume automatisch anlegen“ im Editor legt für jeden Bereich einen Raum-Block mit seinen Lichtern, Schaltern, Rollläden, Kontakten und Heizungen an.
 
-**Aktuelle Version:** 1.5.0
+**Aktuelle Version:** 1.6.0
 
 ## Schnellstart
 
@@ -105,7 +105,7 @@ Ohne HACS:
 
 1. [`haus-status-karte.js`](haus-status-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/haus-status-karte.js?v=1.5.0`
+   - URL: `/local/haus-status-karte.js?v=1.6.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Haus-Status Karte“**.
@@ -175,6 +175,9 @@ Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
 Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](https://github.com/txmscr/HasOS#farben--bei-allen-karten-gleich)): `kachel_hintergrund`, `kachel_farbe`, `kachel_bild`, `kachel_abdunkeln`, `verlauf`, `verlauf_modus`, `verlauf_farbe`, `verlauf_staerke`, `verlauf_position`, `popup_hintergrund`, `popup_farbe`, `popup_bild`, `popup_abdunkeln`, `block_hintergrund`, `block_farbe`, `block_deckkraft`, `akzent`, `akzent_farbe`. Die Akzentfarbe (Standard Creme) färbt eingeschaltete Lichter, Schalter und den gewählten Filter.
 
 ## Changelog
+
+### 1.6.0
+- Designs IOS, Tec und Silence: Farben in Kachel, Pop-ups, Detail-Fenstern und Graphen durchgehend angepasst (Pop-up-Hintergründe nicht mehr grau, eigene Farbpalette je Design, Silence einfarbig mit Rot nur für Fehler). Modern unverändert.
 
 ### 1.5.0
 - Die Designs gibt es jetzt auch als echte Home-Assistant-Themes „HasOS Modern/IOS/Tec/Silence“: wählbar im Profil (Theme) und pro Ansicht („Design“), die Karten folgen dem Theme automatisch.

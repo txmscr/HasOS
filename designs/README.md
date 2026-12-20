@@ -2,7 +2,7 @@
 
 Alle HasOS-Karten gibt es in **vier Designs**. Das Design ändert Form und Farben von Kacheln, Pop-ups, Detail-Fenstern, Graphen und Knöpfen. Auch **fremde Karten** (z. B. die normalen Home-Assistant-Karten oder Karten anderer Entwickler) passen sich an, soweit sie die üblichen Home-Assistant-Theme-Werte nutzen (Kartenhintergrund, Ecken, Rahmen, Akzent- und Textfarben, Schrift).
 
-**Aktuelle Version:** 1.1.0 (HasOS 2.16.0)
+**Aktuelle Version:** 1.2.0 (HasOS 2.17.0)
 
 | Design | Aussehen |
 |---|---|
@@ -10,6 +10,8 @@ Alle HasOS-Karten gibt es in **vier Designs**. Das Design ändert Form und Farbe
 | **HasOS IOS** | Bunter Farbverlauf als Hintergrund, Karten aus dunklem Glas, sehr runde Formen, Akzent Orange |
 | **HasOS Tec** | Eckiges Terminal-Design: Cyan, dünne Rahmen, Terminal-Schrift |
 | **HasOS Silence** | Ganz ruhig: dunkles Blaugrau, fast einfarbig. Nur Fehler werden rot. |
+
+Jedes Design hat feste Farben: Pop-ups, Blöcke, Graphen und Statusfarben werden an das Design angepasst (Tec: Cyan/Amber-Palette, IOS: Apple-Systemfarben, Silence: einfarbig). Das gilt unabhängig davon, welches Home-Assistant-Theme sonst aktiv ist.
 
 ## Design wählen
 
@@ -56,9 +58,16 @@ Kachel, fremde Karte und Pop-up je Design:
 |:---:|:---:|
 | <img src="images/tec.png" width="420"> | <img src="images/silence.png" width="420"> |
 
+Pop-ups im Vergleich (oben links Modern, oben rechts IOS, unten links Tec, unten rechts Silence):
+
+| Energie-Fluss | Claude-Nutzung |
+|:---:|:---:|
+| <img src="images/alle-energie-fluss.png" width="420"> | <img src="images/alle-claude-nutzung.png" width="420"> |
+
 ## Changelog
 
 | Version | Änderung |
 |---|---|
+| 1.2.0 | Farben in allen Pop-ups und Graphen durchgehend angepasst, Pop-ups nicht mehr grau, eigene Farbpalette je Design |
 | 1.1.0 | Die Designs gibt es jetzt auch als Home-Assistant-Themes (Profil und pro Ansicht wählbar) |
 | 1.0.0 | Erste Version (HasOS 2.15.0): vier Designs, Entität „HasOS Design“, Option `design` pro Karte, Anpassung fremder Karten |
