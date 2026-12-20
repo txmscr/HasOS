@@ -34,6 +34,7 @@ ENTITIES = (
     ),
     ("sensor.bestellungen", "orders", "Bestellungen"),
     ("switch.paket_tracker_geschenkmodus", "gift_mode", "Geschenkmodus"),
+    ("select.hasos_design", "design", "HasOS Design"),  # new in 2.15.0
     (f"sensor.paket_{NUMBER}", NUMBER, "Oma"),
     ("calendar.pakete", "calendar", "Pakete"),
 )
