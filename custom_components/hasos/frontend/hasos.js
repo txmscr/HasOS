@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.20.1)
+/*! HasOS – Home Assistant Karten (Paket v2.21.0)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, proxmox-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -33413,7 +33413,7 @@ function hpAktivieren(Klasse, opt = {}) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
 
-/* ===== proxmox-karte v1.0.1 ===== */
+/* ===== proxmox-karte v1.1.0 ===== */
 try {
 /*
  * proxmox-karte.js  –  v1.0.1
@@ -33426,7 +33426,7 @@ try {
  * HasOS-Integration „Proxmox VE“ (API-Token bleibt in Home Assistant).
  */
 (() => {
-  const VERSION = '1.0.1';
+  const VERSION = '1.1.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -34735,8 +34735,10 @@ function hpAktivieren(Klasse, opt = {}) {
       position:relative; height:100%; min-height:120px; box-sizing:border-box; padding:14px; border-radius:22px; overflow:hidden;
       background:var(--ha-card-background, var(--card-background-color, #1c1c1e));
       border:1px solid rgba(255,255,255,0.06);
-      display:flex; flex-direction:column; gap:12px; color:#fff; -webkit-tap-highlight-color:transparent;
+      display:grid; grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr)); grid-auto-flow:row dense; align-content:start; gap:12px 16px; color:#fff; -webkit-tap-highlight-color:transparent;
     }
+    .tb { display:flex; flex-direction:column; gap:12px; min-width:0; }
+    .tb.voll { grid-column:1 / -1; }
     ${BAR_CSS}
     .kopf { display:flex; align-items:center; gap:12px; cursor:pointer; }
     .k-ic { width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:0 0 auto;
@@ -34818,7 +34820,7 @@ function hpAktivieren(Klasse, opt = {}) {
     .tab:hover { background:rgba(255,255,255,0.06); }
     .tab.act { background:var(--pk-akzent, #efeae2); color:var(--pk-akzent-text, #222); }
     .tab ha-icon { --mdc-icon-size:18px; }
-    .body { flex:1 1 auto; min-height:0; overflow:auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(310px,1fr)); gap:14px; align-content:start; }
+    .body { flex:1 1 auto; min-height:0; overflow:auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); grid-auto-flow:row dense; gap:14px; align-content:start; }
     .blk { background:var(--pk-blockbg, rgba(255,255,255,0.05)); border-radius:20px; padding:14px; border:1px solid rgba(255,255,255,0.05); min-width:0; }
     .blk.voll { grid-column:1 / -1; }
     .b-head { display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:13px; font-weight:700; color:#e6e6e6; text-transform:uppercase; letter-spacing:.04em; }
@@ -35203,7 +35205,11 @@ function hpAktivieren(Klasse, opt = {}) {
       if (!this._built) this._buildTile();
       const card = this.shadowRoot.querySelector('ha-card');
       card.style.background = hfKachel(this._config).bg;
-      card.innerHTML = this._config.kachel.filter((b) => b.an !== false).map((b) => this._tileBlock(b)).join('')
+      card.innerHTML = this._config.kachel.filter((b) => b.an !== false).map((b) => {
+        const h = this._tileBlock(b);
+        /* Kopf und Listen über die volle Breite, kleine Blöcke (Zähler, Auslastung, Hinweise) nebeneinander */
+        return h ? `<div class="tb ${b.typ === 'kopf' || b.typ === 'liste' ? 'voll' : ''}">${h}</div>` : '';
+      }).join('')
         || '<div class="leer">Keine Blöcke aktiv. Im Editor unter „Titel-Kachel“ hinzufügen.</div>';
     }
 
@@ -35364,7 +35370,25 @@ function hpAktivieren(Klasse, opt = {}) {
       } catch (err) { console.error('proxmox-karte', err); html = `<div class="blk voll"><div class="hinw bad">Anzeigefehler: ${esc(err.message)}</div></div>`; }
       body.innerHTML = html || '<div class="blk voll"><div class="leer hinw">Nichts zu zeigen. Im Editor sind alle Abschnitte dieser Ansicht ausgeschaltet.</div></div>';
       if (sanft) body.scrollTop = top;
+      this._spalten(body);
+      if (!body._pkRo && window.ResizeObserver) { body._pkRo = new ResizeObserver(() => this._spalten(body)); body._pkRo.observe(body); }
       this._bindGraphs(body);
+    }
+    /* Spaltenzahl so wählen, dass die kleinen Blöcke die Breite füllen (keine leeren Spalten, möglichst wenig Lücken);
+       auf dem Handy bleibt es eine Spalte, große Blöcke (Verlauf, Listen) gehen immer über die volle Breite. */
+    _spalten(body) {
+      const w = body.clientWidth;
+      if (!w) return;
+      const klein = body.querySelectorAll(':scope > .blk:not(.voll)').length;
+      const passt = Math.max(1, Math.floor((w + 14) / 314));
+      let best = 1, rest = Infinity;
+      for (let c = 1; c <= Math.min(passt, Math.max(1, klein)); c++) {
+        const leer = (c - (klein % c)) % c;
+        if (c === 1 && klein > 1 && passt > 1) continue;
+        if (leer <= rest) { best = c; rest = leer; }
+      }
+      const v = `repeat(${best}, minmax(0, 1fr))`;
+      if (body.style.gridTemplateColumns !== v) body.style.gridTemplateColumns = v;
     }
     _bindGraphs(body) {
       body.querySelectorAll('.cw[data-sid]').forEach((cw) => {
@@ -36303,7 +36327,7 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c PROXMOX-KARTE %c v${VERSION} `, 'background:#e8b04a;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("proxmox-karte 1.0.1");
+  __hasosKarten.push("proxmox-karte 1.1.0");
 } catch (e) {
   console.error("HasOS: proxmox-karte konnte nicht geladen werden", e);
 }
@@ -50953,7 +50977,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.20.1 ",
+  "%c HasOS %c v2.21.0 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
