@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.18.0)
+/*! HasOS – Home Assistant Karten (Paket v2.18.1)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -37,7 +37,7 @@ const AW_VERSION = "1.6.0";
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -311,7 +311,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -426,7 +425,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -3805,7 +3803,7 @@ const AK_VERSION = "1.6.0";
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -4079,7 +4077,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -4194,7 +4191,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -6632,7 +6628,7 @@ const CNK_VERSION = '1.12.0';
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -6906,7 +6902,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -7021,7 +7016,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -8972,7 +8966,7 @@ const DK_VERSION = "1.13.0";
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -9246,7 +9240,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -9361,7 +9354,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -12056,7 +12048,7 @@ const EFK_VERSION = "2.15.0";
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -12330,7 +12322,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -12445,7 +12436,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -16134,7 +16124,7 @@ const EK_VERSION = "1.7.0";
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -16408,7 +16398,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -16523,7 +16512,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -19853,7 +19841,7 @@ const HS_VERSION = "1.7.0";
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -20127,7 +20115,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -20242,7 +20229,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -22711,7 +22697,7 @@ try {
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -22985,7 +22971,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -23100,7 +23085,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -24663,7 +24647,7 @@ const KK_VERSION = '1.11.0';
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -24937,7 +24921,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -25052,7 +25035,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -27342,7 +27324,7 @@ const MK_VERSION = "1.6.0";
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -27616,7 +27598,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -27731,7 +27712,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -30238,7 +30218,7 @@ try {
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -30512,7 +30492,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -30627,7 +30606,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -33120,7 +33098,7 @@ const RK_VERSION = "1.19.0";
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -33394,7 +33372,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -33509,7 +33486,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -36080,7 +36056,7 @@ const SK_VERSION = "1.6.0";
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -36354,7 +36330,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -36469,7 +36444,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -39298,7 +39272,7 @@ try {
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -39572,7 +39546,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -39687,7 +39660,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -41322,7 +41294,7 @@ const SK_VERSION = "1.5.0";
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -41596,7 +41568,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -41711,7 +41682,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -44797,7 +44767,7 @@ console.info(`%c SPOTIFY-KARTE %c v${SK_VERSION} `, "background:#1db954;color:#0
   console.error("HasOS: spotify-karte konnte nicht geladen werden", e);
 }
 
-/* ===== wetter-popup-karte v1.9.0 ===== */
+/* ===== wetter-popup-karte v1.9.1 ===== */
 try {
 /*
  * Wetter Pop-up Karte – custom:wetter-popup-karte
@@ -44807,14 +44777,14 @@ try {
  *         alles anklickbar: Verlaufsgraphen, Stunden-Details, Tages-Details
  * Alles über den visuellen Editor anpassbar.
  */
-const WPK_VERSION = '1.9.0';
+const WPK_VERSION = '1.9.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.0';
+const HF_VERSION = '1.4.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -45088,7 +45058,6 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
-    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -45203,7 +45172,6 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
-    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -47639,13 +47607,13 @@ if (!window.customCards.some((c) => c.type === WPK_TAG)) {
 
 console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#5089a6;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 
-  __hasosKarten.push("wetter-popup-karte 1.9.0");
+  __hasosKarten.push("wetter-popup-karte 1.9.1");
 } catch (e) {
   console.error("HasOS: wetter-popup-karte konnte nicht geladen werden", e);
 }
 
 console.info(
-  "%c HasOS %c v2.18.0 ",
+  "%c HasOS %c v2.18.1 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
