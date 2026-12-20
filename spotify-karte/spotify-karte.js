@@ -17,14 +17,14 @@
  *                Ressource: /local/spotify-karte.js?v=1.0.1   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.5.0";
+const SK_VERSION = "1.5.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -470,8 +470,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -820,6 +830,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -827,8 +839,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;

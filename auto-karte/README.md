@@ -59,7 +59,7 @@ Ohne HACS:
 
 1. [`auto-karte.js`](auto-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/auto-karte.js?v=1.6.0`
+   - URL: `/local/auto-karte.js?v=1.6.1`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Auto Karte“**.
@@ -359,6 +359,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 *Vorschaubilder mit Beispieldaten im Browser erzeugt, ohne Bild des Autos (eingebaute Zeichnung).*
 
 ## Changelog
+
+### 1.6.1
+- Designs gelten jetzt auch, wenn das Pop-up als Karte im Dashboard liegt (Pop-up als Karte); vorher blieb es im Standard-Design.
 
 ### 1.6.0
 - Designs: Silence mit gedeckten, unterscheidbaren Farbtönen je Wert (Balken, Graphen) und dunkler Balken-Spur, Rot nur bei Fehlern; IOS-Wetter-Pop-up als buntes Wandbild statt grauem Glas. Modern unverändert.

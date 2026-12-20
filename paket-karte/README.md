@@ -232,6 +232,9 @@ Die Vorschaubilder sind mit Testpaketen erzeugt.
 
 ## Changelog
 
+### 1.15.1
+- Designs gelten jetzt auch, wenn das Pop-up als Karte im Dashboard liegt (Pop-up als Karte); vorher blieb es im Standard-Design.
+
 ### 1.15.0
 - Designs: Silence mit gedeckten, unterscheidbaren Farbtönen je Wert (Balken, Graphen) und dunkler Balken-Spur, Rot nur bei Fehlern; IOS-Wetter-Pop-up als buntes Wandbild statt grauem Glas. Modern unverändert.
 
