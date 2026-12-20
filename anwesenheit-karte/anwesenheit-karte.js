@@ -18,14 +18,14 @@
  *                Ressource: /local/anwesenheit-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AW_VERSION = "1.6.1";
+const AW_VERSION = "1.6.2";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.2';
+const HF_VERSION = '1.4.3';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -358,7 +358,7 @@ const hdFarbe = (s, d, prop) => {
       if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
       const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.popup : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
       if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
@@ -373,7 +373,7 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (/-verlauf$/.test(prop) && d.glas) return d.popup;
   if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
@@ -441,7 +441,16 @@ const hdCss = (css, key, d) => {
   const ck = key + '\u0000' + css;
   let r = hdCssCache.get(ck);
   if (r !== undefined) return r;
-  r = css.replace(/([^{}]*)\{([^{}]*)\}/g, (m, sel, body) => (/^\s*@(font-face|keyframes)/.test(sel) ? `${sel}{${hdDekl(body, d)}}` : `${sel}{${hdDekl(body, d)}}`));
+  r = css.replace(/([^{}]*)\{([^{}]*)\}/g, (m, sel, body) => {
+    /* Glas: jedes Pop-up-Fenster (auch Unter-Pop-ups) bekommt dieselbe dichte Glasfläche, jede Abdunkelung dieselbe Unschärfe */
+    const fenster = d.glas && !/@/.test(sel) && sel.split(',').some((x) => /(dlg|dialog|fenster|popup|sheet|modal)[\w-]*$/i.test(x.trim().split(/[\s>+~]+/).pop().replace(/:[\w-]+(\([^)]*\))?/g, '')));
+    let neu = hdDekl(body, fenster ? (d.__alsPopup || (d.__alsPopup = { ...d, flaeche: d.popup })) : d);
+    if (d.glas && /background/.test(body) && !/@/.test(sel)) {
+      if (fenster) { /* nichts weiter */ }
+      else if (/(^|[\s.,>])(sub)?(ov|overlay|backdrop|bd)(\.show)?\s*$/i.test(sel.trim().split(',').pop()) && /rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0?\.[1-9]/.test(body) && !/backdrop-filter/.test(body)) neu = neu.replace(/;?\s*$/, '') + ';backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)';
+    }
+    return `${sel}{${neu}}`;
+  });
   if (hdCssCache.size > 3000) hdCssCache.clear();
   hdCssCache.set(ck, r);
   return r;

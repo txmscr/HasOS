@@ -62,7 +62,7 @@ Nachteile: nur lesen (kein „+ Termin“), und Home Assistant lädt den Kalende
 1. Lade [`kalender-karte.js`](kalender-karte.js) herunter.
 2. Kopiere die Datei nach **`/config/www/`**.
 3. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/kalender-karte.js?v=1.7.1`
+   - URL: `/local/kalender-karte.js?v=1.7.2`
    - Ressourcentyp: **JavaScript-Modul**
 4. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 5. Karte hinzufügen: **+ Karte hinzufügen → „Kalender-Karte“**.
@@ -215,6 +215,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 *Vorschaubilder mit Beispieldaten im Browser erzeugt.*
 
 ## Changelog
+
+### 1.7.2
+- Design IOS: alle Pop-ups und Unter-Pop-ups (z. B. Wetter-Tag) haben jetzt dasselbe dichte, matte Glas wie die anderen Karten, Abdunkelung einheitlich mit Unschärfe.
 
 ### 1.7.1
 - Designs gelten jetzt auch, wenn das Pop-up als Karte im Dashboard liegt (Pop-up als Karte); vorher blieb es im Standard-Design.

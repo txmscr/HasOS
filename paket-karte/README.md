@@ -232,6 +232,9 @@ Die Vorschaubilder sind mit Testpaketen erzeugt.
 
 ## Changelog
 
+### 1.15.2
+- Design IOS: alle Pop-ups und Unter-Pop-ups (z. B. Wetter-Tag) haben jetzt dasselbe dichte, matte Glas wie die anderen Karten, Abdunkelung einheitlich mit Unschärfe.
+
 ### 1.15.1
 - Designs gelten jetzt auch, wenn das Pop-up als Karte im Dashboard liegt (Pop-up als Karte); vorher blieb es im Standard-Design.
 
