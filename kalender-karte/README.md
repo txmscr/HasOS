@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für deine Termine, z. B. aus dem **Google Kalender**. Die Kachel zeigt die nächsten Termine, nach Tag gruppiert. Ein Klick öffnet ein Pop-up mit der Monatsansicht, der Tagesliste und den Details jedes Termins. Neue Termine legst du direkt im Pop-up an.
 
-**Aktuelle Version:** 1.3.2
+**Aktuelle Version:** 1.4.0
 
 ## Schnellstart
 
@@ -173,6 +173,19 @@ popup_als_karte: true
 
 ![Pop-up als Karte](images/popup-als-karte.png)
 
+## Designs
+
+Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
+
+```yaml
+type: custom:kalender-karte
+design: tec   # global (Standard), modern, ios, tec oder silence
+```
+
+| Option | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
+
 ## Vorschau
 
 **Kachel**
@@ -202,6 +215,9 @@ popup_als_karte: true
 *Vorschaubilder mit Beispieldaten im Browser erzeugt.*
 
 ## Changelog
+
+### 1.4.0
+- Neu: vier Designs (HasOS Modern, IOS, Tec, Silence) für Kachel, Pop-ups und Graphen, zentral über die Entität „HasOS Design“ oder pro Karte im Editor (Farben → Design). Modern bleibt unverändert.
 
 ### 1.3.2
 - Fehler behoben (Pop-up als Karte): Detail-Fenster (z. B. Verlauf, Tag, Kamera-Vollbild) liegen jetzt über allen anderen Karten und in voller Größe, auch wenn die Karte verkleinert ist

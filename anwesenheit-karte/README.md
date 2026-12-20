@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte für **Präsenzmelder mit Zonen**, z. B. **Aqara FP400
 
 Die Kachel zeigt **wo gerade jemand ist** (Raum, Zone, seit wann), eine Leiste aller Räume, einen **kleinen Raumplan** des belegten Raums und die Infos, die **du im Editor auswählst**. Ein Tipp öffnet ein großes Pop-up mit frei anordnenbaren Blöcken. Herzstück sind die **Raumpläne**: Zonen wie „Bett“, „Schreibtisch“ oder „Sofa“ liegen als farbige Flächen im Grundriss, mit gezeichneten Möbeln, Türen und dem Sichtfeld des Sensors. **Ist jemand in einer Zone, leuchtet sie** und ein Personen-Punkt pulsiert. **Alles ist antippbar** und öffnet ein Detail mit Dauer und Verlauf.
 
-**Aktuelle Version:** 1.2.2
+**Aktuelle Version:** 1.3.0
 
 ## Schnellstart
 
@@ -45,6 +45,19 @@ popup_als_karte: true
 | Option | Werte | Standard | Beschreibung |
 |---|---|---|---|
 | `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+
+## Designs
+
+Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
+
+```yaml
+type: custom:anwesenheit-karte
+design: tec   # global (Standard), modern, ios, tec oder silence
+```
+
+| Option | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
 
 ## Vorschau
 
@@ -327,6 +340,7 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 
 | Version | Änderung |
 |---|---|
+| 1.3.0 | Neu: vier Designs (HasOS Modern, IOS, Tec, Silence) für Kachel, Pop-ups und Graphen, zentral über die Entität „HasOS Design“ oder pro Karte im Editor (Farben → Design). Modern bleibt unverändert. |
 | 1.2.2 | Fehler behoben (Pop-up als Karte): Detail-Fenster (z. B. Verlauf, Tag, Kamera-Vollbild) liegen jetzt über allen anderen Karten und in voller Größe, auch wenn die Karte verkleinert ist |
 | 1.2.1 | Fehler behoben (Pop-up als Karte): Karte wird nach dem Verschieben im Raster wieder angezeigt, Bearbeiten-Symbole im Dashboard nicht mehr verdeckt, Hintergrund füllt die ganze Karte. Der Schalter steht jetzt im Abschnitt „Farben“ |
 | 1.2.0 | Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts |

@@ -2,7 +2,7 @@
 
 Eine Home-Assistant-Karte für **Spotify**: Die Kachel zeigt **Cover, Titel, Fortschritt, Steuerung, Lautstärke, das aktuelle Gerät** und deine **Playlists zum direkten Antippen**. Ein Tipp öffnet ein Pop-up mit frei anordnenbaren Blöcken: große Wiedergabe, **alle Spotify-Connect-Geräte** (antippen = dort weiterspielen), **Playlists**, **Bibliothek** (Lieblingssongs, Alben, Künstler, Podcasts, Zuletzt gehört, Top-Titel), **Suche**, **Warteschlange**, Favoriten und ein **Einschlaf-Timer**. Playlists, Alben und Künstler öffnen sich mit allen Titeln: einen Titel antippen spielt die Playlist ab dort, das Plus hängt ihn an die Warteschlange.
 
-**Aktuelle Version:** 1.1.3
+**Aktuelle Version:** 1.2.0
 
 ## Voraussetzungen
 
@@ -85,6 +85,19 @@ popup_als_karte: true
 | Option | Werte | Standard | Beschreibung |
 |---|---|---|---|
 | `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+
+## Designs
+
+Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
+
+```yaml
+type: custom:spotify-karte
+design: tec   # global (Standard), modern, ios, tec oder silence
+```
+
+| Option | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
 
 ## Vorschau
 
@@ -189,6 +202,9 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 - Lieblingssongs speichern („Herz“) geht nicht, weil die Spotify-Integration von Home Assistant dafür keine Berechtigung anfragt.
 
 ## Changelog
+
+### 1.2.0
+- Neu: vier Designs (HasOS Modern, IOS, Tec, Silence) für Kachel, Pop-ups und Graphen, zentral über die Entität „HasOS Design“ oder pro Karte im Editor (Farben → Design). Modern bleibt unverändert.
 
 | Version | Änderung |
 |---|---|

@@ -199,6 +199,19 @@ popup_als_karte: true
 
 ![Pop-up als Karte](images/popup-als-karte.png)
 
+## Designs
+
+Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
+
+```yaml
+type: custom:wetter-popup-karte
+design: tec   # global (Standard), modern, ios, tec oder silence
+```
+
+| Option | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
+
 ## Vorschau
 
 **Kachel**
@@ -214,6 +227,9 @@ popup_als_karte: true
 ![Farboptionen](images/vorschau-farben.png)
 
 ## Changelog
+
+### 1.6.0
+- Neu: vier Designs (HasOS Modern, IOS, Tec, Silence) für Kachel, Pop-ups und Graphen, zentral über die Entität „HasOS Design“ oder pro Karte im Editor (Farben → Design). Modern bleibt unverändert.
 
 ### 1.5.2
 - Fehler behoben (Pop-up als Karte): Detail-Fenster (z. B. Verlauf, Tag, Kamera-Vollbild) liegen jetzt über allen anderen Karten und in voller Größe, auch wenn die Karte verkleinert ist

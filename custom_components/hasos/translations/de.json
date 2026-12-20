@@ -431,6 +431,11 @@
     }
   },
   "entity": {
+    "select": {
+      "design": {
+        "name": "HasOS Design"
+      }
+    },
     "switch": {
       "gift_mode": {
         "name": "Geschenkmodus"

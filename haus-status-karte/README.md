@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte, die auf einen Blick zeigt, **was im Haus gerade an od
 
 Die Räume kommen aus den **Bereichen** von Home Assistant: „Räume automatisch anlegen“ im Editor legt für jeden Bereich einen Raum-Block mit seinen Lichtern, Schaltern, Rollläden, Kontakten und Heizungen an.
 
-**Aktuelle Version:** 1.3.3
+**Aktuelle Version:** 1.4.0
 
 ## Schnellstart
 
@@ -51,6 +51,19 @@ popup_als_karte: true
 
 ![Pop-up als Karte](images/popup-als-karte.png)
 
+## Designs
+
+Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
+
+```yaml
+type: custom:haus-status-karte
+design: tec   # global (Standard), modern, ios, tec oder silence
+```
+
+| Option | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
+
 ## Vorschau
 
 | Kachel | Pop-up (nur was an oder offen ist) |
@@ -92,7 +105,7 @@ Ohne HACS:
 
 1. [`haus-status-karte.js`](haus-status-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/haus-status-karte.js?v=1.1.0`
+   - URL: `/local/haus-status-karte.js?v=1.4.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Haus-Status Karte“**.
@@ -162,6 +175,9 @@ Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
 Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](https://github.com/txmscr/HasOS#farben--bei-allen-karten-gleich)): `kachel_hintergrund`, `kachel_farbe`, `kachel_bild`, `kachel_abdunkeln`, `verlauf`, `verlauf_modus`, `verlauf_farbe`, `verlauf_staerke`, `verlauf_position`, `popup_hintergrund`, `popup_farbe`, `popup_bild`, `popup_abdunkeln`, `block_hintergrund`, `block_farbe`, `block_deckkraft`, `akzent`, `akzent_farbe`. Die Akzentfarbe (Standard Creme) färbt eingeschaltete Lichter, Schalter und den gewählten Filter.
 
 ## Changelog
+
+### 1.4.0
+- Neu: vier Designs (HasOS Modern, IOS, Tec, Silence) für Kachel, Pop-ups und Graphen, zentral über die Entität „HasOS Design“ oder pro Karte im Editor (Farben → Design). Modern bleibt unverändert.
 
 | Version | Änderung |
 |---|---|
