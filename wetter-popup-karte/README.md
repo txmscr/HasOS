@@ -54,7 +54,7 @@ Alle Einstellungen sind im visuellen Editor verfügbar.
 
 1. **Datei kopieren:** Lege `wetter-popup-karte.js` in den Ordner `/config/www/` deiner Home-Assistant-Installation (z. B. über den File Editor, Samba oder Studio Code Server). Gibt es den Ordner `www` noch nicht, lege ihn an und starte Home Assistant einmal neu.
 2. **Ressource einbinden:** Öffne **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
-   - URL: `/local/wetter-popup-karte.js?v=1.9.0`
+   - URL: `/local/wetter-popup-karte.js?v=1.9.1`
    - Ressourcentyp: **JavaScript-Modul**
 3. **Browser-Cache leeren:** Lade die Seite mit **Strg+F5** neu (Mac: Cmd+Shift+R). In der Companion-App: Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen.
 4. **Karte hinzufügen:** Dashboard bearbeiten → Karte hinzufügen → „Wetter Pop-up Karte“ suchen.
@@ -227,6 +227,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 ![Farboptionen](images/vorschau-farben.png)
 
 ## Changelog
+
+### 1.9.1
+- Design IOS: Wetter-Pop-up wieder im dunklen Glas wie die anderen Karten (bunter Hintergrund aus 1.9.0 zurückgenommen).
 
 ### 1.9.0
 - Designs: Silence mit gedeckten, unterscheidbaren Farbtönen je Wert (Balken, Graphen) und dunkler Balken-Spur, Rot nur bei Fehlern; IOS-Wetter-Pop-up als buntes Wandbild statt grauem Glas. Modern unverändert.
