@@ -113,7 +113,7 @@ async def test_single_instance(hass):
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     assert result["type"] is FlowResultType.MENU
-    assert result["menu_options"] == ["abfall", "claude"]
+    assert result["menu_options"] == ["abfall", "claude", "proxmox"]
     with patch(ORTE, return_value=[{"id": "90", "name": "Dieburg", "area_id": "0"}]):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": "abfall"}
@@ -127,7 +127,7 @@ async def test_menu_offers_parcels_waste_and_claude(hass):
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     assert result["type"] is FlowResultType.MENU
-    assert result["menu_options"] == ["pakete", "abfall", "claude"]
+    assert result["menu_options"] == ["pakete", "abfall", "claude", "proxmox"]
 
 
 async def test_reauth(hass):

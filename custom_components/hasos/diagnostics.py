@@ -44,6 +44,7 @@ from .const import (
     entry_country,
     is_abfall,
     is_claude,
+    is_proxmox,
     known_country,
 )
 from .coordinator import ParcelCoordinator
@@ -225,6 +226,22 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostics for the config entry."""
+    if is_proxmox(entry):
+        # Ohne Adresse, Token und Namen: nur, was Proxmox liefert.
+        pve = entry.runtime_data
+        daten = pve.data or {}
+        return {
+            "integration_version": VERSION,
+            "home_assistant_version": HA_VERSION,
+            "typ": "proxmox",
+            "last_update_success": pve.last_update_success,
+            "cluster": bool((daten.get("cluster") or {}).get("is_cluster")),
+            "pve_version": (daten.get("cluster") or {}).get("pve_version"),
+            "knoten": len(daten.get("nodes") or []),
+            "vms": sum(1 for g in daten.get("guests") or [] if g["type"] == "qemu"),
+            "container": sum(1 for g in daten.get("guests") or [] if g["type"] == "lxc"),
+            "storages": len(daten.get("storages") or []),
+        }
     if is_claude(entry):
         # Ohne Tokens, Name und E-Mail: nur, ob und was Claude liefert.
         claude = entry.runtime_data

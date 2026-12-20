@@ -56,6 +56,7 @@ from .const import (
     entry_country,
     is_abfall,
     is_claude,
+    is_proxmox,
     parcel_entries,
 )
 from .coordinator import ParcelCoordinator
@@ -65,6 +66,8 @@ from .http import ImportMailView
 from .lovelace_resource import async_ensure_resource
 from .mail.imap import MailboxClient, clean_security, looks_local
 from .models import person_configs
+from .proxmox import ProxmoxCoordinator
+from .proxmox_ws import async_register_proxmox_websocket
 from .spotify import async_register_spotify_websocket
 from .store import DuplicateParcel, ParcelStore
 from .themes import async_setup_themes
@@ -75,6 +78,7 @@ _LOGGER = logging.getLogger(__name__)
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.CALENDAR, Platform.SWITCH, Platform.SELECT]
 ABFALL_PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.CALENDAR]
 CLAUDE_PLATFORMS: list[Platform] = [Platform.SENSOR]
+PROXMOX_PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BINARY_SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 type ParcelConfigEntry = ConfigEntry[ParcelCoordinator]
@@ -448,6 +452,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     )
     async_register_websocket(hass)
     async_register_spotify_websocket(hass)
+    async_register_proxmox_websocket(hass)
     return True
 
 
@@ -458,6 +463,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ParcelConfigEntry) -> bo
         await claude.async_config_entry_first_refresh()
         entry.runtime_data = claude
         await hass.config_entries.async_forward_entry_setups(entry, CLAUDE_PLATFORMS)
+        entry.async_on_unload(entry.add_update_listener(_reload))
+        return True
+    if is_proxmox(entry):
+        proxmox = ProxmoxCoordinator(hass, entry)
+        await proxmox.async_config_entry_first_refresh()
+        entry.runtime_data = proxmox
+        await hass.config_entries.async_forward_entry_setups(entry, PROXMOX_PLATFORMS)
         entry.async_on_unload(entry.add_update_listener(_reload))
         return True
     if is_abfall(entry):
@@ -559,6 +571,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ParcelConfigEntry) -> b
     """Unload."""
     if is_claude(entry):
         platforms = CLAUDE_PLATFORMS
+    elif is_proxmox(entry):
+        platforms = PROXMOX_PLATFORMS
     else:
         platforms = ABFALL_PLATFORMS if is_abfall(entry) else PLATFORMS
     return await hass.config_entries.async_unload_platforms(entry, platforms)

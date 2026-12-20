@@ -7,7 +7,8 @@
         "menu_options": {
           "pakete": "Parcel tracking",
           "abfall": "Waste calendar (collection dates)",
-          "claude": "Claude usage (subscription limits)"
+          "claude": "Claude usage (subscription limits)",
+          "proxmox": "Proxmox VE (VMs, containers, storage)"
         }
       },
       "pakete": {
@@ -88,6 +89,29 @@
         "data": {
           "remove_old": "Remove the old integration (recommended)"
         }
+      },
+      "proxmox": {
+        "title": "Proxmox VE",
+        "description": "Connects a Proxmox cluster or a single host with an API token (read-only is enough).\n\nIn Proxmox: Datacenter → Permissions → API Tokens → Add. Untick “Privilege Separation” (or give the token the role PVEAuditor itself). Token ID looks like `root@pam!hasos`. Add the role PVEVMAdmin if the card may start and stop guests.",
+        "data": {
+          "pve_host": "Address of the host",
+          "pve_port": "Port",
+          "pve_token_id": "Token ID (user@realm!name)",
+          "pve_secret": "Token secret",
+          "pve_verify_ssl": "Check the certificate"
+        },
+        "data_description": {
+          "pve_host": "IP address or name of any node, e.g. 192.168.1.10. One node is enough for a cluster.",
+          "pve_verify_ssl": "Leave off for the self-signed certificate Proxmox ships with."
+        }
+      },
+      "proxmox_reauth": {
+        "title": "Proxmox: new token",
+        "description": "Proxmox rejected the token. Enter a valid token.",
+        "data": {
+          "pve_token_id": "Token ID (user@realm!name)",
+          "pve_secret": "Token secret"
+        }
       }
     },
     "error": {
@@ -100,7 +124,10 @@
       "abfall_ical_url": "Enter an address starting with https://, http:// or webcal://.",
       "abfall_ical_invalid": "No calendar could be loaded from this address.",
       "abfall_ical_empty": "The calendar has no upcoming dates.",
-      "claude_code_invalid": "This code didn't work. Open the sign-in link again and paste the new code."
+      "claude_code_invalid": "This code didn't work. Open the sign-in link again and paste the new code.",
+      "proxmox_cannot_connect": "Couldn't reach Proxmox. Check address and port.",
+      "proxmox_invalid_auth": "Proxmox rejected this token.",
+      "proxmox_ssl": "The certificate was not accepted. Turn off “Check the certificate” for a self-signed one."
     },
     "abort": {
       "single_instance_allowed": "HasOS is already set up.",
@@ -271,6 +298,14 @@
         "description": "How often HasOS asks Claude for your usage. Claude limits very frequent requests, 300 seconds (5 minutes) is a good value.",
         "data": {
           "update_interval": "Interval (seconds)"
+        }
+      },
+      "proxmox_optionen": {
+        "title": "Proxmox VE",
+        "description": "How often HasOS asks Proxmox. 15 seconds is a good value; the card shows these values.",
+        "data": {
+          "pve_interval": "Interval (seconds)",
+          "pve_verify_ssl": "Check the certificate"
         }
       }
     },

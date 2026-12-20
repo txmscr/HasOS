@@ -16,12 +16,13 @@ from . import ParcelConfigEntry
 from .abfall_entities import async_setup_sensors
 from .carriers.track17 import ENRICH_LOCATION
 from .claude_entities import async_setup_sensors as async_setup_claude_sensors
-from .const import CARRIER_OTHER, TRACK17_SOURCE, VERSION, is_abfall, is_claude
+from .const import CARRIER_OTHER, TRACK17_SOURCE, VERSION, is_abfall, is_claude, is_proxmox
 from .coordinator import ParcelCoordinator
 from .links import tracking_url
 from .models import PROGRESS_STEP, Parcel, ParcelStatus
 from .models import carrier_name as _carrier_name
 from .order_book import BookedOrder
+from .proxmox_entities import async_setup_sensors as async_setup_proxmox_sensors
 from .schedule import ParcelSummary, parcel_days_until, summarize
 
 
@@ -70,6 +71,9 @@ async def async_setup_entry(
 ) -> None:
     if is_claude(entry):
         await async_setup_claude_sensors(entry, async_add_entities)
+        return
+    if is_proxmox(entry):
+        await async_setup_proxmox_sensors(entry, async_add_entities)
         return
     if is_abfall(entry):
         await async_setup_sensors(entry, async_add_entities)

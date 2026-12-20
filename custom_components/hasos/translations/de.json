@@ -7,7 +7,8 @@
         "menu_options": {
           "pakete": "Paketverfolgung",
           "abfall": "Abfallkalender (Abfuhrtermine)",
-          "claude": "Claude-Nutzung (Abo-Limits)"
+          "claude": "Claude-Nutzung (Abo-Limits)",
+          "proxmox": "Proxmox VE (VMs, Container, Speicher)"
         }
       },
       "pakete": {
@@ -88,6 +89,29 @@
         "data": {
           "remove_old": "Alte Integration entfernen (empfohlen)"
         }
+      },
+      "proxmox": {
+        "title": "Proxmox VE",
+        "description": "Verbindet einen Proxmox-Cluster oder einen einzelnen Host per API-Token (nur Lesen reicht).\n\nIn Proxmox: Rechenzentrum → Berechtigungen → API-Token → Hinzufügen. „Privilegientrennung“ abwählen (oder dem Token selbst die Rolle PVEAuditor geben). Die Token-ID sieht so aus: `root@pam!hasos`. Mit der Rolle PVEVMAdmin darf die Karte Gäste starten und stoppen.",
+        "data": {
+          "pve_host": "Adresse des Hosts",
+          "pve_port": "Port",
+          "pve_token_id": "Token-ID (Benutzer@Realm!Name)",
+          "pve_secret": "Token-Secret",
+          "pve_verify_ssl": "Zertifikat prüfen"
+        },
+        "data_description": {
+          "pve_host": "IP-Adresse oder Name eines beliebigen Knotens, z. B. 192.168.1.10. Bei einem Cluster reicht einer.",
+          "pve_verify_ssl": "Aus lassen bei dem selbst signierten Zertifikat, das Proxmox mitbringt."
+        }
+      },
+      "proxmox_reauth": {
+        "title": "Proxmox: neues Token",
+        "description": "Proxmox hat das Token abgelehnt. Trage ein gültiges Token ein.",
+        "data": {
+          "pve_token_id": "Token-ID (Benutzer@Realm!Name)",
+          "pve_secret": "Token-Secret"
+        }
       }
     },
     "error": {
@@ -100,7 +124,10 @@
       "abfall_ical_url": "Gib eine Adresse ein, die mit https://, http:// oder webcal:// beginnt.",
       "abfall_ical_invalid": "Unter dieser Adresse ließ sich kein Kalender laden.",
       "abfall_ical_empty": "Der Kalender hat keine anstehenden Termine.",
-      "claude_code_invalid": "Mit diesem Code hat es nicht geklappt. Öffne den Anmelde-Link erneut und füge den neuen Code ein."
+      "claude_code_invalid": "Mit diesem Code hat es nicht geklappt. Öffne den Anmelde-Link erneut und füge den neuen Code ein.",
+      "proxmox_cannot_connect": "Proxmox ist nicht erreichbar. Prüfe Adresse und Port.",
+      "proxmox_invalid_auth": "Proxmox hat dieses Token abgelehnt.",
+      "proxmox_ssl": "Das Zertifikat wurde nicht akzeptiert. Bei einem selbst signierten „Zertifikat prüfen“ ausschalten."
     },
     "abort": {
       "single_instance_allowed": "HasOS ist bereits eingerichtet.",
@@ -271,6 +298,14 @@
         "description": "Wie oft HasOS den Verbrauch bei Claude abfragt. Sehr häufige Abfragen werden von Claude begrenzt, 300 Sekunden (5 Minuten) sind ein guter Wert.",
         "data": {
           "update_interval": "Abstand (Sekunden)"
+        }
+      },
+      "proxmox_optionen": {
+        "title": "Proxmox VE",
+        "description": "Wie oft HasOS Proxmox abfragt. 15 Sekunden sind ein guter Wert; die Karte zeigt diese Werte.",
+        "data": {
+          "pve_interval": "Abstand (Sekunden)",
+          "pve_verify_ssl": "Zertifikat prüfen"
         }
       }
     },

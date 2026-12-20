@@ -1,0 +1,94 @@
+# Proxmox-Karte (`custom:proxmox-karte`)
+
+Eine Home-Assistant-Karte für **Proxmox VE**: Hosts, Cluster, VMs, Container und Storages mit Auslastung, Hardware, Snapshots, Backups, Aufgaben und Verlaufsgraphen. Läuft mit einem einzelnen Host, einem Cluster und optional mit Proxmox Backup Server als Backup-Speicher. Die Daten kommen aus der **eigenen Proxmox-Integration von HasOS** (kein HACS-Zusatz nötig).
+
+**Aktuelle Version:** 1.0.0 (benötigt HasOS 2.20.0)
+
+> **Teststand:** Die Karte und die Integration sind mit Mock-Daten im Browser und mit Python-Tests (4970 grün) geprüft, **noch nicht an einem echten Proxmox und in einem echten Home Assistant**. Bitte melde, was nicht passt.
+
+## Schnellstart
+
+Zuerst die Integration einrichten (siehe unten), dann Dashboard → **Stift** → **+ Karte hinzufügen** → „Proxmox“ suchen **oder** **Manuell**:
+
+```yaml
+type: custom:proxmox-karte
+name: Proxmox
+```
+
+Alles Weitere stellst du im visuellen Editor ein.
+
+## Einrichtung der Integration
+
+1. In Proxmox: **Rechenzentrum → Berechtigungen → API-Token → Hinzufügen**.
+   - Benutzer z. B. `root@pam`, Token-ID z. B. `hasos`
+   - **Privilegientrennung** abwählen (oder dem Token die Rolle `PVEAuditor` geben)
+   - Das **Secret** wird nur einmal angezeigt, kopiere es.
+2. In Home Assistant: **Einstellungen → Geräte & Dienste → Integration hinzufügen → HasOS → Proxmox VE**.
+3. Eintragen: Host (IP oder Name), Port (Standard 8006), Token-ID im Format `benutzer@realm!tokenname`, Secret. „SSL-Zertifikat prüfen“ ist aus, weil Proxmox meist ein selbst signiertes Zertifikat hat.
+4. Das Token bleibt in Home Assistant. Der Browser spricht nur mit Home Assistant, nie direkt mit Proxmox (außer beim Konsolen-Knopf).
+
+**Rechte für Aktionen:** Für Start/Stop/Neustart/Snapshot brauchst du die Rolle `PVEVMAdmin`, für Backups zusätzlich `PVEDatastoreUser`. Nur lesen genügt mit `PVEAuditor`; Gast-Agent-Angaben (IP-Adressen) brauchen evtl. mehr Rechte, die Karte zeigt dann „Berechtigung fehlt“.
+
+## Installation der Karte
+
+Über HACS (HasOS) ist die Karte automatisch dabei. Von Hand:
+
+1. Lade [`proxmox-karte.js`](proxmox-karte.js) herunter und kopiere sie nach **`/config/www/`**.
+2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: URL `/local/proxmox-karte.js?v=1.0.0`, Typ **JavaScript-Modul**.
+3. Cache leeren: am PC **Strg + F5**, in der Companion-App Frontend-Cache zurücksetzen.
+
+> Bei Updates die Zahl hinter `?v=` erhöhen und den Cache leeren.
+
+## Funktionen
+
+- **Kachel** (komplett frei einstellbar): Blöcke Kopf, Zähler, Auslastung, Liste und Hinweise, jeweils an/aus, verschiebbar, duplizierbar
+- **Pop-up** mit Reitern Übersicht, Knoten, VMs, Container, Storages, Aufgaben; Reiter und Abschnitte je Ansicht an/aus und sortierbar
+- **Details** zu jedem Knoten, jeder VM, jedem Container und jedem Storage: Auslastung, Hardware, Netzwerk, Laufwerke, Snapshots, Backups, Aufgaben, SMART und ZFS
+- **Alles antippbar:** jeder Wert öffnet einen Graphen mit Zeitraum Stunde / Tag / Woche / Monat / Jahr
+- **Aktionen** (im Editor ein- und ausschaltbar, nur für Administratoren): Starten, Herunterfahren, Stoppen, Neustarten, Snapshot, Backup, jeweils mit Bestätigung
+- **Konsole:** ein Knopf, der die Proxmox-Konsole in einem neuen Fenster öffnet (nur Administratoren)
+- Farben, Designs (Modern, IOS, Tec, Silence) und „Pop-up als Karte“ wie bei allen HasOS-Karten
+
+Entitäten der Integration: Zusammenfassungs-Sensoren, CPU und RAM je Knoten, Belegung je Storage in Prozent, „Knoten online“ und „Gast läuft“ als Binärsensoren.
+
+## Grenzen
+
+- Proxmox liefert keine CPU-Temperatur, nur Festplatten-Temperaturen per SMART.
+- Netzwerk- und Platten-Zähler auf der Kachel sind seit dem Start summiert, die Graphen zeigen Raten.
+- Die Übersicht sehen alle HA-Benutzer, Details, Aktionen und Konsole nur Administratoren.
+
+## Optionen
+
+| Option | Bedeutung | Standard |
+|---|---|---|
+| `name` | Titel der Karte | Proxmox |
+| `icon` | Icon der Kachel | mdi:server |
+| `entry_id` | Eintrag, falls mehrere Proxmox eingerichtet sind | erster |
+| `aktionen` | Aktions-Knöpfe an/aus | an |
+| `konsole` | Konsolen-Knopf an/aus | an |
+| `aktualisieren` | Abfrage-Abstand der Karte in Sekunden | 15 |
+| `zeitraum` | Standard-Zeitraum der Graphen | Tag |
+| `schwelle_cpu`, `schwelle_ram`, `schwelle_speicher` | Warnschwelle in % | 80 / 85 / 85 |
+| `kritisch_speicher` | kritische Schwelle Storage in % | 95 |
+| `vorlagen_zeigen` | Vorlagen anzeigen | aus |
+| `verstecke_gaeste`, `verstecke_storages`, `verstecke_knoten` | Liste von Namen/IDs, die ausgeblendet werden | leer |
+| `kachel` | Blöcke der Kachel | siehe Editor |
+| `reiter` | Reiter im Pop-up | alle |
+| `ansicht_uebersicht`, `ansicht_knoten`, `ansicht_vm`, `ansicht_ct`, `ansicht_storage` | Abschnitte je Ansicht | alle |
+| Farben, `design`, `popup_als_karte` | wie bei allen Karten | – |
+
+Die genauen Werte setzt der Editor; im YAML erscheint nur, was vom Standard abweicht.
+
+## Vorschau
+
+<img src="images/kachel.png" width="320"> <img src="images/popup.png" width="420">
+
+<img src="images/popup-vm.png" width="420"> <img src="images/popup-knoten.png" width="420">
+
+<img src="images/popup-storage.png" width="420"> <img src="images/graph-cluster.png" width="420">
+
+Designs: <img src="images/kachel-tec.png" width="200"> <img src="images/kachel-ios.png" width="200"> <img src="images/kachel-silence.png" width="200">
+
+## Changelog
+
+- **Karte 1.0.0 / HasOS 2.20.0:** Erste Version mit eigener Proxmox-Integration.

@@ -5,12 +5,23 @@ from datetime import timedelta
 from typing import Any, Protocol
 
 DOMAIN = "hasos"
-VERSION = "2.19.1"
+VERSION = "2.20.0"
 
 # Art eines Eintrags: ohne Angabe die Paketverfolgung (wie vor v2.1.0), sonst "abfall".
 CONF_TYP = "typ"
 TYP_ABFALL = "abfall"
 TYP_CLAUDE = "claude"
+TYP_PROXMOX = "proxmox"
+# Proxmox VE (eigene Integration, ab 2.20.0)
+DEFAULT_PVE_INTERVAL = 15  # Sekunden
+MIN_PVE_INTERVAL = 5
+MAX_PVE_INTERVAL = 300
+CONF_PVE_INTERVAL = "pve_interval"
+CONF_PVE_HOST = "pve_host"
+CONF_PVE_PORT = "pve_port"
+CONF_PVE_TOKEN_ID = "pve_token_id"
+CONF_PVE_SECRET = "pve_secret"
+CONF_PVE_VERIFY_SSL = "pve_verify_ssl"
 # Claude-Nutzung (eigene Integration, ab 2.19.0)
 DEFAULT_CLAUDE_INTERVAL = 300  # Sekunden
 MIN_CLAUDE_INTERVAL = 60
@@ -342,9 +353,14 @@ def is_claude(entry: _Entry) -> bool:
     return entry.data.get(CONF_TYP) == TYP_CLAUDE
 
 
+def is_proxmox(entry: _Entry) -> bool:
+    """Ein Proxmox-Eintrag (Cluster oder einzelner Host, Zugriff per API-Token)."""
+    return entry.data.get(CONF_TYP) == TYP_PROXMOX
+
+
 def is_parcel(entry: _Entry) -> bool:
-    """Ein Eintrag der Paketverfolgung (weder Abfallkalender noch Claude-Nutzung)."""
-    return not is_abfall(entry) and not is_claude(entry)
+    """Ein Eintrag der Paketverfolgung (weder Abfallkalender noch Claude noch Proxmox)."""
+    return not is_abfall(entry) and not is_claude(entry) and not is_proxmox(entry)
 
 
 def parcel_entries(hass: Any) -> list:

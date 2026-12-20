@@ -114,6 +114,12 @@ from .const import (
     CONF_PLAIN_NAMES,
     CONF_POSTCODE,
     CONF_PRIVACY_SECTION,
+    CONF_PVE_HOST,
+    CONF_PVE_INTERVAL,
+    CONF_PVE_PORT,
+    CONF_PVE_SECRET,
+    CONF_PVE_TOKEN_ID,
+    CONF_PVE_VERIFY_SSL,
     CONF_READ_OTP,
     CONF_REMOVE_PERSON,
     CONF_SHARED_ADDRESSES,
@@ -141,6 +147,7 @@ from .const import (
     DEFAULT_OWNER,
     DEFAULT_PLAIN_NAMES,
     DEFAULT_POSTCODE,
+    DEFAULT_PVE_INTERVAL,
     DEFAULT_READ_OTP,
     DEFAULT_UPS_BUDGET,
     DOMAIN,
@@ -152,12 +159,14 @@ from .const import (
     MAX_IMAP_PORT,
     MAX_KEEP_DELIVERED_DAYS,
     MAX_MAIL_INTERVAL,
+    MAX_PVE_INTERVAL,
     MAX_UPS_BUDGET,
     MIN_CLAUDE_INTERVAL,
     MIN_DELETE_PROCESSED_DAYS,
     MIN_IMAP_PORT,
     MIN_KEEP_DELIVERED_DAYS,
     MIN_MAIL_INTERVAL,
+    MIN_PVE_INTERVAL,
     MIN_UPS_BUDGET,
     NOTIFY_APP_SERVICE_PREFIX,
     NOTIFY_EVENTS,
@@ -165,10 +174,12 @@ from .const import (
     POSTCODE_DIGITS,
     TYP_ABFALL,
     TYP_CLAUDE,
+    TYP_PROXMOX,
     entry_country,
     is_abfall,
     is_claude,
     is_parcel,
+    is_proxmox,
     known_country,
 )
 from .mail.imap import (
@@ -185,6 +196,13 @@ from .mail.imap import (
 )
 from .models import PersonConfig, person_configs, shared_addresses
 from .notification import service_name, service_target
+from .proxmox import (
+    DEFAULT_PORT,
+    ProxmoxAuthError,
+    ProxmoxClient,
+    ProxmoxError,
+    clean_host,
+)
 
 _COUNTRY = SelectSelector(
     SelectSelectorConfig(
@@ -745,7 +763,11 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Paketverfolgung (einmal), Abfallkalender (je Adresse einer), Claude-Nutzung."""
-        options = ["abfall", "claude"] if self._parcel_entries() else ["pakete", "abfall", "claude"]
+        options = (
+            ["abfall", "claude", "proxmox"]
+            if self._parcel_entries()
+            else ["pakete", "abfall", "claude", "proxmox"]
+        )
         return self.async_show_menu(step_id="user", menu_options=options)
 
     async def async_step_pakete(
@@ -780,6 +802,8 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         if is_claude(self._get_reauth_entry()):
             return await self.async_step_claude_login()
+        if is_proxmox(self._get_reauth_entry()):
+            return await self.async_step_proxmox_reauth()
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(
@@ -925,6 +949,123 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders={
                 "konto": str(old.data.get(CONF_ACCOUNT_NAME) or old.title)
             },
+        )
+
+    # ----- Proxmox VE (Cluster oder einzelner Host, API-Token) -----
+
+    async def _proxmox_check(
+        self, host: str, port: int, token_id: str, secret: str, verify_ssl: bool
+    ) -> tuple[str | None, str | None]:
+        """(Fehlerschlüssel, Name des Clusters oder Hosts)."""
+        client = ProxmoxClient(self.hass, host, port, token_id, secret, verify_ssl)
+        try:
+            await client.get("version")
+            status, _ = await client.try_get("cluster/status")
+        except ProxmoxAuthError:
+            return "proxmox_invalid_auth", None
+        except ProxmoxError as err:
+            text = str(err).lower()
+            if "ssl" in text or "certificate" in text:
+                return "proxmox_ssl", None
+            return "proxmox_cannot_connect", None
+        name = None
+        for item in status or []:
+            if isinstance(item, dict) and item.get("type") == "cluster":
+                name = item.get("name")
+        return None, name
+
+    async def async_step_proxmox(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Adresse, API-Token und Prüfung des Zertifikats."""
+        errors: dict[str, str] = {}
+        user_input = user_input or {}
+        if user_input.get(CONF_PVE_HOST):
+            host, port_in_host = clean_host(user_input[CONF_PVE_HOST])
+            port = int(user_input.get(CONF_PVE_PORT) or port_in_host or DEFAULT_PORT)
+            token_id = (user_input.get(CONF_PVE_TOKEN_ID) or "").strip()
+            secret = (user_input.get(CONF_PVE_SECRET) or "").strip()
+            verify = bool(user_input.get(CONF_PVE_VERIFY_SSL, False))
+            if not host or "!" not in token_id or not secret:
+                errors[CONF_PVE_TOKEN_ID] = "proxmox_invalid_auth"
+            else:
+                error, name = await self._proxmox_check(host, port, token_id, secret, verify)
+                if error:
+                    errors["base"] = error
+                else:
+                    await self.async_set_unique_id(f"proxmox_{host.lower()}:{port}")
+                    self._abort_if_unique_id_configured()
+                    return self.async_create_entry(
+                        title=f"Proxmox {name or host}",
+                        data={
+                            CONF_TYP: TYP_PROXMOX,
+                            CONF_PVE_HOST: host,
+                            CONF_PVE_PORT: port,
+                            CONF_PVE_TOKEN_ID: token_id,
+                            CONF_PVE_SECRET: secret,
+                            CONF_PVE_VERIFY_SSL: verify,
+                        },
+                        options={CONF_PVE_INTERVAL: DEFAULT_PVE_INTERVAL},
+                    )
+        return self.async_show_form(
+            step_id="proxmox",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_PVE_HOST, default=user_input.get(CONF_PVE_HOST, "")): str,
+                    vol.Required(
+                        CONF_PVE_PORT, default=user_input.get(CONF_PVE_PORT, DEFAULT_PORT)
+                    ): NumberSelector(
+                        NumberSelectorConfig(min=1, max=65535, mode=NumberSelectorMode.BOX)
+                    ),
+                    vol.Required(
+                        CONF_PVE_TOKEN_ID, default=user_input.get(CONF_PVE_TOKEN_ID, "")
+                    ): str,
+                    vol.Required(CONF_PVE_SECRET): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
+                    vol.Required(
+                        CONF_PVE_VERIFY_SSL, default=user_input.get(CONF_PVE_VERIFY_SSL, False)
+                    ): BooleanSelector(),
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_proxmox_reauth(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Neues Token eintragen, wenn Proxmox das alte ablehnt."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            token_id = (user_input.get(CONF_PVE_TOKEN_ID) or "").strip()
+            secret = (user_input.get(CONF_PVE_SECRET) or "").strip()
+            error, _ = await self._proxmox_check(
+                entry.data[CONF_PVE_HOST],
+                int(entry.data[CONF_PVE_PORT]),
+                token_id,
+                secret,
+                bool(entry.data.get(CONF_PVE_VERIFY_SSL, False)),
+            )
+            if error is None:
+                return self.async_update_reload_and_abort(
+                    entry,
+                    data={**entry.data, CONF_PVE_TOKEN_ID: token_id, CONF_PVE_SECRET: secret},
+                )
+            errors["base"] = error
+        return self.async_show_form(
+            step_id="proxmox_reauth",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_PVE_TOKEN_ID, default=entry.data.get(CONF_PVE_TOKEN_ID, "")
+                    ): str,
+                    vol.Required(CONF_PVE_SECRET): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
+                }
+            ),
+            errors=errors,
         )
 
     # ----- Abfallkalender (Jumomind-Entsorger oder iCal-Adresse) -----
@@ -1138,6 +1279,8 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
         if is_claude(config_entry):
             return ClaudeOptionsFlow()
+        if is_proxmox(config_entry):
+            return ProxmoxOptionsFlow()
         if is_abfall(config_entry):
             return AbfallOptionsFlow()
         return ParcelTrackerOptionsFlow()
@@ -1170,6 +1313,48 @@ class ClaudeOptionsFlow(OptionsFlow):
                             mode=NumberSelectorMode.BOX,
                         )
                     )
+                }
+            ),
+        )
+
+
+class ProxmoxOptionsFlow(OptionsFlow):
+    """Wie oft Proxmox abgefragt wird und ob das Zertifikat geprüft wird."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self.async_step_proxmox_optionen()
+
+    async def async_step_proxmox_optionen(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        entry = self.config_entry
+        if user_input is not None:
+            verify = bool(user_input.pop(CONF_PVE_VERIFY_SSL))
+            if verify != bool(entry.data.get(CONF_PVE_VERIFY_SSL, False)):
+                self.hass.config_entries.async_update_entry(
+                    entry, data={**entry.data, CONF_PVE_VERIFY_SSL: verify}
+                )
+            return self.async_create_entry(
+                data={CONF_PVE_INTERVAL: int(user_input[CONF_PVE_INTERVAL])}
+            )
+        current = entry.options.get(CONF_PVE_INTERVAL, DEFAULT_PVE_INTERVAL)
+        return self.async_show_form(
+            step_id="proxmox_optionen",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_PVE_INTERVAL, default=current): NumberSelector(
+                        NumberSelectorConfig(
+                            min=MIN_PVE_INTERVAL,
+                            max=MAX_PVE_INTERVAL,
+                            step=1,
+                            unit_of_measurement="s",
+                            mode=NumberSelectorMode.BOX,
+                        )
+                    ),
+                    vol.Required(
+                        CONF_PVE_VERIFY_SSL,
+                        default=bool(entry.data.get(CONF_PVE_VERIFY_SSL, False)),
+                    ): BooleanSelector(),
                 }
             ),
         )
