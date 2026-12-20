@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.14.2)
+/*! HasOS – Home Assistant Karten (Paket v2.14.3)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -13930,7 +13930,7 @@ console.info(
   console.error("HasOS: energie-fluss-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-kosten-karte v1.3.2 ===== */
+/* ===== energie-kosten-karte v1.3.3 ===== */
 try {
 /*
  * energie-kosten-karte.js  –  custom:energie-kosten-karte  v1.2.0
@@ -13952,7 +13952,7 @@ try {
  *                Ressource: /local/energie-kosten-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const EK_VERSION = "1.3.2";
+const EK_VERSION = "1.3.3";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -14921,8 +14921,7 @@ class EkBasis extends HTMLElement {
     const sig = this._sig(this._entitaeten) + "|" + this._popSigExtra();
     if (sig !== this._kSig) {
       this._kSig = sig;
-      this._kachelUpdate();
-      this._passen();
+      if (this._kachelUpdate() !== false) this._passen();
     }
     if (this._pop) this._popUpdate();
   }
@@ -16229,7 +16228,7 @@ class EnergieKostenKarte extends EkBasis {
     this._kachelStil(card);
     const pv = c.kachel_pv_jetzt !== false && c.pv_leistung.length ? this._pvJetzt() : null;
     const werte = c.kachel_werte.map((k) => [k, this._kennzahl(k)]).filter(([, w]) => w);
-    card.innerHTML = `<div class="inhalt ek">
+    const html = `<div class="inhalt ek">
       <div class="kopf">
         <div class="ikon"><ha-icon icon="${ekEsc(c.icon || "mdi:currency-eur")}"></ha-icon></div>
         <div class="kopf-text">
@@ -16240,8 +16239,17 @@ class EnergieKostenKarte extends EkBasis {
       </div>
       <div class="k-werte">${werte.map(([k, w], n) => this._kwHtml(w, k).replace('class="k-wert', `data-opt="${k === "auto" || n >= 4 ? 3 : n >= 2 ? 2 : 0}" class="k-wert`).replace(/data-opt="0" /, "").replace(/class="kw-unter/g, 'data-opt="1" class="kw-unter')).join("")}</div>
     </div>`;
+    return this._kHtmlSetzen(card, html);
   }
 
+
+  /* Kachel nur neu bauen, wenn sich der Inhalt wirklich ändert (sonst springt sie bei jedem Zustands-Update) */
+  _kHtmlSetzen(card, html) {
+    if (this._kHtmlCard === card && this._kHtmlStand === html) return false;
+    this._kHtmlCard = card; this._kHtmlStand = html;
+    card.innerHTML = html;
+    return true;
+  }
   /* ---------- Pop-up ---------- */
 
   _kopfHtml() {
@@ -16567,7 +16575,7 @@ if (!window.customCards.some((c) => c.type === "energie-kosten-karte")) {
 
 console.info(`%c ENERGIE-KOSTEN-KARTE %c v${EK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("energie-kosten-karte 1.3.2");
+  __hasosKarten.push("energie-kosten-karte 1.3.3");
 } catch (e) {
   console.error("HasOS: energie-kosten-karte konnte nicht geladen werden", e);
 }
@@ -17209,7 +17217,7 @@ console.info(
   console.error("HasOS: frei-raster-ansicht konnte nicht geladen werden", e);
 }
 
-/* ===== haus-status-karte v1.3.2 ===== */
+/* ===== haus-status-karte v1.3.3 ===== */
 try {
 /*
  * haus-status-karte.js  –  custom:haus-status-karte  v1.2.0
@@ -17228,7 +17236,7 @@ try {
  *                Ressource: /local/haus-status-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const HS_VERSION = "1.3.2";
+const HS_VERSION = "1.3.3";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -18203,8 +18211,7 @@ class HsBasis extends HTMLElement {
     const sig = this._sig(this._entitaeten) + "|" + this._popSigExtra();
     if (sig !== this._kSig) {
       this._kSig = sig;
-      this._kachelUpdate();
-      this._passen();
+      if (this._kachelUpdate() !== false) this._passen();
     }
     if (this._pop) this._popUpdate();
   }
@@ -19317,7 +19324,7 @@ class HausStatusKarte extends HsBasis {
     const maxChips = c.kachel_chips === false ? 0 : parseInt(c.kachel_chips_anzahl) || 4;
     const teile = arten.filter((k) => z[k].an).map((k) => `${z[k].an} ${z[k].an === 1 ? HS_ARTEN[k].name : HS_ARTEN[k].mehr} ${HS_ARTEN[k].an}`);
     const gn = c.gute_nacht !== false;
-    card.innerHTML = `<div class="inhalt hs">
+    const html = `<div class="inhalt hs">
       <div class="kopf">
         <div class="ikon"><ha-icon icon="${hsEsc(c.icon || "mdi:home-outline")}"></ha-icon></div>
         <div class="kopf-text">
@@ -19339,8 +19346,17 @@ class HausStatusKarte extends HsBasis {
       }).join("")}${aktiv.length > maxChips ? `<span class="k-chip">+${aktiv.length - maxChips}</span>` : ""}</div>` : !aktiv.length ? `<div class="k-alles-gut"><ha-icon icon="mdi:check-circle"></ha-icon>Alles aus und zu</div>` : ""}
       ${gn && aktiv.length ? `<div class="k-aktion" data-opt="3"><ha-icon icon="mdi:weather-night"></ha-icon>${hsEsc(c.gute_nacht_text || "Alles aus und zu?")}<button class="knopf-akz" data-kakt="gutenacht"><ha-icon icon="mdi:weather-night"></ha-icon>${hsEsc(this._gnKnopf())}</button></div>` : ""}
     </div>`;
+    return this._kHtmlSetzen(card, html);
   }
 
+
+  /* Kachel nur neu bauen, wenn sich der Inhalt wirklich ändert (sonst springt sie bei jedem Zustands-Update) */
+  _kHtmlSetzen(card, html) {
+    if (this._kHtmlCard === card && this._kHtmlStand === html) return false;
+    this._kHtmlCard = card; this._kHtmlStand = html;
+    card.innerHTML = html;
+    return true;
+  }
   _gnKnopf() { return String(this._config.gute_nacht_knopf || "").trim() || "Gute Nacht"; }
 
   _gnPosition() {
@@ -19620,7 +19636,7 @@ if (!window.customCards.some((c) => c.type === "haus-status-karte")) {
 
 console.info(`%c HAUS-STATUS-KARTE %c v${HS_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("haus-status-karte 1.3.2");
+  __hasosKarten.push("haus-status-karte 1.3.3");
 } catch (e) {
   console.error("HasOS: haus-status-karte konnte nicht geladen werden", e);
 }
@@ -23386,7 +23402,7 @@ console.info(`%c KAMERA-KARTE %c v${KK_VERSION} `, 'background:#e6c463;color:#3b
   console.error("HasOS: kamera-karte konnte nicht geladen werden", e);
 }
 
-/* ===== medien-karte v1.2.2 ===== */
+/* ===== medien-karte v1.2.3 ===== */
 try {
 /*
  * medien-karte.js  –  custom:medien-karte  v1.1.0
@@ -23404,7 +23420,7 @@ try {
  *                Ressource: /local/medien-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const MK_VERSION = "1.2.2";
+const MK_VERSION = "1.2.3";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -24373,8 +24389,7 @@ class MkBasis extends HTMLElement {
     const sig = this._sig(this._entitaeten) + "|" + this._popSigExtra();
     if (sig !== this._kSig) {
       this._kSig = sig;
-      this._kachelUpdate();
-      this._passen();
+      if (this._kachelUpdate() !== false) this._passen();
     }
     if (this._pop) this._popUpdate();
   }
@@ -25581,10 +25596,9 @@ class MedienKarte extends MkBasis {
     const farbe = c.verlauf_modus === "eigene" ? null : mkCoverFarbe(i.bild, () => { this._coverV++; this._kSig = null; this._update(); });
     this._kachelStil(card, { status: farbe });
     if (!ent) {
-      card.innerHTML = `<div class="inhalt mk"><div class="kopf"><div class="ikon"><ha-icon icon="${mkEsc(c.icon || "mdi:music")}"></ha-icon></div><div class="kopf-text"><div class="name">${mkEsc(c.name || "Medien")}</div><div class="status">Im Editor einen Player wählen</div></div></div></div>`;
-      return;
+      return this._kHtmlSetzen(card, `<div class="inhalt mk"><div class="kopf"><div class="ikon"><ha-icon icon="${mkEsc(c.icon || "mdi:music")}"></ha-icon></div><div class="kopf-text"><div class="name">${mkEsc(c.name || "Medien")}</div><div class="status">Im Editor einen Player wählen</div></div></div></div>`);
     }
-    card.innerHTML = `<div class="inhalt mk">
+    const html = `<div class="inhalt mk">
       <div class="mk-oben">
         ${this._coverHtml(i)}
         <div class="mk-info">
@@ -25596,8 +25610,17 @@ class MedienKarte extends MkBasis {
       <div class="mk-zeile"><div class="steuer">${this._steuerHtml(ent)}</div>${c.kachel_lautstaerke !== false ? `<div class="mk-vol" data-opt="2">${this._volHtml(ent)}</div>` : ""}</div>
       ${c.kachel_player !== false && c.player.length > 1 ? `<div class="p-chips" data-opt="3">${this._chipsHtml(ent)}</div>` : ""}
     </div>`;
+    return this._kHtmlSetzen(card, html);
   }
 
+
+  /* Kachel nur neu bauen, wenn sich der Inhalt wirklich ändert (sonst springt sie bei jedem Zustands-Update) */
+  _kHtmlSetzen(card, html) {
+    if (this._kHtmlCard === card && this._kHtmlStand === html) return false;
+    this._kHtmlCard = card; this._kHtmlStand = html;
+    card.innerHTML = html;
+    return true;
+  }
   _dienst(ent, d) {
     const h = this._hass, s = h.states[ent];
     if (!s) return;
@@ -25831,7 +25854,7 @@ if (!window.customCards.some((c) => c.type === "medien-karte")) {
 
 console.info(`%c MEDIEN-KARTE %c v${MK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("medien-karte 1.2.2");
+  __hasosKarten.push("medien-karte 1.2.3");
 } catch (e) {
   console.error("HasOS: medien-karte konnte nicht geladen werden", e);
 }
@@ -35181,7 +35204,7 @@ function hpAktivieren(Klasse, opt = {}) {
   console.error("HasOS: server-karte konnte nicht geladen werden", e);
 }
 
-/* ===== spotify-karte v1.1.2 ===== */
+/* ===== spotify-karte v1.1.3 ===== */
 try {
 /*
  * spotify-karte.js  –  custom:spotify-karte  v1.0.1
@@ -35202,7 +35225,7 @@ try {
  *                Ressource: /local/spotify-karte.js?v=1.0.1   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.1.2";
+const SK_VERSION = "1.1.3";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -36171,8 +36194,7 @@ class SkBasis extends HTMLElement {
     const sig = this._sig(this._entitaeten) + "|" + this._popSigExtra();
     if (sig !== this._kSig) {
       this._kSig = sig;
-      this._kachelUpdate();
-      this._passen();
+      if (this._kachelUpdate() !== false) this._passen();
     }
     if (this._pop) this._popUpdate();
   }
@@ -37737,8 +37759,7 @@ class SpotifyKarte extends SkBasis {
     const farbe = c.verlauf_modus === "eigene" ? null : skCoverFarbe(i.bild, () => { this._coverV++; this._kSig = null; this._update(); });
     this._kachelStil(card, { status: farbe });
     if (!i.s) {
-      card.innerHTML = `<div class="inhalt sk"><div class="kopf"><div class="ikon"><ha-icon icon="${skEsc(c.icon || "mdi:spotify")}"></ha-icon></div><div class="kopf-text"><div class="name">${skEsc(c.name || "Spotify")}</div><div class="status">${c.entity ? "Spotify-Player nicht gefunden" : "Im Editor den Spotify-Player wählen"}</div></div></div></div>`;
-      return;
+      return this._kHtmlSetzen(card, `<div class="inhalt sk"><div class="kopf"><div class="ikon"><ha-icon icon="${skEsc(c.icon || "mdi:spotify")}"></ha-icon></div><div class="kopf-text"><div class="name">${skEsc(c.name || "Spotify")}</div><div class="status">${c.entity ? "Spotify-Player nicht gefunden" : "Im Editor den Spotify-Player wählen"}</div></div></div></div>`);
     }
     const anz = parseInt(c.kachel_playlists ?? 5) || 0;
     let pl = "";
@@ -37748,7 +37769,7 @@ class SpotifyKarte extends SkBasis {
       if (kinder.length) pl = `<div class="k-pl" data-opt="4">${kinder.map((k) => `<button data-kakt="spielen" data-uri="${skEsc(k.media_content_id)}" title="${skEsc(k.title)}" style="${k.thumbnail ? `background-image:url('${hfUrl(k.thumbnail)}')` : ""}"></button>`).join("")}</div>`;
     }
     const timer = this._timer ? `<span class="g-chip"><ha-icon icon="mdi:power-sleep"></ha-icon><span data-timer>${skDauer((this._timer.ende - Date.now()) / 1000)}</span></span>` : "";
-    card.innerHTML = `<div class="inhalt sk">
+    const html = `<div class="inhalt sk">
       <div class="sk-oben">
         ${this._coverHtml(i)}
         <div class="sk-info">
@@ -37761,8 +37782,17 @@ class SpotifyKarte extends SkBasis {
       ${c.kachel_geraet !== false || timer ? `<div class="sk-zeile" data-opt="3">${c.kachel_geraet !== false ? this._geraetChip() : ""}${timer}</div>` : ""}
       ${pl}
     </div>`;
+    return this._kHtmlSetzen(card, html);
   }
 
+
+  /* Kachel nur neu bauen, wenn sich der Inhalt wirklich ändert (sonst springt sie bei jedem Zustands-Update) */
+  _kHtmlSetzen(card, html) {
+    if (this._kHtmlCard === card && this._kHtmlStand === html) return false;
+    this._kHtmlCard = card; this._kHtmlStand = html;
+    card.innerHTML = html;
+    return true;
+  }
   _dienst(d) {
     const h = this._hass, ent = this._config.entity, s = h.states[ent];
     if (!s) return;
@@ -38237,7 +38267,7 @@ if (!window.customCards.some((c) => c.type === "spotify-karte")) {
 
 console.info(`%c SPOTIFY-KARTE %c v${SK_VERSION} `, "background:#1db954;color:#0b0b0b;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("spotify-karte 1.1.2");
+  __hasosKarten.push("spotify-karte 1.1.3");
 } catch (e) {
   console.error("HasOS: spotify-karte konnte nicht geladen werden", e);
 }
@@ -40655,7 +40685,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.14.2 ",
+  "%c HasOS %c v2.14.3 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
