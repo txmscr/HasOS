@@ -5,11 +5,17 @@ from datetime import timedelta
 from typing import Any, Protocol
 
 DOMAIN = "hasos"
-VERSION = "2.18.3"
+VERSION = "2.19.0"
 
 # Art eines Eintrags: ohne Angabe die Paketverfolgung (wie vor v2.1.0), sonst "abfall".
 CONF_TYP = "typ"
 TYP_ABFALL = "abfall"
+TYP_CLAUDE = "claude"
+# Claude-Nutzung (eigene Integration, ab 2.19.0)
+DEFAULT_CLAUDE_INTERVAL = 300  # Sekunden
+MIN_CLAUDE_INTERVAL = 60
+MAX_CLAUDE_INTERVAL = 3600
+CONF_CLAUDE_INTERVAL = "update_interval"
 CONF_ABFALL_ORT = "ort"
 CONF_ABFALL_STRASSE = "strasse"
 CONF_ABFALL_CITY_ID = "city_id"
@@ -331,6 +337,16 @@ def is_abfall(entry: _Entry) -> bool:
     return entry.data.get(CONF_TYP) == TYP_ABFALL
 
 
+def is_claude(entry: _Entry) -> bool:
+    """Ein Claude-Nutzung-Eintrag (Konto bei Claude, Verbrauch als Sensoren)."""
+    return entry.data.get(CONF_TYP) == TYP_CLAUDE
+
+
+def is_parcel(entry: _Entry) -> bool:
+    """Ein Eintrag der Paketverfolgung (weder Abfallkalender noch Claude-Nutzung)."""
+    return not is_abfall(entry) and not is_claude(entry)
+
+
 def parcel_entries(hass: Any) -> list:
-    """Die geladenen Einträge der Paketverfolgung (ohne Abfallkalender)."""
-    return [e for e in hass.config_entries.async_loaded_entries(DOMAIN) if not is_abfall(e)]
+    """Die geladenen Einträge der Paketverfolgung (ohne Abfallkalender, ohne Claude)."""
+    return [e for e in hass.config_entries.async_loaded_entries(DOMAIN) if is_parcel(e)]

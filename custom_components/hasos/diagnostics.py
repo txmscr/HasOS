@@ -43,6 +43,7 @@ from .const import (
     VERSION,
     entry_country,
     is_abfall,
+    is_claude,
     known_country,
 )
 from .coordinator import ParcelCoordinator
@@ -224,6 +225,23 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostics for the config entry."""
+    if is_claude(entry):
+        # Ohne Tokens, Name und E-Mail: nur, ob und was Claude liefert.
+        claude = entry.runtime_data
+        daten = claude.data or {}
+        return {
+            "integration_version": VERSION,
+            "home_assistant_version": HA_VERSION,
+            "typ": "claude",
+            "last_update_success": claude.last_update_success,
+            "abo": entry.data.get("subscription_level"),
+            "werte": sorted(k for k in daten if k not in ("limits", "promo_credits")),
+            "grenzen": sorted(daten.get("limits") or {}),
+            "aktionen": len(daten.get("promo_credits") or {}),
+            "intervall_s": (
+                claude.update_interval.total_seconds() if claude.update_interval else None
+            ),
+        }
     if is_abfall(entry):
         # Ohne Ort und Straße: nur, ob und wie viel der ZAW liefert.
         abfall = entry.runtime_data

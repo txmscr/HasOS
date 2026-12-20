@@ -3,11 +3,19 @@
 from __future__ import annotations
 
 import re
+import secrets
+import time
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import (
+    SOURCE_REAUTH,
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.core import HomeAssistant, callback, split_entity_id, valid_entity_id
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import device_registry as dr
@@ -49,6 +57,22 @@ from .carriers.base import AuthError, CarrierError, CarrierUnavailable
 from .carriers.dhl import DhlCarrier
 from .carriers.track17 import Track17Client
 from .carriers.ups import ApiBudget, UpsCarrier
+from .claude_usage import (
+    CONF_ACCESS_TOKEN,
+    CONF_ACCOUNT_EMAIL,
+    CONF_ACCOUNT_ID,
+    CONF_ACCOUNT_NAME,
+    CONF_EXPIRES_AT,
+    CONF_REFRESH_TOKEN,
+    CONF_SUBSCRIPTION_LEVEL,
+    OLD_DOMAIN,
+    account_title,
+    authorize_url,
+    exchange_code,
+    fetch_account,
+    generate_pkce,
+    token_data,
+)
 from .const import (
     CONF_ABFALL_ANBIETER,
     CONF_ABFALL_AREA_ID,
@@ -59,6 +83,7 @@ from .const import (
     CONF_ABFALL_STRASSE,
     CONF_ABFALL_URL,
     CONF_ADDRESSES,
+    CONF_CLAUDE_INTERVAL,
     CONF_CONFIGURED_PERSON,
     CONF_COUNTRY,
     CONF_DEFAULT_OWNER,
@@ -101,6 +126,7 @@ from .const import (
     CONF_UPS_ENABLED,
     CONF_UPS_SECTION,
     COUNTRIES,
+    DEFAULT_CLAUDE_INTERVAL,
     DEFAULT_DELETE_PROCESSED_DAYS,
     DEFAULT_GIFT_VIEWERS,
     DEFAULT_HIDE_NAMES,
@@ -121,11 +147,13 @@ from .const import (
     IMAP_SECURITIES,
     IMAP_SECURITY_NOVERIFY,
     IMAP_SECURITY_PLAIN,
+    MAX_CLAUDE_INTERVAL,
     MAX_DELETE_PROCESSED_DAYS,
     MAX_IMAP_PORT,
     MAX_KEEP_DELIVERED_DAYS,
     MAX_MAIL_INTERVAL,
     MAX_UPS_BUDGET,
+    MIN_CLAUDE_INTERVAL,
     MIN_DELETE_PROCESSED_DAYS,
     MIN_IMAP_PORT,
     MIN_KEEP_DELIVERED_DAYS,
@@ -136,8 +164,11 @@ from .const import (
     NOTIFY_SERVICE_ALL,
     POSTCODE_DIGITS,
     TYP_ABFALL,
+    TYP_CLAUDE,
     entry_country,
     is_abfall,
+    is_claude,
+    is_parcel,
     known_country,
 )
 from .mail.imap import (
@@ -710,13 +741,12 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
     MINOR_VERSION = 2
 
     def _parcel_entries(self) -> list[ConfigEntry]:
-        return [e for e in self._async_current_entries() if not is_abfall(e)]
+        return [e for e in self._async_current_entries() if is_parcel(e)]
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Paketverfolgung (einmal) oder Abfallkalender (je Adresse einer)."""
-        if self._parcel_entries():
-            return await self.async_step_abfall()
-        return self.async_show_menu(step_id="user", menu_options=["pakete", "abfall"])
+        """Paketverfolgung (einmal), Abfallkalender (je Adresse einer), Claude-Nutzung."""
+        options = ["abfall", "claude"] if self._parcel_entries() else ["pakete", "abfall", "claude"]
+        return self.async_show_menu(step_id="user", menu_options=options)
 
     async def async_step_pakete(
         self, user_input: dict[str, Any] | None = None
@@ -748,6 +778,8 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        if is_claude(self._get_reauth_entry()):
+            return await self.async_step_claude_login()
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(
@@ -767,6 +799,132 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reauth_confirm",
             data_schema=vol.Schema({vol.Required(CONF_DHL_API_KEY): _KEY}),
             errors=errors,
+        )
+
+    # ----- Claude-Nutzung (Anmeldung per Code wie bei Claude Code) -----
+
+    _claude_verifier: str | None = None
+    _claude_challenge: str = ""
+    _claude_state: str = ""
+
+    def _old_claude_entries(self) -> list[ConfigEntry]:
+        """Einträge der bisherigen Integration „Claude Usage“, die noch nicht übernommen sind."""
+        done = {e.unique_id for e in self._async_current_entries()}
+        return [
+            e for e in self.hass.config_entries.async_entries(OLD_DOMAIN)
+            if e.data.get(CONF_ACCESS_TOKEN)
+            and f"claude_{e.data.get(CONF_ACCOUNT_ID) or e.entry_id}" not in done
+        ]
+
+    async def async_step_claude(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Neu anmelden oder die Anmeldung der bisherigen Integration übernehmen."""
+        if self._old_claude_entries():
+            return self.async_show_menu(
+                step_id="claude", menu_options=["claude_login", "claude_import"]
+            )
+        return await self.async_step_claude_login()
+
+    def _claude_data(
+        self, tokens: dict[str, Any], account: tuple[str | None, ...], old_refresh: str = ""
+    ) -> dict[str, Any]:
+        account_id, name, email, level = account
+        return {
+            CONF_TYP: TYP_CLAUDE,
+            **token_data(tokens, old_refresh),
+            CONF_ACCOUNT_ID: account_id,
+            CONF_ACCOUNT_NAME: name,
+            CONF_ACCOUNT_EMAIL: email,
+            CONF_SUBSCRIPTION_LEVEL: level,
+        }
+
+    async def async_step_claude_login(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Anmelde-Link öffnen, den angezeigten Code hier einfügen."""
+        errors: dict[str, str] = {}
+        if self._claude_verifier is None:
+            self._claude_verifier, self._claude_challenge = generate_pkce()
+            self._claude_state = secrets.token_urlsafe(32)
+        if user_input is not None:
+            code = (user_input.get("auth_code") or "").strip()
+            tokens = (
+                await exchange_code(self.hass, code, self._claude_verifier, self._claude_state)
+                if code
+                else None
+            )
+            if tokens is None:
+                errors["auth_code"] = "claude_code_invalid"
+            else:
+                account = await fetch_account(self.hass, tokens["access_token"])
+                account_id = account[0] or account[1] or account[2]
+                reauth = self.source == SOURCE_REAUTH
+                if reauth:
+                    entry = self._get_reauth_entry()
+                    return self.async_update_reload_and_abort(
+                        entry,
+                        data={
+                            **entry.data,
+                            **token_data(tokens, entry.data.get(CONF_REFRESH_TOKEN, "")),
+                        },
+                        reason="claude_reauth_done",
+                    )
+                await self.async_set_unique_id(f"claude_{account_id}" if account_id else None)
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title=account_title(account[1], account[3]),
+                    data=self._claude_data(tokens, account),
+                    options={CONF_CLAUDE_INTERVAL: DEFAULT_CLAUDE_INTERVAL},
+                )
+        return self.async_show_form(
+            step_id="claude_login",
+            data_schema=vol.Schema({vol.Required("auth_code"): TextSelector()}),
+            description_placeholders={
+                "url": authorize_url(self._claude_challenge, self._claude_state)
+            },
+            errors=errors,
+        )
+
+    async def async_step_claude_import(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Die Anmeldung der bisherigen Integration übernehmen (und diese entfernen)."""
+        olds = self._old_claude_entries()
+        if not olds:
+            return self.async_abort(reason="claude_nothing_to_import")
+        old = olds[0]
+        if user_input is not None:
+            data = old.data
+            account_id = data.get(CONF_ACCOUNT_ID) or old.entry_id
+            account = (
+                account_id,
+                data.get(CONF_ACCOUNT_NAME),
+                data.get(CONF_ACCOUNT_EMAIL),
+                data.get(CONF_SUBSCRIPTION_LEVEL),
+            )
+            tokens = {
+                "access_token": data[CONF_ACCESS_TOKEN],
+                "refresh_token": data.get(CONF_REFRESH_TOKEN, ""),
+                "expires_in": max(0, int(data.get(CONF_EXPIRES_AT, 0) - time.time())),
+            }
+            await self.async_set_unique_id(f"claude_{account_id}")
+            self._abort_if_unique_id_configured()
+            # Erst die alte Integration entfernen: Sie hält die Entitäts-IDs. Danach bekommen
+            # die neuen Sensoren dieselben IDs, Dashboards und Verlauf laufen weiter.
+            if user_input.get("remove_old", True):
+                await self.hass.config_entries.async_remove(old.entry_id)
+            return self.async_create_entry(
+                title=account_title(account[1], account[3]),
+                data=self._claude_data(tokens, account),
+                options={CONF_CLAUDE_INTERVAL: DEFAULT_CLAUDE_INTERVAL},
+            )
+        return self.async_show_form(
+            step_id="claude_import",
+            data_schema=vol.Schema({vol.Required("remove_old", default=True): BooleanSelector()}),
+            description_placeholders={
+                "konto": str(old.data.get(CONF_ACCOUNT_NAME) or old.title)
+            },
         )
 
     # ----- Abfallkalender (Jumomind-Entsorger oder iCal-Adresse) -----
@@ -978,9 +1136,43 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        if is_claude(config_entry):
+            return ClaudeOptionsFlow()
         if is_abfall(config_entry):
             return AbfallOptionsFlow()
         return ParcelTrackerOptionsFlow()
+
+
+class ClaudeOptionsFlow(OptionsFlow):
+    """Wie oft der Verbrauch bei Claude abgefragt wird."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self.async_step_claude_intervall()
+
+    async def async_step_claude_intervall(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(
+                data={CONF_CLAUDE_INTERVAL: int(user_input[CONF_CLAUDE_INTERVAL])}
+            )
+        current = self.config_entry.options.get(CONF_CLAUDE_INTERVAL, DEFAULT_CLAUDE_INTERVAL)
+        return self.async_show_form(
+            step_id="claude_intervall",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_CLAUDE_INTERVAL, default=current): NumberSelector(
+                        NumberSelectorConfig(
+                            min=MIN_CLAUDE_INTERVAL,
+                            max=MAX_CLAUDE_INTERVAL,
+                            step=30,
+                            unit_of_measurement="s",
+                            mode=NumberSelectorMode.BOX,
+                        )
+                    )
+                }
+            ),
+        )
 
 
 class AbfallOptionsFlow(OptionsFlow):

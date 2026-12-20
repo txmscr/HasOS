@@ -2,6 +2,7 @@ MIT License
 
 Copyright (c) 2026 txmscr
 Copyright (c) 2026 Sören Kaiser (Teile von custom_components/hasos)
+Copyright (c) 2026 Patrick van Staveren (Teile von custom_components/hasos: claude_usage.py, claude_entities.py)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

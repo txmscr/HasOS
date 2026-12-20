@@ -15,7 +15,8 @@ from homeassistant.util import slugify
 from . import ParcelConfigEntry
 from .abfall_entities import async_setup_sensors
 from .carriers.track17 import ENRICH_LOCATION
-from .const import CARRIER_OTHER, TRACK17_SOURCE, VERSION, is_abfall
+from .claude_entities import async_setup_sensors as async_setup_claude_sensors
+from .const import CARRIER_OTHER, TRACK17_SOURCE, VERSION, is_abfall, is_claude
 from .coordinator import ParcelCoordinator
 from .links import tracking_url
 from .models import PROGRESS_STEP, Parcel, ParcelStatus
@@ -67,6 +68,9 @@ async def async_setup_entry(
     entry: ParcelConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
+    if is_claude(entry):
+        await async_setup_claude_sensors(entry, async_add_entities)
+        return
     if is_abfall(entry):
         await async_setup_sensors(entry, async_add_entities)
         return

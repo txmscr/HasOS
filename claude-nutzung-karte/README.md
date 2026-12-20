@@ -38,7 +38,7 @@ week_reset_entity: sensor.claude_usage_weekly_reset_time
 
 ## Voraussetzungen
 
-Die Karte braucht Sensoren mit der Claude-Nutzung in Prozent. Am einfachsten geht das mit der HACS-Integration **„Claude Usage“**. Sie liefert u. a.:
+Die Karte braucht Sensoren mit der Claude-Nutzung in Prozent. Am einfachsten geht das mit der **HasOS-Integration** (ab 2.19.0): **Einstellungen → Geräte & Dienste → Integration hinzufügen → HasOS → Claude-Nutzung**, siehe [Anleitung](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-integration) (auch zum Umstieg von der HACS-Integration „Claude Usage“). Sie liefert u. a.:
 
 - Session-Nutzung in % und den Reset-Zeitpunkt der Session
 - Wochennutzung (alle Modelle) in % und den Reset-Zeitpunkt der Woche

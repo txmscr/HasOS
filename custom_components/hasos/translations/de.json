@@ -6,7 +6,8 @@
         "description": "Was möchtest du einrichten?",
         "menu_options": {
           "pakete": "Paketverfolgung",
-          "abfall": "Abfallkalender (Abfuhrtermine)"
+          "abfall": "Abfallkalender (Abfuhrtermine)",
+          "claude": "Claude-Nutzung (Abo-Limits)"
         }
       },
       "pakete": {
@@ -66,6 +67,27 @@
         "data": {
           "dhl_api_key": "DHL-API-Key"
         }
+      },
+      "claude": {
+        "title": "Claude-Nutzung",
+        "menu_options": {
+          "claude_login": "Bei Claude anmelden",
+          "claude_import": "Anmeldung der Integration „Claude Usage“ übernehmen"
+        }
+      },
+      "claude_login": {
+        "title": "Claude-Nutzung: Anmelden",
+        "description": "1. Öffne [die Anmeldung bei Claude]({url}) und erlaube den Zugriff.\n2. Kopiere den danach angezeigten Code und füge ihn unten ein.\n\nHasOS liest nur deinen Verbrauch (Berechtigung „user:profile“). Die Anmeldung bleibt in Home Assistant.",
+        "data": {
+          "auth_code": "Code von Claude"
+        }
+      },
+      "claude_import": {
+        "title": "Claude-Nutzung: Übernehmen",
+        "description": "Die Anmeldung von „Claude Usage“ ({konto}) wird weiterverwendet, du musst dich nicht neu anmelden. Wird die alte Integration hier entfernt, bekommen die neuen Sensoren dieselben Entitäts-IDs, Dashboards und Verlauf laufen weiter. Danach kannst du „Claude Usage“ in HACS deinstallieren.",
+        "data": {
+          "remove_old": "Alte Integration entfernen (empfohlen)"
+        }
       }
     },
     "error": {
@@ -77,13 +99,16 @@
       "abfall_unknown": "Beim Entsorger nicht gefunden. Wähle einen Eintrag aus der Liste.",
       "abfall_ical_url": "Gib eine Adresse ein, die mit https://, http:// oder webcal:// beginnt.",
       "abfall_ical_invalid": "Unter dieser Adresse ließ sich kein Kalender laden.",
-      "abfall_ical_empty": "Der Kalender hat keine anstehenden Termine."
+      "abfall_ical_empty": "Der Kalender hat keine anstehenden Termine.",
+      "claude_code_invalid": "Mit diesem Code hat es nicht geklappt. Öffne den Anmelde-Link erneut und füge den neuen Code ein."
     },
     "abort": {
       "single_instance_allowed": "HasOS ist bereits eingerichtet.",
       "reauth_successful": "API-Key aktualisiert.",
       "abfall_cannot_connect": "Der Entsorger ist gerade nicht erreichbar. Versuch es später noch einmal.",
-      "already_configured": "Diese Adresse ist schon eingerichtet."
+      "already_configured": "Diese Adresse ist schon eingerichtet.",
+      "claude_nothing_to_import": "Keine Integration „Claude Usage“ mehr zum Übernehmen.",
+      "claude_reauth_done": "Wieder bei Claude angemeldet."
     },
     "create_entry": {
       "default": "Seite einmal neu laden, dann im Dashboard die Karte „HasOS“ hinzufügen.",
@@ -239,6 +264,13 @@
         "description": "Welche Abfuhren Kalender und Sensoren zeigen.",
         "data": {
           "arten": "Abfallarten"
+        }
+      },
+      "claude_intervall": {
+        "title": "Claude-Nutzung",
+        "description": "Wie oft HasOS den Verbrauch bei Claude abfragt. Sehr häufige Abfragen werden von Claude begrenzt, 300 Sekunden (5 Minuten) sind ein guter Wert.",
+        "data": {
+          "update_interval": "Abstand (Sekunden)"
         }
       }
     },

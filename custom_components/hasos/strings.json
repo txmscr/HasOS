@@ -6,7 +6,8 @@
         "description": "What do you want to set up?",
         "menu_options": {
           "pakete": "Parcel tracking",
-          "abfall": "Waste calendar (collection dates)"
+          "abfall": "Waste calendar (collection dates)",
+          "claude": "Claude usage (subscription limits)"
         }
       },
       "pakete": {
@@ -66,6 +67,27 @@
         "data": {
           "dhl_api_key": "DHL API key"
         }
+      },
+      "claude": {
+        "title": "Claude usage",
+        "menu_options": {
+          "claude_login": "Sign in to Claude",
+          "claude_import": "Take over the sign-in of the “Claude Usage” integration"
+        }
+      },
+      "claude_login": {
+        "title": "Claude usage: sign in",
+        "description": "1. Open [the Claude sign-in]({url}) and allow access.\n2. Copy the code shown afterwards and paste it below.\n\nHasOS only reads your usage (scope “user:profile”). The sign-in stays in Home Assistant.",
+        "data": {
+          "auth_code": "Code from Claude"
+        }
+      },
+      "claude_import": {
+        "title": "Claude usage: take over",
+        "description": "The sign-in of “Claude Usage” ({konto}) is reused, so you don't need to sign in again. If the old integration is removed here, the new sensors get the same entity IDs and dashboards and history keep working. Afterwards you can uninstall “Claude Usage” in HACS.",
+        "data": {
+          "remove_old": "Remove the old integration (recommended)"
+        }
       }
     },
     "error": {
@@ -77,13 +99,16 @@
       "abfall_unknown": "Not found at the provider. Pick an entry from the list.",
       "abfall_ical_url": "Enter an address starting with https://, http:// or webcal://.",
       "abfall_ical_invalid": "No calendar could be loaded from this address.",
-      "abfall_ical_empty": "The calendar has no upcoming dates."
+      "abfall_ical_empty": "The calendar has no upcoming dates.",
+      "claude_code_invalid": "This code didn't work. Open the sign-in link again and paste the new code."
     },
     "abort": {
       "single_instance_allowed": "HasOS is already set up.",
       "reauth_successful": "API key updated.",
       "abfall_cannot_connect": "Couldn't reach the provider. Try again later.",
-      "already_configured": "This address is already set up."
+      "already_configured": "This address is already set up.",
+      "claude_nothing_to_import": "No “Claude Usage” integration left to take over.",
+      "claude_reauth_done": "Signed in to Claude again."
     },
     "create_entry": {
       "default": "Reload the page once, then add the “HasOS” card to your dashboard.",
@@ -239,6 +264,13 @@
         "description": "Which collections the calendar and the sensors show.",
         "data": {
           "arten": "Waste types"
+        }
+      },
+      "claude_intervall": {
+        "title": "Claude usage",
+        "description": "How often HasOS asks Claude for your usage. Claude limits very frequent requests, 300 seconds (5 minutes) is a good value.",
+        "data": {
+          "update_interval": "Interval (seconds)"
         }
       }
     },

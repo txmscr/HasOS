@@ -1,13 +1,13 @@
 # HasOS – Home Assistant Projekte
 
-Eigene Karten, Ansichten, eine Integration für Paketverfolgung und Abfallkalender und ESPHome-Projekte für Home Assistant. Jedes Projekt liegt in einem eigenen Ordner mit Code, Anleitung (README) und Beispielbildern.
+Eigene Karten, Ansichten, eine Integration für Paketverfolgung, Abfallkalender und Claude-Nutzung und ESPHome-Projekte für Home Assistant. Jedes Projekt liegt in einem eigenen Ordner mit Code, Anleitung (README) und Beispielbildern.
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 [![Release](https://img.shields.io/github/v/release/txmscr/HasOS)](https://github.com/txmscr/HasOS/releases)
 
 ## Installation über HACS (empfohlen)
 
-HasOS ist **eine Integration**, die alle Karten, die Frei-Raster-Ansicht, die Paketverfolgung (E-Mail-Import) und den Abfallkalender (viele Entsorger plus iCal) mitbringt. Einmal installieren, und alles ist verfügbar. Updates erscheinen automatisch in HACS.
+HasOS ist **eine Integration**, die alle Karten, die Frei-Raster-Ansicht, die Paketverfolgung (E-Mail-Import), den Abfallkalender (viele Entsorger plus iCal) und die Claude-Nutzung (Abo-Limits, ersetzt „Claude Usage“) mitbringt. Einmal installieren, und alles ist verfügbar. Updates erscheinen automatisch in HACS.
 
 1. **HACS** öffnen → oben rechts **⋮** → **Benutzerdefinierte Repositories**.
 2. Repository: `https://github.com/txmscr/HasOS` · Typ: **Integration** → **Hinzufügen**.
@@ -52,6 +52,7 @@ Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [p
 | medien-karte | Medien-Kachel für Spotify, Sonos, Denon/HEOS, Echo und Fernseher mit Cover, Steuerung und Lautstärke; Pop-up mit allen Lautsprechern und Gruppen, Quellen, Favoriten, Fernseher und Anlage | 1.2.3 | [medien-karte/](https://github.com/txmscr/HasOS/tree/main/medien-karte) |
 | spotify-karte | Spotify-Kachel mit Cover, Steuerung, Lautstärke, aktuellem Gerät und Playlists zum Antippen; Pop-up mit Spotify-Connect-Geräten (auch einschalten), Playlists, Bibliothek, Suche, Warteschlange, Favoriten und Einschlaf-Timer | 1.1.3 | [spotify-karte/](https://github.com/txmscr/HasOS/tree/main/spotify-karte) |
 | abfallkalender | Abfuhrtermine als Kalender `calendar.abfall` und Sensoren (nächste Abholung, je Tonne), eingerichtet in der HasOS-Integration: 22 Entsorger direkt (z. B. ZAW Darmstadt-Dieburg, MyMüll.de), alle anderen per iCal-Adresse; Anzeige mit der Kalender-Karte | 1.1.0 | [abfallkalender/](https://github.com/txmscr/HasOS/tree/main/abfallkalender) |
+| claude-nutzung-integration | Verbrauch deines Claude-Abos (Session, Woche, Modelle, Zusatznutzung) als Sensoren, eingerichtet in der HasOS-Integration per Anmeldung bei Claude; ersetzt die HACS-Integration „Claude Usage“, gleiche Entitäts-IDs, Übernahme der alten Anmeldung | 2.19.0 | [claude-nutzung-integration/](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-integration) |
 
 ## Farben – bei allen Karten gleich
 
@@ -266,7 +267,7 @@ bloecke:
 
 <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/claude-nutzung-karte/images/kachel.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/claude-nutzung-karte/images/popup.png" width="260">
 
-Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown und Tageslimit im Pop-up.
+Claude-Abo-Nutzung (Session 5 h, Woche) mit Prognose, Reset-Countdown und Tageslimit im Pop-up. Die Sensoren liefert die HasOS-Integration selbst: **Einstellungen → Geräte & Dienste → Integration hinzufügen → HasOS → Claude-Nutzung** ([Anleitung, Umstieg von „Claude Usage“](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-integration)).
 
 ```yaml
 type: custom:claude-nutzung-karte

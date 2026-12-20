@@ -27,6 +27,7 @@ from .carriers.track17 import (
     Track17Disabled,
 )
 from .carriers.ups import ApiBudget, UpsCarrier
+from .claude_usage import ClaudeUsageCoordinator
 from .config_flow import mailbox_context
 from .const import (
     CARD_URL,
@@ -54,6 +55,7 @@ from .const import (
     SELECTABLE_CARRIERS,
     entry_country,
     is_abfall,
+    is_claude,
     parcel_entries,
 )
 from .coordinator import ParcelCoordinator
@@ -72,6 +74,7 @@ _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.CALENDAR, Platform.SWITCH, Platform.SELECT]
 ABFALL_PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.CALENDAR]
+CLAUDE_PLATFORMS: list[Platform] = [Platform.SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 type ParcelConfigEntry = ConfigEntry[ParcelCoordinator]
@@ -450,6 +453,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ParcelConfigEntry) -> bool:
     """Set up from a config entry."""
+    if is_claude(entry):
+        claude = ClaudeUsageCoordinator(hass, entry)
+        await claude.async_config_entry_first_refresh()
+        entry.runtime_data = claude
+        await hass.config_entries.async_forward_entry_setups(entry, CLAUDE_PLATFORMS)
+        entry.async_on_unload(entry.add_update_listener(_reload))
+        return True
     if is_abfall(entry):
         abfall = AbfallCoordinator(hass, entry)
         await abfall.async_config_entry_first_refresh()
@@ -547,5 +557,8 @@ async def _reload(hass: HomeAssistant, entry: ParcelConfigEntry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ParcelConfigEntry) -> bool:
     """Unload."""
-    platforms = ABFALL_PLATFORMS if is_abfall(entry) else PLATFORMS
+    if is_claude(entry):
+        platforms = CLAUDE_PLATFORMS
+    else:
+        platforms = ABFALL_PLATFORMS if is_abfall(entry) else PLATFORMS
     return await hass.config_entries.async_unload_platforms(entry, platforms)

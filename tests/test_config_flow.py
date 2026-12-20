@@ -107,22 +107,27 @@ ORTE = "custom_components.hasos.config_flow.JumomindClient.orte"
 
 
 async def test_single_instance(hass):
-    """With parcel tracking set up, "add" goes on to the waste calendar."""
+    """With parcel tracking set up, "add" offers the waste calendar and Claude usage."""
     MockConfigEntry(domain=DOMAIN, data={}).add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["abfall", "claude"]
     with patch(ORTE, return_value=[{"id": "90", "name": "Dieburg", "area_id": "0"}]):
-        result = await hass.config_entries.flow.async_init(
-            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "abfall"}
         )
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "abfall"
 
 
-async def test_menu_offers_parcels_and_waste(hass):
+async def test_menu_offers_parcels_waste_and_claude(hass):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     assert result["type"] is FlowResultType.MENU
-    assert result["menu_options"] == ["pakete", "abfall"]
+    assert result["menu_options"] == ["pakete", "abfall", "claude"]
 
 
 async def test_reauth(hass):
