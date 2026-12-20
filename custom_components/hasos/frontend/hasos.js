@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.13.3)
+/*! HasOS – Home Assistant Karten (Paket v2.14.0)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -8,7 +8,7 @@ const __hasosDefine = (name, klasse) => {
 };
 const __hasosKarten = [];
 
-/* ===== anwesenheit-karte v1.1.2 ===== */
+/* ===== anwesenheit-karte v1.2.0 ===== */
 try {
 /*
  * anwesenheit-karte.js  –  custom:anwesenheit-karte  v1.1.0
@@ -30,14 +30,14 @@ try {
  *                Ressource: /local/anwesenheit-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AW_VERSION = "1.1.2";
+const AW_VERSION = "1.2.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -166,6 +166,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -197,6 +198,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -238,7 +240,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -254,7 +257,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -271,11 +274,182 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 
 /* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
 const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
+  if (host._heAn) return;
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
@@ -3135,6 +3309,7 @@ class AnwesenheitKarteEditor extends HTMLElement {
 /* ---------------- Registrierung ---------------- */
 
 hpAktivieren(AnwesenheitKarte);
+hfEinbetten(AnwesenheitKarte, { open: (k) => k._oeffnen(), sperre: [[AnwesenheitKarte.prototype, '_schliessen', (p) => p]], zu: (k) => k._schliessen(true), css: HF_EINB_CSS.overlay });
 if (!customElements.get("anwesenheit-karte")) __hasosDefine("anwesenheit-karte", AnwesenheitKarte);
 if (!customElements.get("anwesenheit-karte-editor")) __hasosDefine("anwesenheit-karte-editor", AnwesenheitKarteEditor);
 
@@ -3150,12 +3325,12 @@ if (!window.customCards.some((c) => c.type === "anwesenheit-karte")) {
 
 console.info(`%c ANWESENHEIT-KARTE %c v${AW_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("anwesenheit-karte 1.1.2");
+  __hasosKarten.push("anwesenheit-karte 1.2.0");
 } catch (e) {
   console.error("HasOS: anwesenheit-karte konnte nicht geladen werden", e);
 }
 
-/* ===== auto-karte v1.1.1 ===== */
+/* ===== auto-karte v1.2.0 ===== */
 try {
 /*
  * auto-karte.js  –  custom:auto-karte  v1.1.0
@@ -3176,14 +3351,14 @@ try {
  *                Ressource: /local/auto-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AK_VERSION = "1.1.1";
+const AK_VERSION = "1.2.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -3312,6 +3487,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -3343,6 +3519,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -3384,7 +3561,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -3400,7 +3578,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -3417,11 +3595,182 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 
 /* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
 const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
+  if (host._heAn) return;
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
@@ -5351,6 +5700,7 @@ class AutoKarteEditor extends HTMLElement {
 /* ---------------- Registrierung ---------------- */
 
 hpAktivieren(AutoKarte);
+hfEinbetten(AutoKarte, { open: (k) => k._oeffnen(), sperre: [[AutoKarte.prototype, '_schliessen', (p) => p]], zu: (k) => k._schliessen(true), css: HF_EINB_CSS.overlay });
 if (!customElements.get("auto-karte")) __hasosDefine("auto-karte", AutoKarte);
 if (!customElements.get("auto-karte-editor")) __hasosDefine("auto-karte-editor", AutoKarteEditor);
 
@@ -5366,12 +5716,12 @@ if (!window.customCards.some((c) => c.type === "auto-karte")) {
 
 console.info(`%c AUTO-KARTE %c v${AK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("auto-karte 1.1.1");
+  __hasosKarten.push("auto-karte 1.2.0");
 } catch (e) {
   console.error("HasOS: auto-karte konnte nicht geladen werden", e);
 }
 
-/* ===== claude-nutzung-karte v1.7.3 ===== */
+/* ===== claude-nutzung-karte v1.8.0 ===== */
 try {
 /*
  * custom:claude-nutzung-karte
@@ -5381,14 +5731,14 @@ try {
  * Version 1.3.0
  */
 
-const CNK_VERSION = '1.7.3';
+const CNK_VERSION = '1.8.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -5517,6 +5867,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -5548,6 +5899,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -5589,7 +5941,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -5605,7 +5958,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -5622,11 +5975,182 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 
 /* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
 const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
+  if (host._heAn) return;
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
@@ -7060,6 +7584,7 @@ class ClaudeNutzungKarteEditor extends HTMLElement {
 
 if (!customElements.get('claude-nutzung-karte')) {
   hpAktivieren(ClaudeNutzungKarte, { nurKleiner: true });
+  hfEinbetten(ClaudeNutzungKarte, { open: (k) => k._openPopup(), sperre: [[ClaudeNutzungKarte.prototype, '_closePopup', (p) => p]], zu: (k) => k._closePopup(), css: HF_EINB_CSS.bd });
   __hasosDefine('claude-nutzung-karte', ClaudeNutzungKarte);
 }
 if (!customElements.get('claude-nutzung-karte-editor')) {
@@ -7078,12 +7603,12 @@ if (!window.customCards.some((c) => c.type === 'claude-nutzung-karte')) {
 
 console.info(`%c CLAUDE-NUTZUNG-KARTE %c v${CNK_VERSION} `, 'background:#d97757;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 3px 3px 0;padding:2px 4px');
 
-  __hasosKarten.push("claude-nutzung-karte 1.7.3");
+  __hasosKarten.push("claude-nutzung-karte 1.8.0");
 } catch (e) {
   console.error("HasOS: claude-nutzung-karte konnte nicht geladen werden", e);
 }
 
-/* ===== drucker-karte v1.8.1 ===== */
+/* ===== drucker-karte v1.9.0 ===== */
 try {
 /*
  * drucker-karte.js  –  custom:drucker-karte  v1.5.0
@@ -7099,14 +7624,14 @@ try {
  *                Ressource: /local/drucker-karte.js?v=1   (Typ: JavaScript-Modul)
  */
 
-const DK_VERSION = "1.8.1";
+const DK_VERSION = "1.9.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -7235,6 +7760,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -7266,6 +7792,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -7307,7 +7834,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -7323,7 +7851,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -7340,11 +7868,182 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 
 /* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
 const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
+  if (host._heAn) return;
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
@@ -9528,6 +10227,7 @@ class DruckerKarteEditor extends HTMLElement {
 /* ---------------- Registrierung ---------------- */
 
 hpAktivieren(DruckerKarte);
+hfEinbetten(DruckerKarte, { open: (k) => k._oeffnen(), sperre: [[DruckerKarte.prototype, '_schliessen', (p) => p]], zu: (k) => k._schliessen(true), css: HF_EINB_CSS.overlay });
 if (!customElements.get("drucker-karte")) __hasosDefine("drucker-karte", DruckerKarte);
 if (!customElements.get("drucker-karte-editor")) __hasosDefine("drucker-karte-editor", DruckerKarteEditor);
 
@@ -9543,12 +10243,12 @@ if (!window.customCards.some((c) => c.type === "drucker-karte")) {
 
 console.info(`%c DRUCKER-KARTE %c v${DK_VERSION} `, "background:#ff8a3d;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("drucker-karte 1.8.1");
+  __hasosKarten.push("drucker-karte 1.9.0");
 } catch (e) {
   console.error("HasOS: drucker-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-fluss-karte v2.10.1 ===== */
+/* ===== energie-fluss-karte v2.11.0 ===== */
 try {
 /*
  * Energie-Fluss-Karte (custom:energie-fluss-karte)
@@ -9561,14 +10261,14 @@ try {
  *   3. Browser neu laden (Strg+F5), Karte "Energie-Fluss-Karte" hinzufügen
  */
 
-const EFK_VERSION = "2.10.1";
+const EFK_VERSION = "2.11.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -9697,6 +10397,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -9728,6 +10429,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -9769,7 +10471,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -9785,7 +10488,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -9802,11 +10505,182 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 
 /* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
 const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
+  if (host._heAn) return;
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
@@ -12973,6 +13847,7 @@ __hasosDefine("energie-fluss-diagramm", EnergieFlussDiagramm);
 __hasosDefine("energie-fluss-popup", EnergieFlussPopup);
 __hasosDefine("energie-graph-popup", EnergieGraphPopup);
 hpAktivieren(EnergieFlussKarte);
+hfEinbetten(EnergieFlussKarte, { open: (k) => k._open(), sperre: [[EnergieFlussPopup.prototype, 'close', (p) => p.card]], zu: (k) => k._popup && k._popup.close(), css: HF_EINB_CSS.element });
 __hasosDefine("energie-fluss-karte", EnergieFlussKarte);
 __hasosDefine("energie-fluss-karte-editor", EnergieFlussKarteEditor);
 
@@ -12990,12 +13865,12 @@ console.info(
   "color:#ff5722;background:#1c1c1c;border-radius:0 4px 4px 0"
 );
 
-  __hasosKarten.push("energie-fluss-karte 2.10.1");
+  __hasosKarten.push("energie-fluss-karte 2.11.0");
 } catch (e) {
   console.error("HasOS: energie-fluss-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-kosten-karte v1.2.0 ===== */
+/* ===== energie-kosten-karte v1.3.0 ===== */
 try {
 /*
  * energie-kosten-karte.js  –  custom:energie-kosten-karte  v1.2.0
@@ -13017,14 +13892,14 @@ try {
  *                Ressource: /local/energie-kosten-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const EK_VERSION = "1.2.0";
+const EK_VERSION = "1.3.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -13153,6 +14028,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -13184,6 +14060,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -13225,7 +14102,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -13241,7 +14119,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -13258,6 +14136,176 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 
 /* ---------------- Styles (Grundgerüst) ---------------- */
@@ -15431,6 +16479,7 @@ class EnergieKostenKarteEditor extends EkBasisEditor {
 
 /* ---------------- Registrierung ---------------- */
 
+hfEinbetten(EnergieKostenKarte, { open: (k) => k._oeffnen(), sperre: [[EnergieKostenKarte.prototype, '_schliessen', (p) => p]], zu: (k) => k._schliessen(true), css: HF_EINB_CSS.overlay });
 if (!customElements.get("energie-kosten-karte")) __hasosDefine("energie-kosten-karte", EnergieKostenKarte);
 if (!customElements.get("energie-kosten-karte-editor")) __hasosDefine("energie-kosten-karte-editor", EnergieKostenKarteEditor);
 
@@ -15446,7 +16495,7 @@ if (!window.customCards.some((c) => c.type === "energie-kosten-karte")) {
 
 console.info(`%c ENERGIE-KOSTEN-KARTE %c v${EK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("energie-kosten-karte 1.2.0");
+  __hasosKarten.push("energie-kosten-karte 1.3.0");
 } catch (e) {
   console.error("HasOS: energie-kosten-karte konnte nicht geladen werden", e);
 }
@@ -16088,7 +17137,7 @@ console.info(
   console.error("HasOS: frei-raster-ansicht konnte nicht geladen werden", e);
 }
 
-/* ===== haus-status-karte v1.2.0 ===== */
+/* ===== haus-status-karte v1.3.0 ===== */
 try {
 /*
  * haus-status-karte.js  –  custom:haus-status-karte  v1.2.0
@@ -16107,14 +17156,14 @@ try {
  *                Ressource: /local/haus-status-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const HS_VERSION = "1.2.0";
+const HS_VERSION = "1.3.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -16243,6 +17292,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -16274,6 +17324,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -16315,7 +17366,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -16331,7 +17383,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -16348,6 +17400,176 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 
 /* ---------------- Styles (Grundgerüst) ---------------- */
@@ -18298,6 +19520,7 @@ class HausStatusKarteEditor extends HsBasisEditor {
 
 /* ---------------- Registrierung ---------------- */
 
+hfEinbetten(HausStatusKarte, { open: (k) => k._oeffnen(), sperre: [[HausStatusKarte.prototype, '_schliessen', (p) => p]], zu: (k) => k._schliessen(true), css: HF_EINB_CSS.overlay });
 if (!customElements.get("haus-status-karte")) __hasosDefine("haus-status-karte", HausStatusKarte);
 if (!customElements.get("haus-status-karte-editor")) __hasosDefine("haus-status-karte-editor", HausStatusKarteEditor);
 
@@ -18313,12 +19536,12 @@ if (!window.customCards.some((c) => c.type === "haus-status-karte")) {
 
 console.info(`%c HAUS-STATUS-KARTE %c v${HS_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("haus-status-karte 1.2.0");
+  __hasosKarten.push("haus-status-karte 1.3.0");
 } catch (e) {
   console.error("HasOS: haus-status-karte konnte nicht geladen werden", e);
 }
 
-/* ===== kalender-karte v1.2.1 ===== */
+/* ===== kalender-karte v1.3.0 ===== */
 try {
 /*
  * kalender-karte.js  –  v1.0.0
@@ -18336,14 +19559,14 @@ try {
  *                Ressource: /local/kalender-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
  */
 (() => {
-  const VERSION = '1.2.1';
+  const VERSION = '1.3.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -18472,6 +19695,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -18503,6 +19727,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -18544,7 +19769,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -18560,7 +19786,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -18577,11 +19803,182 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 
 /* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
 const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
+  if (host._heAn) return;
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
@@ -19637,6 +21034,7 @@ label.cb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin
   }
 
   hpAktivieren(KalenderKarte);
+  hfEinbetten(KalenderKarte, { open: (k) => k._oeffnen(), sperre: [[KalenderKarte.prototype, '_schliessen', (p) => p]], zu: (k) => k._schliessen(true), css: HF_EINB_CSS.overlay });
   if (!customElements.get('kalender-karte')) __hasosDefine('kalender-karte', KalenderKarte);
   if (!customElements.get('kalender-karte-editor')) __hasosDefine('kalender-karte-editor', KalenderKarteEditor);
 
@@ -19653,12 +21051,12 @@ label.cb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin
   console.info(`%c KALENDER-KARTE %c v${VERSION} `, 'background:#4f9dff;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 })();
 
-  __hasosKarten.push("kalender-karte 1.2.1");
+  __hasosKarten.push("kalender-karte 1.3.0");
 } catch (e) {
   console.error("HasOS: kalender-karte konnte nicht geladen werden", e);
 }
 
-/* ===== kamera-karte v1.6.1 ===== */
+/* ===== kamera-karte v1.7.0 ===== */
 try {
 /*
  * kamera-karte.js – Home Assistant Custom Card
@@ -19666,14 +21064,14 @@ try {
  * Stil passend zu raum-karte / server-karte / energie-fluss-karte.
  * Version 1.3.0
  */
-const KK_VERSION = '1.6.1';
+const KK_VERSION = '1.7.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -19802,6 +21200,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -19833,6 +21232,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -19874,7 +21274,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -19890,7 +21291,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -19907,11 +21308,182 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 
 /* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
 const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
+  if (host._heAn) return;
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
@@ -21666,6 +23238,15 @@ class KameraBewegungEditor extends HTMLElement {
 /* ---------------- Registrierung ---------------- */
 
 hpAktivieren(KameraKarte);
+hfEinbetten(KameraKarte, {
+  open: (k) => k._oeffnePopup(),
+  sperre: [[KameraPopup.prototype, 'schliessen', (p) => p.karte]],
+  zu: (k) => k._popup && k._popup.schliessen(),
+  css: HF_EINB_CSS.kamera,
+  nachher: (k, el) => {
+    if (el.localName === 'dialog') el.style.cssText = 'position:static;display:block;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:none;background:transparent;color:inherit;overflow:visible';
+  },
+});
 if (!customElements.get('kamera-karte')) __hasosDefine('kamera-karte', KameraKarte);
 if (!customElements.get('kamera-karte-editor')) __hasosDefine('kamera-karte-editor', KameraKarteEditor);
 
@@ -21692,12 +23273,12 @@ if (!window.customCards.some((c) => c.type === 'kamera-karte')) {
 
 console.info(`%c KAMERA-KARTE %c v${KK_VERSION} `, 'background:#e6c463;color:#3b3220;font-weight:700', 'background:#333;color:#fff');
 
-  __hasosKarten.push("kamera-karte 1.6.1");
+  __hasosKarten.push("kamera-karte 1.7.0");
 } catch (e) {
   console.error("HasOS: kamera-karte konnte nicht geladen werden", e);
 }
 
-/* ===== medien-karte v1.1.0 ===== */
+/* ===== medien-karte v1.2.0 ===== */
 try {
 /*
  * medien-karte.js  –  custom:medien-karte  v1.1.0
@@ -21715,14 +23296,14 @@ try {
  *                Ressource: /local/medien-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const MK_VERSION = "1.1.0";
+const MK_VERSION = "1.2.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -21851,6 +23432,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -21882,6 +23464,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -21923,7 +23506,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -21939,7 +23523,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -21956,6 +23540,176 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 
 /* ---------------- Styles (Grundgerüst) ---------------- */
@@ -23941,6 +25695,7 @@ class MedienKarteEditor extends MkBasisEditor {
 
 /* ---------------- Registrierung ---------------- */
 
+hfEinbetten(MedienKarte, { open: (k) => k._oeffnen(), sperre: [[MedienKarte.prototype, '_schliessen', (p) => p]], zu: (k) => k._schliessen(true), css: HF_EINB_CSS.overlay });
 if (!customElements.get("medien-karte")) __hasosDefine("medien-karte", MedienKarte);
 if (!customElements.get("medien-karte-editor")) __hasosDefine("medien-karte-editor", MedienKarteEditor);
 
@@ -23956,12 +25711,12 @@ if (!window.customCards.some((c) => c.type === "medien-karte")) {
 
 console.info(`%c MEDIEN-KARTE %c v${MK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("medien-karte 1.1.0");
+  __hasosKarten.push("medien-karte 1.2.0");
 } catch (e) {
   console.error("HasOS: medien-karte konnte nicht geladen werden", e);
 }
 
-/* ===== paket-karte v1.10.0 ===== */
+/* ===== paket-karte v1.11.0 ===== */
 try {
 /*
  * paket-karte.js  –  v1.4.0
@@ -23983,14 +25738,14 @@ try {
  *          Bestellung abgeschlossen. Pakete zuweisen/entfernen, abschließen, entfernen.
  */
 (() => {
-  const VERSION = '1.10.0';
+  const VERSION = '1.11.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -24119,6 +25874,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -24150,6 +25906,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -24191,7 +25948,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -24207,7 +25965,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -24224,11 +25982,182 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 
 /* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
 const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
+  if (host._heAn) return;
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
@@ -26214,6 +28143,7 @@ function hpAktivieren(Klasse, opt = {}) {
 
   /* ---------- Registrierung ---------- */
   hpAktivieren(PaketKarte, { nurKleiner: true });
+  hfEinbetten(PaketKarte, { open: (k) => k._openPopup(), sperre: [[PaketKarte.prototype, '_closePopup', (p) => p]], zu: (k) => k._closePopup(), css: HF_EINB_CSS.backdrop });
   if (!customElements.get('paket-karte')) __hasosDefine('paket-karte', PaketKarte);
   if (!customElements.get('paket-karte-editor')) __hasosDefine('paket-karte-editor', PaketKarteEditor);
 
@@ -26230,12 +28160,12 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c PAKET-KARTE %c v${VERSION} `, 'background:#e8a33d;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("paket-karte 1.10.0");
+  __hasosKarten.push("paket-karte 1.11.0");
 } catch (e) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
 
-/* ===== raum-karte v1.13.0 ===== */
+/* ===== raum-karte v1.14.0 ===== */
 try {
 /*
  * Raum-Karte für Home Assistant – v1.9.1
@@ -26243,14 +28173,14 @@ try {
  * Einbinden: /config/www/raum-karte.js  ->  Ressource: /local/raum-karte.js?v=16 (JavaScript-Modul)
  */
 
-const RK_VERSION = "1.13.0";
+const RK_VERSION = "1.14.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -26379,6 +28309,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -26410,6 +28341,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -26451,7 +28383,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -26467,7 +28400,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -26484,11 +28417,182 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 
 /* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
 const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
+  if (host._heAn) return;
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
@@ -28528,6 +30632,7 @@ class RaumKarteEditor extends HTMLElement {
 }
 
 hpAktivieren(RaumKarte);
+hfEinbetten(RaumKarte, { open: (k) => k._open(), sperre: [[RaumKartePopup.prototype, 'close', (p) => p.card]], zu: (k) => k._popup && k._popup.close(), css: HF_EINB_CSS.element });
 customElements.get("raum-karte") || __hasosDefine("raum-karte", RaumKarte);
 customElements.get("raum-karte-popup") || __hasosDefine("raum-karte-popup", RaumKartePopup);
 customElements.get("raum-karte-editor") || __hasosDefine("raum-karte-editor", RaumKarteEditor);
@@ -28543,12 +30648,12 @@ if (!window.customCards.some((c) => c.type === "raum-karte"))
 
 console.info(`%c RAUM-KARTE %c v${RK_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
 
-  __hasosKarten.push("raum-karte 1.13.0");
+  __hasosKarten.push("raum-karte 1.14.0");
 } catch (e) {
   console.error("HasOS: raum-karte konnte nicht geladen werden", e);
 }
 
-/* ===== saugroboter-karte v1.1.1 ===== */
+/* ===== saugroboter-karte v1.2.0 ===== */
 try {
 /*
  * saugroboter-karte.js  –  custom:saugroboter-karte  v1.1.0
@@ -28570,14 +30675,14 @@ try {
  *                Ressource: /local/saugroboter-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.1.1";
+const SK_VERSION = "1.2.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -28706,6 +30811,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -28737,6 +30843,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -28778,7 +30885,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -28794,7 +30902,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -28811,11 +30919,182 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 
 /* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
 const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
+  if (host._heAn) return;
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
@@ -31134,6 +33413,7 @@ class SaugroboterKarteEditor extends HTMLElement {
 /* ---------------- Registrierung ---------------- */
 
 hpAktivieren(SaugroboterKarte);
+hfEinbetten(SaugroboterKarte, { open: (k) => k._oeffnen(), sperre: [[SaugroboterKarte.prototype, '_schliessen', (p) => p]], zu: (k) => k._schliessen(true), css: HF_EINB_CSS.overlay });
 if (!customElements.get("saugroboter-karte")) __hasosDefine("saugroboter-karte", SaugroboterKarte);
 if (!customElements.get("saugroboter-karte-editor")) __hasosDefine("saugroboter-karte-editor", SaugroboterKarteEditor);
 
@@ -31149,12 +33429,12 @@ if (!window.customCards.some((c) => c.type === "saugroboter-karte")) {
 
 console.info(`%c SAUGROBOTER-KARTE %c v${SK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("saugroboter-karte 1.1.1");
+  __hasosKarten.push("saugroboter-karte 1.2.0");
 } catch (e) {
   console.error("HasOS: saugroboter-karte konnte nicht geladen werden", e);
 }
 
-/* ===== server-karte v1.7.0 ===== */
+/* ===== server-karte v1.8.0 ===== */
 try {
 /*
  * server-karte.js  –  v1.3.0
@@ -31166,14 +33446,14 @@ try {
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.7.0';
+  const VERSION = '1.8.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -31302,6 +33582,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -31333,6 +33614,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -31374,7 +33656,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -31390,7 +33673,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -31407,11 +33690,182 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 
 /* ===== HASOS-PASSEN 1.0.1 (Kachel passt sich der Größe an) ===== */
 const HP_VERSION = '1.0.1';
 function hpPassen(host, opt = {}) {
+  if (host._heAn) return;
   const sr = host.shadowRoot || host;
   const card = sr.querySelector(opt.karte || 'ha-card');
   if (!card || !card.isConnected) return;
@@ -32526,6 +34980,7 @@ function hpAktivieren(Klasse, opt = {}) {
 
   /* ---------- Registrierung ---------- */
   hpAktivieren(ServerKarte);
+  hfEinbetten(ServerKarte, { open: (k) => k._openPopup(), sperre: [[ServerKarte.prototype, '_closePopup', (p) => p]], zu: (k) => k._closePopup(), css: HF_EINB_CSS.backdrop });
   if (!customElements.get('server-karte')) __hasosDefine('server-karte', ServerKarte);
   if (!customElements.get('server-karte-editor')) __hasosDefine('server-karte-editor', ServerKarteEditor);
 
@@ -32542,12 +34997,12 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c SERVER-KARTE %c v${VERSION} `, 'background:#6dbf94;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("server-karte 1.7.0");
+  __hasosKarten.push("server-karte 1.8.0");
 } catch (e) {
   console.error("HasOS: server-karte konnte nicht geladen werden", e);
 }
 
-/* ===== spotify-karte v1.0.1 ===== */
+/* ===== spotify-karte v1.1.0 ===== */
 try {
 /*
  * spotify-karte.js  –  custom:spotify-karte  v1.0.1
@@ -32568,14 +35023,14 @@ try {
  *                Ressource: /local/spotify-karte.js?v=1.0.1   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.0.1";
+const SK_VERSION = "1.1.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -32704,6 +35159,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -32735,6 +35191,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -32776,7 +35233,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -32792,7 +35250,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -32809,6 +35267,176 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 
 /* ---------------- Styles (Grundgerüst) ---------------- */
@@ -35402,6 +38030,7 @@ class SpotifyKarteEditor extends SkBasisEditor {
 
 /* ---------------- Registrierung ---------------- */
 
+hfEinbetten(SpotifyKarte, { open: (k) => k._oeffnen(), sperre: [[SpotifyKarte.prototype, '_schliessen', (p) => p]], zu: (k) => k._schliessen(true), css: HF_EINB_CSS.overlay });
 if (!customElements.get("spotify-karte")) __hasosDefine("spotify-karte", SpotifyKarte);
 if (!customElements.get("spotify-karte-editor")) __hasosDefine("spotify-karte-editor", SpotifyKarteEditor);
 
@@ -35417,12 +38046,12 @@ if (!window.customCards.some((c) => c.type === "spotify-karte")) {
 
 console.info(`%c SPOTIFY-KARTE %c v${SK_VERSION} `, "background:#1db954;color:#0b0b0b;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("spotify-karte 1.0.1");
+  __hasosKarten.push("spotify-karte 1.1.0");
 } catch (e) {
   console.error("HasOS: spotify-karte konnte nicht geladen werden", e);
 }
 
-/* ===== wetter-popup-karte v1.4.0 ===== */
+/* ===== wetter-popup-karte v1.5.0 ===== */
 try {
 /*
  * Wetter Pop-up Karte – custom:wetter-popup-karte
@@ -35432,14 +38061,14 @@ try {
  *         alles anklickbar: Verlaufsgraphen, Stunden-Details, Tages-Details
  * Alles über den visuellen Editor anpassbar.
  */
-const WPK_VERSION = '1.4.0';
+const WPK_VERSION = '1.5.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.0.0';
+const HF_VERSION = '1.1.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -35568,6 +38197,7 @@ const HF_STANDARD = {
   popup_hintergrund: 'standard', popup_farbe: '', popup_bild: '', popup_abdunkeln: 55,
   block_hintergrund: 'standard', block_farbe: '', block_deckkraft: 100,
   akzent: 'standard', akzent_farbe: '',
+  popup_als_karte: false,
 };
 const HF_FARBFELDER = ['kachel_farbe', 'verlauf_farbe', 'popup_farbe', 'block_farbe', 'akzent_farbe'];
 
@@ -35599,6 +38229,7 @@ const HF_LABEL = {
   popup_hintergrund: 'Hintergrund', popup_farbe: 'Farbe', popup_bild: 'Bild (URL, z. B. /local/bild.jpg)', popup_abdunkeln: 'Bild abdunkeln',
   block_hintergrund: 'Block-Hintergrund', block_farbe: 'Block-Farbe', block_deckkraft: 'Deckkraft',
   akzent: 'Akzentfarbe', akzent_farbe: 'Akzent-Farbe',
+  popup_als_karte: 'Pop-up als Karte im Dashboard anzeigen (Kachel aus)',
 };
 
 /* Einheitlicher Editor-Abschnitt „Farben“ für alle Karten.
@@ -35640,7 +38271,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
+    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
+    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
   }
 
   _daten() {
@@ -35656,7 +38288,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement('ha-form');
       this._form.computeLabel = (s) => HF_LABEL[s.name] ?? s.title ?? s.name;
-      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : undefined);
+      this._form.computeHelper = (s) => (s.name === 'akzent' ? (this._o || {}).akzentHilfe : s.name === 'verlauf_staerke' ? '30 = wie alle HasOS-Karten' : s.name === 'popup_als_karte' ? 'Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard.' : undefined);
       this._form.addEventListener('value-changed', (e) => {
         e.stopPropagation();
         const werte = { ...e.detail.value };
@@ -35673,6 +38305,176 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+/* ===== Pop-up als Karte (Schalter popup_als_karte) =====
+ * Ist der Schalter an, wird die Kachel ausgeblendet und der Inhalt des Pop-ups liegt direkt als Karte im Dashboard.
+ * Das Pop-up wird dabei ganz normal von der Karte geöffnet, nur an eine andere Stelle gesetzt und ohne Hintergrund-Abdunkelung
+ * und Schließen-Knopf dargestellt. Bei ausgeschaltetem Schalter ändert sich nichts.
+ * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
+const HF_EINB_CSS = {
+  /* Pop-up mit .overlay > .fenster */
+  overlay: `:host{display:block}
+.overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
+.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+  /* Pop-up mit .backdrop > .dlg (Server, Paket) */
+  backdrop: `:host{display:block}
+.backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.hbtn.close{display:none!important}`,
+  /* Claude-Nutzung: .bd > .dlg */
+  bd: `:host{display:block}
+.bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
+  element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
+.backdrop[data-act="close"]{display:none!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x[data-act="close"]{display:none!important}
+.l2{position:fixed!important;z-index:9999!important}`,
+  /* Wetter */
+  wetter: `:host{display:block}
+.ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}`,
+  /* Kamera */
+  kamera: `:host{display:block}
+.schatten{display:none!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.kopf .zu{display:none!important}`,
+};
+function hfEinbetten(K, o = {}) {
+  const P = K.prototype;
+  if (Object.prototype.hasOwnProperty.call(P, '__heAktiv')) return;
+  P.__heAktiv = true;
+  const css = o.css || HF_EINB_CSS.overlay;
+  const finde = (name) => { for (let p = P; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, name); if (d) return d; } return null; };
+  const blatt = (text) => { try { const b = new CSSStyleSheet(); b.replaceSync(text); return b; } catch (e) { return null; } };
+  const adoptiere = (sr, b) => { if (b && sr && !(sr.adoptedStyleSheets || []).includes(b)) sr.adoptedStyleSheets = [...(sr.adoptedStyleSheets || []), b]; };
+
+  /* Schließen sperren, solange die Karte eingebettet ist (nur beim Entfernen der Karte darf das Pop-up weg) */
+  (o.sperre || []).forEach(([proto, name, wer]) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || orig.__heSperre) return;
+    const neu = function (...a) {
+      const k = wer(this);
+      if (k && k._heAn && !k._heWeg && a[0] !== true) return undefined;
+      return orig.apply(this, a);
+    };
+    neu.__heSperre = true;
+    proto[name] = neu;
+  });
+
+  P._heRahmen = function () {
+    const sr = this.shadowRoot;
+    if (!sr) return false;
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (this._heW.parentNode !== this) this.appendChild(this._heW);
+    if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
+    adoptiere(sr, this._heKarte);
+    if (!this.style.display) { this.style.display = 'block'; this._heSetD = true; }
+    if (!this.style.height) { this.style.height = '100%'; this._heSetH = true; }
+    if (!this._heRo && window.ResizeObserver) { this._heRo = new ResizeObserver(() => this._heBald()); this._heRo.observe(this); }
+    const slot = () => { if (!sr.querySelector('slot.he-slot')) { const s = document.createElement('slot'); s.className = 'he-slot'; sr.appendChild(s); } };
+    slot();
+    if (!this._heMo && window.MutationObserver) { this._heMo = new MutationObserver(slot); this._heMo.observe(sr, { childList: true }); }
+    return true;
+  };
+  P._heStil = function () {
+    if (!this._heCss) this._heCss = blatt(css);
+    [...this._heW.children].forEach((el) => {
+      [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
+      if (o.nachher) o.nachher(this, el);
+    });
+    this._heBald();
+  };
+  /* Größe: Wird die Karte kleiner oder größer gezogen, wird der Inhalt passend skaliert (0,5- bis 1,4-fach), nichts läuft über */
+  P._heBald = function () {
+    if (this._heRaf) return;
+    this._heRaf = requestAnimationFrame(() => { this._heRaf = null; this._hePassen(); });
+  };
+  P._hePassen = function () {
+    const w = this._heW;
+    if (!this._heAn || !w || !w.childElementCount || this._hePasst) return;
+    this._hePasst = true;
+    const rs = w.style;
+    try {
+      rs.zoom = ''; rs.width = ''; rs.height = '';
+      const H = this.clientHeight, W = this.clientWidth;
+      if (!H || !W) return;
+      rs.height = 'auto';
+      const nat = w.offsetHeight;
+      rs.height = '';
+      if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
+      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
+      setze();
+      for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+    } finally { this._hePasst = false; }
+  };
+  P._heStart = function () {
+    if (!this._heAn || !this._hass || this._heLaeuft || !this.isConnected) return;
+    if (!this._heRahmen()) return;
+    if (this._heW.childElementCount) { this._heStil(); return; }
+    this._heLaeuft = true;
+    const w = this._heW, sr = this.shadowRoot, body = document.body;
+    const zeige = HTMLDialogElement.prototype.showModal;
+    body.appendChild = (n) => w.appendChild(n);
+    sr.appendChild = (n) => w.appendChild(n);
+    HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    try { (o.open || ((k) => k._oeffnen()))(this); }
+    catch (e) { console.error('HasOS: Pop-up als Karte', e); }
+    finally {
+      delete body.appendChild;
+      delete sr.appendChild;
+      HTMLDialogElement.prototype.showModal = zeige;
+      this._heLaeuft = false;
+    }
+    this._heStil();
+  };
+  P._heAb = function () {
+    this._heWeg = true;
+    try { if (o.zu) o.zu(this); } finally { this._heWeg = false; }
+    if (this._heW) this._heW.replaceChildren();
+    if (this._heKarte && this.shadowRoot) this.shadowRoot.adoptedStyleSheets = (this.shadowRoot.adoptedStyleSheets || []).filter((b) => b !== this._heKarte);
+    if (this._heMo) { this._heMo.disconnect(); this._heMo = null; }
+    if (this._heRo) { this._heRo.disconnect(); this._heRo = null; }
+    if (this._heW) { this._heW.style.zoom = ''; this._heW.style.width = ''; this._heW.style.height = '100%'; }
+    if (this._heSetH) { this.style.height = ''; this._heSetH = false; }
+    if (this._heSetD) { this.style.display = ''; this._heSetD = false; }
+    const s = this.shadowRoot && this.shadowRoot.querySelector('slot.he-slot');
+    if (s) s.remove();
+  };
+
+  const sc = finde('setConfig');
+  if (sc && sc.value) P.setConfig = function (cfg, ...a) {
+    const war = this._heAn;
+    this._heAn = !!(cfg && cfg.popup_als_karte === true);
+    if (war && !this._heAn) this._heAb();
+    const r = sc.value.call(this, cfg, ...a);
+    if (this._heAn) { this._heRahmen(); this._heStart(); }
+    return r;
+  };
+  const hs = finde('hass');
+  if (hs && hs.set) Object.defineProperty(P, 'hass', {
+    configurable: true, enumerable: hs.enumerable, get: hs.get,
+    set(h) { hs.set.call(this, h); if (this._heAn) this._heStart(); },
+  });
+  const cc = finde('connectedCallback');
+  P.connectedCallback = function (...a) {
+    const r = cc && cc.value ? cc.value.apply(this, a) : undefined;
+    if (this._heAn) this._heStart();
+    return r;
+  };
+  const dc = finde('disconnectedCallback');
+  P.disconnectedCallback = function (...a) {
+    this._heWeg = true;
+    try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
+    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+  };
+}
 /* === HASOS-FARBEN ENDE === */
 const WPK_TAG = 'wetter-popup-karte';
 
@@ -37623,6 +40425,12 @@ class WetterPopupKarteEditor extends HTMLElement {
 
 /* ------------------------------------------------------ Registrierung */
 
+hfEinbetten(WetterPopupKarte, {
+  open: (k) => { if (!k._popup) k._popup = new WetterPopup(k); k._popup.open(null); },
+  sperre: [[WetterPopup.prototype, 'close', (p) => p.card]],
+  zu: (k) => k._popup && k._popup.close(true),
+  css: HF_EINB_CSS.wetter,
+}); 
 if (!customElements.get(WPK_TAG)) __hasosDefine(WPK_TAG, WetterPopupKarte);
 if (!customElements.get('wetter-popup-karte-editor')) __hasosDefine('wetter-popup-karte-editor', WetterPopupKarteEditor);
 
@@ -37638,13 +40446,13 @@ if (!window.customCards.some((c) => c.type === WPK_TAG)) {
 
 console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#5089a6;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 
-  __hasosKarten.push("wetter-popup-karte 1.4.0");
+  __hasosKarten.push("wetter-popup-karte 1.5.0");
 } catch (e) {
   console.error("HasOS: wetter-popup-karte konnte nicht geladen werden", e);
 }
 
 console.info(
-  "%c HasOS %c v2.13.3 ",
+  "%c HasOS %c v2.14.0 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
