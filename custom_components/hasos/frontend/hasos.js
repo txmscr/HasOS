@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.20.0)
+/*! HasOS – Home Assistant Karten (Paket v2.20.1)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, proxmox-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -33413,10 +33413,10 @@ function hpAktivieren(Klasse, opt = {}) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
 
-/* ===== proxmox-karte v1.0.0 ===== */
+/* ===== proxmox-karte v1.0.1 ===== */
 try {
 /*
- * proxmox-karte.js  –  v1.0.0
+ * proxmox-karte.js  –  v1.0.1
  * Home Assistant Custom Card: custom:proxmox-karte
  *
  * Proxmox VE (Cluster oder einzelner Host): Knoten, VMs, Container und Speicher.
@@ -33426,7 +33426,7 @@ try {
  * HasOS-Integration „Proxmox VE“ (API-Token bleibt in Home Assistant).
  */
 (() => {
-  const VERSION = '1.0.0';
+  const VERSION = '1.0.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -35280,6 +35280,8 @@ function hpAktivieren(Klasse, opt = {}) {
       const gl = el('data-glink');
       if (gl) { const r = gl.getAttribute('data-glink'); if (this._nurGraph) { this._nurGraph = false; this._popup.root.querySelector('.backdrop').style.display = ''; } this._closeGraph(); this._gehe({ typ: 'item', ref: r }); return; }
       if (cls('dt')) return;
+      /* Klick neben das Fenster (auf den abgedunkelten Hintergrund) schließt das Pop-up */
+      if (t.classList && t.classList.contains('backdrop')) { this._closePopup(); return; }
       /* Kopfzeile */
       if (cls('close')) { this._closePopup(); return; }
       if (cls('back')) { this._zurueck(); return; }
@@ -36301,7 +36303,7 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c PROXMOX-KARTE %c v${VERSION} `, 'background:#e8b04a;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("proxmox-karte 1.0.0");
+  __hasosKarten.push("proxmox-karte 1.0.1");
 } catch (e) {
   console.error("HasOS: proxmox-karte konnte nicht geladen werden", e);
 }
@@ -50951,7 +50953,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.20.0 ",
+  "%c HasOS %c v2.20.1 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
