@@ -2,7 +2,7 @@
 
 Eine Home-Assistant-Karte für **Proxmox VE**: Hosts, Cluster, VMs, Container und Storages mit Auslastung, Hardware, Snapshots, Backups, Aufgaben und Verlaufsgraphen. Läuft mit einem einzelnen Host, einem Cluster und optional mit Proxmox Backup Server als Backup-Speicher. Die Daten kommen aus der **eigenen Proxmox-Integration von HasOS** (kein HACS-Zusatz nötig).
 
-**Aktuelle Version:** 1.1.1 (benötigt HasOS 2.21.1)
+**Aktuelle Version:** 1.2.0 (benötigt HasOS 2.22.0)
 
 > **Teststand:** Die Karte und die Integration sind mit Mock-Daten im Browser und mit Python-Tests (4970 grün) geprüft, **noch nicht an einem echten Proxmox und in einem echten Home Assistant**. Bitte melde, was nicht passt.
 
@@ -34,7 +34,7 @@ Alles Weitere stellst du im visuellen Editor ein.
 Über HACS (HasOS) ist die Karte automatisch dabei. Von Hand:
 
 1. Lade [`proxmox-karte.js`](proxmox-karte.js) herunter und kopiere sie nach **`/config/www/`**.
-2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: URL `/local/proxmox-karte.js?v=1.1.1`, Typ **JavaScript-Modul**.
+2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: URL `/local/proxmox-karte.js?v=1.2.0`, Typ **JavaScript-Modul**.
 3. Cache leeren: am PC **Strg + F5**, in der Companion-App Frontend-Cache zurücksetzen.
 
 > Bei Updates die Zahl hinter `?v=` erhöhen und den Cache leeren.
@@ -67,6 +67,7 @@ Entitäten der Integration: Zusammenfassungs-Sensoren, CPU und RAM je Knoten, Be
 | `aktionen` | Aktions-Knöpfe an/aus | an |
 | `konsole` | Konsolen-Knopf an/aus | an |
 | `aktualisieren` | Abfrage-Abstand der Karte in Sekunden | 15 |
+| `listen_max` | Lange Listen im Pop-up (Netzwerk, Updates, Snapshots, Backups, Inhalt, Aufgaben, Hardware …) auf so viele Einträge kürzen, mit „Mehr anzeigen“ / „Weniger anzeigen“; `0` = nie kürzen | 6 |
 | `zeitraum` | Standard-Zeitraum der Graphen | Tag |
 | `schwelle_cpu`, `schwelle_ram`, `schwelle_speicher` | Warnschwelle in % | 80 / 85 / 85 |
 | `kritisch_speicher` | kritische Schwelle Storage in % | 95 |
@@ -91,6 +92,7 @@ Designs: <img src="images/kachel-tec.png" width="200"> <img src="images/kachel-i
 
 ## Changelog
 
+- **Karte 1.2.0 / HasOS 2.22.0:** Lange Listen im Pop-up werden gekürzt (Standard 6 Einträge) mit „Mehr anzeigen (N weitere)“ und „Weniger anzeigen“. Gilt für Netzwerkschnittstellen, Dateisysteme, Updates, Snapshots, Backups, Speicher-Inhalt, Aufgaben, Festplatten, Dienste und lange Hardware-Listen. Anzahl im Editor unter „Allgemein“ (`listen_max`, 0 = nie kürzen). Dadurch bleiben die Spalten ähnlich hoch.
 - **Karte 1.1.1 / HasOS 2.21.1:** Handyansicht: Zeilen in den Listen (VMs, Container, Knoten, Storages, Kachel) brechen auf schmaler Breite um. Name und ID stehen immer oben, die Werte (CPU, RAM, Disk, Netz, Laufzeit …) darunter in einem Raster; nichts wird mehr abgeschnitten. Kopfzeile des Pop-ups mit Icon-Knopf für die Konsole, Zeitraum- und Metrik-Knöpfe passen in die Breite.
 - **Karte 1.1.0 / HasOS 2.21.0:** Platzsparendere Anordnung: In allen Pop-ups (Übersicht, Host, VM, Container, Storage) stehen kleine Blöcke (Belegung, Eigenschaften, Leistung, Hardware …) nebeneinander und füllen die Breite, auf dem Handy untereinander. Große Blöcke (Verlauf, Listen, Aufgaben) gehen über die volle Breite. Die Reihenfolge im Editor bleibt verschiebbar. Auch die Kachel ordnet Zähler, Auslastung und Hinweise bei breiter Kachel nebeneinander an.
 - **Karte 1.0.1 / HasOS 2.20.1:** Ein Klick neben das Pop-up schließt es wieder (wie bei allen anderen Karten). Bei `popup_als_karte: true` bleibt Schließen gesperrt.

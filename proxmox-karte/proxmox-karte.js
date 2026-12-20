@@ -9,7 +9,7 @@
  * HasOS-Integration „Proxmox VE“ (API-Token bleibt in Home Assistant).
  */
 (() => {
-  const VERSION = '1.1.1';
+  const VERSION = '1.2.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -1141,7 +1141,7 @@ function hpAktivieren(Klasse, opt = {}) {
   const pkNorm = (config) => {
     const c = hfNorm({
       name: 'Proxmox', icon: 'mdi:server', entry_id: '', aktionen: false, konsole: true,
-      aktualisieren: 10, zeitraum: 'hour', zeitraum_liste: 'hour',
+      aktualisieren: 10, listen_max: 6, zeitraum: 'hour', zeitraum_liste: 'hour',
       schwelle_cpu: 85, schwelle_ram: 90, schwelle_speicher: 85, kritisch_speicher: 95,
       vorlagen_zeigen: false, verstecke_gaeste: '', verstecke_storages: '', verstecke_knoten: '',
       ...config,
@@ -1503,6 +1503,7 @@ function hpAktivieren(Klasse, opt = {}) {
     .toast.bad { border-color:#d65454; color:#e8a09c; }
     .lade { color:#8d8d8d; font-size:13px; padding:10px 2px; }
     .log { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11.5px; line-height:1.5; color:#d0d0d0; white-space:pre-wrap; word-break:break-all; max-height:60vh; overflow:auto; background:#1a1a1c; border-radius:12px; padding:10px; }
+    .kz-aus { display:none !important; }
     .mehr { display:block; margin:8px auto 0; background:none; border:none; cursor:pointer; color:#9a9a9a; font-size:12.5px; font-family:inherit; text-decoration:underline; }
     .notiz { white-space:pre-wrap; font-size:13px; color:#d0d0d0; line-height:1.5; }
 
@@ -1916,6 +1917,8 @@ function hpAktivieren(Klasse, opt = {}) {
       if (sm) { this._smart(sm.getAttribute('data-smart')); return; }
       const lg = el('data-log');
       if (lg) { this._taskLog(lg.getAttribute('data-log')); return; }
+      const kz = el('data-kz');
+      if (kz) { const k = kz.getAttribute('data-kz'); this._kz = this._kz || {}; this._kz[k] = !this._kz[k]; this._renderBody(); return; }
       const me = el('data-mehr');
       if (me) { this._mehr[me.getAttribute('data-mehr')] = (this._mehr[me.getAttribute('data-mehr')] || 10) + 20; this._renderBody(); return; }
       const op = el('data-open');
@@ -1973,9 +1976,48 @@ function hpAktivieren(Klasse, opt = {}) {
       } catch (err) { console.error('proxmox-karte', err); html = `<div class="blk voll"><div class="hinw bad">Anzeigefehler: ${esc(err.message)}</div></div>`; }
       body.innerHTML = html || '<div class="blk voll"><div class="leer hinw">Nichts zu zeigen. Im Editor sind alle Abschnitte dieser Ansicht ausgeschaltet.</div></div>';
       if (sanft) body.scrollTop = top;
+      this._kuerzen(body);
       this._spalten(body);
       if (!body._pkRo && window.ResizeObserver) { body._pkRo = new ResizeObserver(() => this._spalten(body)); body._pkRo.observe(body); }
       this._bindGraphs(body);
+    }
+    /* Lange Listen im Pop-up auf listen_max Einträge kürzen („Mehr anzeigen“ / „Weniger anzeigen“) */
+    _kuerzen(body) {
+      const c = this._config, a = this._aktuell();
+      const n = c.listen_max === '' || c.listen_max == null ? 6 : Math.floor(Number(c.listen_max));
+      if (!(n > 0) || !a) return;
+      this._kz = this._kz || {};
+      const scope = a.typ === 'root' ? a.tab : a.ref;
+      body.querySelectorAll(':scope > .blk[data-s]').forEach((b) => {
+        const id = b.getAttribute('data-s');
+        if (['graph', 'top', 'knoten', 'aktionen'].includes(id) || b.querySelector(':scope > .such')) return;
+        const gruppen = [['', '.zeile'], ['fs', '.fsz']];
+        let kvDone = false;
+        gruppen.forEach(([suf, sel]) => {
+          const key = scope + '|' + id + suf, offen = !!this._kz[key];
+          const teile = [...b.children].filter((e) => e.matches(sel));
+          let letzt = null, rest = 0;
+          if (teile.length > n) {
+            rest = teile.length - n;
+            teile.forEach((e, i) => { if (i >= n) e.classList.toggle('kz-aus', !offen); });
+            letzt = teile[teile.length - 1];
+          } else if (!suf && !teile.length && !kvDone) {
+            kvDone = true;
+            const kv = b.querySelector(':scope > .kvs');
+            if (kv && kv.children.length > 2 * n) {
+              rest = kv.children.length / 2 - n;
+              [...kv.children].forEach((e, i) => { if (i >= 2 * n) e.classList.toggle('kz-aus', !offen); });
+              letzt = kv;
+            }
+          }
+          if (!letzt) return;
+          const bt = document.createElement('button');
+          bt.className = 'mehr kz';
+          bt.setAttribute('data-kz', key);
+          bt.textContent = offen ? 'Weniger anzeigen' : `Mehr anzeigen (${rest} weitere)`;
+          letzt.after(bt);
+        });
+      });
     }
     /* Spaltenzahl so wählen, dass die kleinen Blöcke die Breite füllen (keine leeren Spalten, möglichst wenig Lücken);
        auf dem Handy bleibt es eine Spalte, große Blöcke (Verlauf, Listen) gehen immer über die volle Breite. */
@@ -2221,9 +2263,9 @@ function hpAktivieren(Klasse, opt = {}) {
       return this._blk('updates', 'Updates', 'mdi:update', this._mitDaten(r, 'apt', (l) => {
         l = l || [];
         if (!l.length) return '<div class="hinw">System ist aktuell.</div>';
-        const n = this._mehr.apt || 10;
+        const n = 500;
         return `<div class="hinw"><span class="badge warn">${l.length} verfügbar</span></div>` + l.slice(0, n).map((p) => `<div class="zeile"><div class="n">${esc(p.Package)}<small>${esc(p.OldVersion || '')} → ${esc(p.Version || '')}</small></div></div>`).join('')
-          + (l.length > n ? '<button class="mehr" data-mehr="apt">Mehr anzeigen</button>' : '');
+         ;
       }), { mini: '' });
     }
     _s_knoten_abo(r) {
@@ -2338,9 +2380,9 @@ function hpAktivieren(Klasse, opt = {}) {
         const arten = [...new Set(l.map((e) => e.content))];
         const f = this._cfilter && arten.includes(this._cfilter) ? this._cfilter : 'alle';
         const sicht = l.filter((e) => f === 'alle' || e.content === f);
-        const n = this._mehr.inh || 10;
+        const n = 300;
         return `<div class="filter"><button class="fchip ${f === 'alle' ? 'act' : ''}" data-afilter="alle">Alle (${l.length})</button>${arten.map((k) => `<button class="fchip ${f === k ? 'act' : ''}" data-afilter="${k}">${this._inhaltName(k)} (${l.filter((e) => e.content === k).length})</button>`).join('')}</div>`
-          + sicht.slice(0, n).map((e) => this._inhaltZeile(e)).join('') + (sicht.length > n ? '<button class="mehr" data-mehr="inh">Mehr anzeigen</button>' : '');
+          + sicht.slice(0, n).map((e) => this._inhaltZeile(e)).join('');
       }), { voll: true, mini: '' });
     }
     _volName(v) {
@@ -2441,7 +2483,7 @@ function hpAktivieren(Klasse, opt = {}) {
         if (os && os.ok && os.data && os.data.result) { const o = os.data.result; extra += this._kvs([['System', esc(o['pretty-name'] || o.name || '')], ['Kernel', esc(o['kernel-release'] || '')], ['Architektur', esc(o.machine || '')]]); }
         if (fs && fs.ok && fs.data && fs.data.result) {
           const l = fs.data.result.filter((f) => f['total-bytes']);
-          extra += l.map((f) => { const p = ratio(f['used-bytes'], f['total-bytes']); return `<div style="margin-top:10px">${this._gauge(esc(f.mountpoint || f.name), p, fmtPct(p), `${fmtB(f['used-bytes'])} / ${fmtB(f['total-bytes'])}`, '', ampel(p, this._config.schwelle_speicher, this._config.kritisch_speicher))}</div>`; }).join('');
+          extra += l.map((f) => { const p = ratio(f['used-bytes'], f['total-bytes']); return `<div class="fsz" style="margin-top:10px">${this._gauge(esc(f.mountpoint || f.name), p, fmtPct(p), `${fmtB(f['used-bytes'])} / ${fmtB(f['total-bytes'])}`, '', ampel(p, this._config.schwelle_speicher, this._config.kritisch_speicher))}</div>`; }).join('');
         }
       }
       return this._blk('gast', r.art === 'lxc' ? 'Netzwerk' : 'Gast', 'mdi:ip-network-outline', ips + extra);
@@ -2460,9 +2502,8 @@ function hpAktivieren(Klasse, opt = {}) {
         else {
           const l = keys.flatMap((k) => (det.res[k].ok ? det.res[k].data.map((e) => ({ ...e, _s: k.slice(3) })) : []))  .filter((e, i, arr) => arr.findIndex((x) => x.volid === e.volid) === i).sort((a, b) => (b.ctime || 0) - (a.ctime || 0));
           const fehler = keys.filter((k) => !det.res[k].ok).length;
-          const n = this._mehr.bk || 8;
+          const n = 300;
           inner = l.slice(0, n).map((e) => this._inhaltZeile(e)).join('') || `<div class="hinw">${fehler ? 'Backups nicht lesbar (Berechtigung?).' : 'Keine Backups.'}</div>`;
-          if (l.length > n) inner += '<button class="mehr" data-mehr="bk">Mehr anzeigen</button>';
           inner += l.length ? `<div class="hinw">Letztes Backup: ${fmtDate(l[0].ctime)} · ${l.length} insgesamt</div>` : '';
         }
       }
@@ -2809,7 +2850,7 @@ function hpAktivieren(Klasse, opt = {}) {
           ${this._cb('aktionen', 'Aktionen erlauben (Start, Stopp, Neustart, Snapshot, Backup – nur für Administratoren)', false)}
           <p class="hinweis">Aus: Die Karte kann nur lesen. An: im Pop-up jeder VM und jedes Containers erscheinen die Knöpfe. Das API-Token braucht dafür die Rolle PVEVMAdmin (Backups zusätzlich PVEDatastoreUser).</p>
           ${this._cb('konsole', 'Knopf „Konsole“ zeigen (öffnet die Proxmox-Konsole im neuen Fenster)', true)}
-          <div class="reihe">${this._wahl('zeitraum', 'Zeitraum der Graphen', PK_ZEITRAUM)}${this._txt('aktualisieren', 'Aktualisieren alle (Sekunden)', 'zahl')}</div>`)}
+          <div class="reihe">${this._wahl('zeitraum', 'Zeitraum der Graphen', PK_ZEITRAUM)}${this._txt('aktualisieren', 'Aktualisieren alle (Sekunden)', 'zahl')}${this._txt('listen_max', 'Listen kürzen auf (0 = nie)', 'zahl')}</div>`)}
         ${this._ab('filter', 'Filter und Grenzwerte', `<p class="hinweis">Namen oder IDs mit Komma trennen. Ausgeblendetes erscheint nirgends in der Karte.</p>
           ${this._txt('verstecke_knoten', 'Knoten ausblenden')}${this._txt('verstecke_gaeste', 'VMs und Container ausblenden (Name oder ID)')}${this._txt('verstecke_storages', 'Speicher ausblenden')}
           ${this._cb('vorlagen_zeigen', 'Vorlagen (Templates) zeigen', false)}
