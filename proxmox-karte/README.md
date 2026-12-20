@@ -91,4 +91,5 @@ Designs: <img src="images/kachel-tec.png" width="200"> <img src="images/kachel-i
 
 ## Changelog
 
+- **Karte 1.0.1 / HasOS 2.20.1:** Ein Klick neben das Pop-up schließt es wieder (wie bei allen anderen Karten). Bei `popup_als_karte: true` bleibt Schließen gesperrt.
 - **Karte 1.0.0 / HasOS 2.20.0:** Erste Version mit eigener Proxmox-Integration; alle Balken und Werte in Listen sind beschriftet (CPU, RAM, Disk, Netz, Laufzeit, ID, Knoten).

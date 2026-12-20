@@ -1,5 +1,5 @@
 /*
- * proxmox-karte.js  –  v1.0.0
+ * proxmox-karte.js  –  v1.0.1
  * Home Assistant Custom Card: custom:proxmox-karte
  *
  * Proxmox VE (Cluster oder einzelner Host): Knoten, VMs, Container und Speicher.
@@ -9,7 +9,7 @@
  * HasOS-Integration „Proxmox VE“ (API-Token bleibt in Home Assistant).
  */
 (() => {
-  const VERSION = '1.0.0';
+  const VERSION = '1.0.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -1863,6 +1863,8 @@ function hpAktivieren(Klasse, opt = {}) {
       const gl = el('data-glink');
       if (gl) { const r = gl.getAttribute('data-glink'); if (this._nurGraph) { this._nurGraph = false; this._popup.root.querySelector('.backdrop').style.display = ''; } this._closeGraph(); this._gehe({ typ: 'item', ref: r }); return; }
       if (cls('dt')) return;
+      /* Klick neben das Fenster (auf den abgedunkelten Hintergrund) schließt das Pop-up */
+      if (t.classList && t.classList.contains('backdrop')) { this._closePopup(); return; }
       /* Kopfzeile */
       if (cls('close')) { this._closePopup(); return; }
       if (cls('back')) { this._zurueck(); return; }
