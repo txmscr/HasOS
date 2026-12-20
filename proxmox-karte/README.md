@@ -2,7 +2,7 @@
 
 Eine Home-Assistant-Karte für **Proxmox VE**: Hosts, Cluster, VMs, Container und Storages mit Auslastung, Hardware, Snapshots, Backups, Aufgaben und Verlaufsgraphen. Läuft mit einem einzelnen Host, einem Cluster und optional mit Proxmox Backup Server als Backup-Speicher. Die Daten kommen aus der **eigenen Proxmox-Integration von HasOS** (kein HACS-Zusatz nötig).
 
-**Aktuelle Version:** 1.0.0 (benötigt HasOS 2.20.0)
+**Aktuelle Version:** 1.1.0 (benötigt HasOS 2.21.0)
 
 > **Teststand:** Die Karte und die Integration sind mit Mock-Daten im Browser und mit Python-Tests (4970 grün) geprüft, **noch nicht an einem echten Proxmox und in einem echten Home Assistant**. Bitte melde, was nicht passt.
 
@@ -34,7 +34,7 @@ Alles Weitere stellst du im visuellen Editor ein.
 Über HACS (HasOS) ist die Karte automatisch dabei. Von Hand:
 
 1. Lade [`proxmox-karte.js`](proxmox-karte.js) herunter und kopiere sie nach **`/config/www/`**.
-2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: URL `/local/proxmox-karte.js?v=1.0.0`, Typ **JavaScript-Modul**.
+2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: URL `/local/proxmox-karte.js?v=1.1.0`, Typ **JavaScript-Modul**.
 3. Cache leeren: am PC **Strg + F5**, in der Companion-App Frontend-Cache zurücksetzen.
 
 > Bei Updates die Zahl hinter `?v=` erhöhen und den Cache leeren.
@@ -91,5 +91,6 @@ Designs: <img src="images/kachel-tec.png" width="200"> <img src="images/kachel-i
 
 ## Changelog
 
+- **Karte 1.1.0 / HasOS 2.21.0:** Platzsparendere Anordnung: In allen Pop-ups (Übersicht, Host, VM, Container, Storage) stehen kleine Blöcke (Belegung, Eigenschaften, Leistung, Hardware …) nebeneinander und füllen die Breite, auf dem Handy untereinander. Große Blöcke (Verlauf, Listen, Aufgaben) gehen über die volle Breite. Die Reihenfolge im Editor bleibt verschiebbar. Auch die Kachel ordnet Zähler, Auslastung und Hinweise bei breiter Kachel nebeneinander an.
 - **Karte 1.0.1 / HasOS 2.20.1:** Ein Klick neben das Pop-up schließt es wieder (wie bei allen anderen Karten). Bei `popup_als_karte: true` bleibt Schließen gesperrt.
 - **Karte 1.0.0 / HasOS 2.20.0:** Erste Version mit eigener Proxmox-Integration; alle Balken und Werte in Listen sind beschriftet (CPU, RAM, Disk, Netz, Laufzeit, ID, Knoten).
