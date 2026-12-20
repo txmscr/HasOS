@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.17.0)
+/*! HasOS – Home Assistant Karten (Paket v2.18.0)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -8,7 +8,7 @@ const __hasosDefine = (name, klasse) => {
 };
 const __hasosKarten = [];
 
-/* ===== anwesenheit-karte v1.5.0 ===== */
+/* ===== anwesenheit-karte v1.6.0 ===== */
 try {
 /*
  * anwesenheit-karte.js  –  custom:anwesenheit-karte  v1.1.0
@@ -30,14 +30,14 @@ try {
  *                Ressource: /local/anwesenheit-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AW_VERSION = "1.5.0";
+const AW_VERSION = "1.6.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -292,7 +292,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -300,7 +301,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -310,6 +311,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -361,21 +363,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -387,7 +386,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -426,6 +426,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -575,7 +576,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -3771,12 +3772,12 @@ if (!window.customCards.some((c) => c.type === "anwesenheit-karte")) {
 
 console.info(`%c ANWESENHEIT-KARTE %c v${AW_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("anwesenheit-karte 1.5.0");
+  __hasosKarten.push("anwesenheit-karte 1.6.0");
 } catch (e) {
   console.error("HasOS: anwesenheit-karte konnte nicht geladen werden", e);
 }
 
-/* ===== auto-karte v1.5.0 ===== */
+/* ===== auto-karte v1.6.0 ===== */
 try {
 /*
  * auto-karte.js  –  custom:auto-karte  v1.1.0
@@ -3797,14 +3798,14 @@ try {
  *                Ressource: /local/auto-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AK_VERSION = "1.5.0";
+const AK_VERSION = "1.6.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -4059,7 +4060,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -4067,7 +4069,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -4077,6 +4079,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -4128,21 +4131,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -4154,7 +4154,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -4193,6 +4194,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -4342,7 +4344,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -6608,12 +6610,12 @@ if (!window.customCards.some((c) => c.type === "auto-karte")) {
 
 console.info(`%c AUTO-KARTE %c v${AK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("auto-karte 1.5.0");
+  __hasosKarten.push("auto-karte 1.6.0");
 } catch (e) {
   console.error("HasOS: auto-karte konnte nicht geladen werden", e);
 }
 
-/* ===== claude-nutzung-karte v1.11.0 ===== */
+/* ===== claude-nutzung-karte v1.12.0 ===== */
 try {
 /*
  * custom:claude-nutzung-karte
@@ -6623,14 +6625,14 @@ try {
  * Version 1.3.0
  */
 
-const CNK_VERSION = '1.11.0';
+const CNK_VERSION = '1.12.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -6885,7 +6887,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -6893,7 +6896,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -6903,6 +6906,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -6954,21 +6958,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -6980,7 +6981,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -7019,6 +7021,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -7168,7 +7171,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -8941,12 +8944,12 @@ if (!window.customCards.some((c) => c.type === 'claude-nutzung-karte')) {
 
 console.info(`%c CLAUDE-NUTZUNG-KARTE %c v${CNK_VERSION} `, 'background:#d97757;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 3px 3px 0;padding:2px 4px');
 
-  __hasosKarten.push("claude-nutzung-karte 1.11.0");
+  __hasosKarten.push("claude-nutzung-karte 1.12.0");
 } catch (e) {
   console.error("HasOS: claude-nutzung-karte konnte nicht geladen werden", e);
 }
 
-/* ===== drucker-karte v1.12.0 ===== */
+/* ===== drucker-karte v1.13.0 ===== */
 try {
 /*
  * drucker-karte.js  –  custom:drucker-karte  v1.5.0
@@ -8962,14 +8965,14 @@ try {
  *                Ressource: /local/drucker-karte.js?v=1   (Typ: JavaScript-Modul)
  */
 
-const DK_VERSION = "1.12.0";
+const DK_VERSION = "1.13.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -9224,7 +9227,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -9232,7 +9236,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -9242,6 +9246,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -9293,21 +9298,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -9319,7 +9321,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -9358,6 +9361,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -9507,7 +9511,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -12027,12 +12031,12 @@ if (!window.customCards.some((c) => c.type === "drucker-karte")) {
 
 console.info(`%c DRUCKER-KARTE %c v${DK_VERSION} `, "background:#ff8a3d;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("drucker-karte 1.12.0");
+  __hasosKarten.push("drucker-karte 1.13.0");
 } catch (e) {
   console.error("HasOS: drucker-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-fluss-karte v2.14.0 ===== */
+/* ===== energie-fluss-karte v2.15.0 ===== */
 try {
 /*
  * Energie-Fluss-Karte (custom:energie-fluss-karte)
@@ -12045,14 +12049,14 @@ try {
  *   3. Browser neu laden (Strg+F5), Karte "Energie-Fluss-Karte" hinzufügen
  */
 
-const EFK_VERSION = "2.14.0";
+const EFK_VERSION = "2.15.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -12307,7 +12311,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -12315,7 +12320,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -12325,6 +12330,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -12376,21 +12382,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -12402,7 +12405,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -12441,6 +12445,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -12590,7 +12595,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -16095,12 +16100,12 @@ console.info(
   "color:#ff5722;background:#1c1c1c;border-radius:0 4px 4px 0"
 );
 
-  __hasosKarten.push("energie-fluss-karte 2.14.0");
+  __hasosKarten.push("energie-fluss-karte 2.15.0");
 } catch (e) {
   console.error("HasOS: energie-fluss-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-kosten-karte v1.6.0 ===== */
+/* ===== energie-kosten-karte v1.7.0 ===== */
 try {
 /*
  * energie-kosten-karte.js  –  custom:energie-kosten-karte  v1.2.0
@@ -16122,14 +16127,14 @@ try {
  *                Ressource: /local/energie-kosten-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const EK_VERSION = "1.6.0";
+const EK_VERSION = "1.7.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -16384,7 +16389,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -16392,7 +16398,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -16402,6 +16408,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -16453,21 +16460,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -16479,7 +16483,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -16518,6 +16523,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -16667,7 +16673,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -19179,7 +19185,7 @@ if (!window.customCards.some((c) => c.type === "energie-kosten-karte")) {
 
 console.info(`%c ENERGIE-KOSTEN-KARTE %c v${EK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("energie-kosten-karte 1.6.0");
+  __hasosKarten.push("energie-kosten-karte 1.7.0");
 } catch (e) {
   console.error("HasOS: energie-kosten-karte konnte nicht geladen werden", e);
 }
@@ -19821,7 +19827,7 @@ console.info(
   console.error("HasOS: frei-raster-ansicht konnte nicht geladen werden", e);
 }
 
-/* ===== haus-status-karte v1.6.0 ===== */
+/* ===== haus-status-karte v1.7.0 ===== */
 try {
 /*
  * haus-status-karte.js  –  custom:haus-status-karte  v1.2.0
@@ -19840,14 +19846,14 @@ try {
  *                Ressource: /local/haus-status-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const HS_VERSION = "1.6.0";
+const HS_VERSION = "1.7.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -20102,7 +20108,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -20110,7 +20117,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -20120,6 +20127,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -20171,21 +20179,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -20197,7 +20202,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -20236,6 +20242,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -20385,7 +20392,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -22674,12 +22681,12 @@ if (!window.customCards.some((c) => c.type === "haus-status-karte")) {
 
 console.info(`%c HAUS-STATUS-KARTE %c v${HS_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("haus-status-karte 1.6.0");
+  __hasosKarten.push("haus-status-karte 1.7.0");
 } catch (e) {
   console.error("HasOS: haus-status-karte konnte nicht geladen werden", e);
 }
 
-/* ===== kalender-karte v1.6.0 ===== */
+/* ===== kalender-karte v1.7.0 ===== */
 try {
 /*
  * kalender-karte.js  –  v1.0.0
@@ -22697,14 +22704,14 @@ try {
  *                Ressource: /local/kalender-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
  */
 (() => {
-  const VERSION = '1.6.0';
+  const VERSION = '1.7.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -22959,7 +22966,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -22967,7 +22975,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -22977,6 +22985,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -23028,21 +23037,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -23054,7 +23060,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -23093,6 +23100,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -23242,7 +23250,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -24635,12 +24643,12 @@ label.cb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin
   console.info(`%c KALENDER-KARTE %c v${VERSION} `, 'background:#4f9dff;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 })();
 
-  __hasosKarten.push("kalender-karte 1.6.0");
+  __hasosKarten.push("kalender-karte 1.7.0");
 } catch (e) {
   console.error("HasOS: kalender-karte konnte nicht geladen werden", e);
 }
 
-/* ===== kamera-karte v1.10.0 ===== */
+/* ===== kamera-karte v1.11.0 ===== */
 try {
 /*
  * kamera-karte.js – Home Assistant Custom Card
@@ -24648,14 +24656,14 @@ try {
  * Stil passend zu raum-karte / server-karte / energie-fluss-karte.
  * Version 1.3.0
  */
-const KK_VERSION = '1.10.0';
+const KK_VERSION = '1.11.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -24910,7 +24918,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -24918,7 +24927,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -24928,6 +24937,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -24979,21 +24989,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -25005,7 +25012,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -25044,6 +25052,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -25193,7 +25202,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -27303,12 +27312,12 @@ if (!window.customCards.some((c) => c.type === 'kamera-karte')) {
 
 console.info(`%c KAMERA-KARTE %c v${KK_VERSION} `, 'background:#e6c463;color:#3b3220;font-weight:700', 'background:#333;color:#fff');
 
-  __hasosKarten.push("kamera-karte 1.10.0");
+  __hasosKarten.push("kamera-karte 1.11.0");
 } catch (e) {
   console.error("HasOS: kamera-karte konnte nicht geladen werden", e);
 }
 
-/* ===== medien-karte v1.5.0 ===== */
+/* ===== medien-karte v1.6.0 ===== */
 try {
 /*
  * medien-karte.js  –  custom:medien-karte  v1.1.0
@@ -27326,14 +27335,14 @@ try {
  *                Ressource: /local/medien-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const MK_VERSION = "1.5.0";
+const MK_VERSION = "1.6.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -27588,7 +27597,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -27596,7 +27606,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -27606,6 +27616,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -27657,21 +27668,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -27683,7 +27691,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -27722,6 +27731,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -27871,7 +27881,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -30194,12 +30204,12 @@ if (!window.customCards.some((c) => c.type === "medien-karte")) {
 
 console.info(`%c MEDIEN-KARTE %c v${MK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("medien-karte 1.5.0");
+  __hasosKarten.push("medien-karte 1.6.0");
 } catch (e) {
   console.error("HasOS: medien-karte konnte nicht geladen werden", e);
 }
 
-/* ===== paket-karte v1.14.0 ===== */
+/* ===== paket-karte v1.15.0 ===== */
 try {
 /*
  * paket-karte.js  –  v1.4.0
@@ -30221,14 +30231,14 @@ try {
  *          Bestellung abgeschlossen. Pakete zuweisen/entfernen, abschließen, entfernen.
  */
 (() => {
-  const VERSION = '1.14.0';
+  const VERSION = '1.15.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -30483,7 +30493,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -30491,7 +30502,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -30501,6 +30512,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -30552,21 +30564,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -30578,7 +30587,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -30617,6 +30627,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -30766,7 +30777,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -33089,12 +33100,12 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c PAKET-KARTE %c v${VERSION} `, 'background:#e8a33d;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("paket-karte 1.14.0");
+  __hasosKarten.push("paket-karte 1.15.0");
 } catch (e) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
 
-/* ===== raum-karte v1.18.0 ===== */
+/* ===== raum-karte v1.19.0 ===== */
 try {
 /*
  * Raum-Karte für Home Assistant – v1.9.1
@@ -33102,14 +33113,14 @@ try {
  * Einbinden: /config/www/raum-karte.js  ->  Ressource: /local/raum-karte.js?v=16 (JavaScript-Modul)
  */
 
-const RK_VERSION = "1.18.0";
+const RK_VERSION = "1.19.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -33364,7 +33375,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -33372,7 +33384,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -33382,6 +33394,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -33433,21 +33446,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -33459,7 +33469,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -33498,6 +33509,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -33647,7 +33659,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -36034,12 +36046,12 @@ if (!window.customCards.some((c) => c.type === "raum-karte"))
 
 console.info(`%c RAUM-KARTE %c v${RK_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
 
-  __hasosKarten.push("raum-karte 1.18.0");
+  __hasosKarten.push("raum-karte 1.19.0");
 } catch (e) {
   console.error("HasOS: raum-karte konnte nicht geladen werden", e);
 }
 
-/* ===== saugroboter-karte v1.5.0 ===== */
+/* ===== saugroboter-karte v1.6.0 ===== */
 try {
 /*
  * saugroboter-karte.js  –  custom:saugroboter-karte  v1.1.0
@@ -36061,14 +36073,14 @@ try {
  *                Ressource: /local/saugroboter-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.5.0";
+const SK_VERSION = "1.6.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -36323,7 +36335,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -36331,7 +36344,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -36341,6 +36354,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -36392,21 +36406,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -36418,7 +36429,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -36457,6 +36469,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -36606,7 +36619,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -39261,12 +39274,12 @@ if (!window.customCards.some((c) => c.type === "saugroboter-karte")) {
 
 console.info(`%c SAUGROBOTER-KARTE %c v${SK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("saugroboter-karte 1.5.0");
+  __hasosKarten.push("saugroboter-karte 1.6.0");
 } catch (e) {
   console.error("HasOS: saugroboter-karte konnte nicht geladen werden", e);
 }
 
-/* ===== server-karte v1.11.0 ===== */
+/* ===== server-karte v1.12.0 ===== */
 try {
 /*
  * server-karte.js  –  v1.3.0
@@ -39278,14 +39291,14 @@ try {
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.11.0';
+  const VERSION = '1.12.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -39540,7 +39553,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -39548,7 +39562,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -39558,6 +39572,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -39609,21 +39624,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -39635,7 +39647,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -39674,6 +39687,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -39823,7 +39837,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -41275,12 +41289,12 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c SERVER-KARTE %c v${VERSION} `, 'background:#6dbf94;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("server-karte 1.11.0");
+  __hasosKarten.push("server-karte 1.12.0");
 } catch (e) {
   console.error("HasOS: server-karte konnte nicht geladen werden", e);
 }
 
-/* ===== spotify-karte v1.4.0 ===== */
+/* ===== spotify-karte v1.5.0 ===== */
 try {
 /*
  * spotify-karte.js  –  custom:spotify-karte  v1.0.1
@@ -41301,14 +41315,14 @@ try {
  *                Ressource: /local/spotify-karte.js?v=1.0.1   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.4.0";
+const SK_VERSION = "1.5.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -41563,7 +41577,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -41571,7 +41586,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -41581,6 +41596,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -41632,21 +41648,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -41658,7 +41671,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -41697,6 +41711,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -41846,7 +41861,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -44777,12 +44792,12 @@ if (!window.customCards.some((c) => c.type === "spotify-karte")) {
 
 console.info(`%c SPOTIFY-KARTE %c v${SK_VERSION} `, "background:#1db954;color:#0b0b0b;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("spotify-karte 1.4.0");
+  __hasosKarten.push("spotify-karte 1.5.0");
 } catch (e) {
   console.error("HasOS: spotify-karte konnte nicht geladen werden", e);
 }
 
-/* ===== wetter-popup-karte v1.8.0 ===== */
+/* ===== wetter-popup-karte v1.9.0 ===== */
 try {
 /*
  * Wetter Pop-up Karte – custom:wetter-popup-karte
@@ -44792,14 +44807,14 @@ try {
  *         alles anklickbar: Verlaufsgraphen, Stunden-Details, Tages-Details
  * Alles über den visuellen Editor anpassbar.
  */
-const WPK_VERSION = '1.8.0';
+const WPK_VERSION = '1.9.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -45054,7 +45069,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -45062,7 +45078,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -45072,6 +45088,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -45123,21 +45140,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -45149,7 +45163,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -45188,6 +45203,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -45337,7 +45353,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
@@ -47623,13 +47639,13 @@ if (!window.customCards.some((c) => c.type === WPK_TAG)) {
 
 console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#5089a6;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 
-  __hasosKarten.push("wetter-popup-karte 1.8.0");
+  __hasosKarten.push("wetter-popup-karte 1.9.0");
 } catch (e) {
   console.error("HasOS: wetter-popup-karte konnte nicht geladen werden", e);
 }
 
 console.info(
-  "%c HasOS %c v2.17.0 ",
+  "%c HasOS %c v2.18.0 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
