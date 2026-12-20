@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.21.0)
+/*! HasOS – Home Assistant Karten (Paket v2.22.0)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, proxmox-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -33413,7 +33413,7 @@ function hpAktivieren(Klasse, opt = {}) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
 
-/* ===== proxmox-karte v1.1.0 ===== */
+/* ===== proxmox-karte v1.2.0 ===== */
 try {
 /*
  * proxmox-karte.js  –  v1.0.1
@@ -33426,7 +33426,7 @@ try {
  * HasOS-Integration „Proxmox VE“ (API-Token bleibt in Home Assistant).
  */
 (() => {
-  const VERSION = '1.1.0';
+  const VERSION = '1.2.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -34558,7 +34558,7 @@ function hpAktivieren(Klasse, opt = {}) {
   const pkNorm = (config) => {
     const c = hfNorm({
       name: 'Proxmox', icon: 'mdi:server', entry_id: '', aktionen: false, konsole: true,
-      aktualisieren: 10, zeitraum: 'hour', zeitraum_liste: 'hour',
+      aktualisieren: 10, listen_max: 6, zeitraum: 'hour', zeitraum_liste: 'hour',
       schwelle_cpu: 85, schwelle_ram: 90, schwelle_speicher: 85, kritisch_speicher: 95,
       vorlagen_zeigen: false, verstecke_gaeste: '', verstecke_storages: '', verstecke_knoten: '',
       ...config,
@@ -34763,17 +34763,23 @@ function hpAktivieren(Klasse, opt = {}) {
     .m-row .v { min-width:60px; text-align:right; flex:0 0 auto; font-weight:600; color:#e8e8e8; white-space:nowrap; }
     .btitel { font-size:11.5px; letter-spacing:.04em; text-transform:uppercase; color:#8d8d8d; margin-bottom:-4px; }
     .liste { display:flex; flex-direction:column; gap:6px; }
-    .z { display:flex; align-items:center; gap:10px; background:rgba(255,255,255,0.05); border-radius:12px; padding:8px 10px;
+    .z { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; background:rgba(255,255,255,0.05); border-radius:12px; padding:8px 10px;
       border:1px solid rgba(255,255,255,0.04); min-width:0; }
-    .z .n { flex:1 1 auto; min-width:0; font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .z .n { flex:1 1 110px; min-width:0; font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .z .n small { display:block; font-size:11px; font-weight:400; color:#8d8d8d; }
-    .z .w { display:flex; gap:10px; align-items:center; flex:0 0 auto; }
+    .z .w { display:flex; flex-wrap:wrap; justify-content:flex-end; margin-left:auto; max-width:100%; gap:6px 10px; align-items:center; flex:0 1 auto; }
     .z .wm { display:flex; flex-direction:column; align-items:flex-end; gap:3px; min-width:46px; cursor:pointer; }
     .z .wm .bar { width:46px; height:5px; }
     .wt em.wl, em.wl, .wm .wl { font-style:normal; font-weight:600; font-size:9.5px; letter-spacing:.06em; text-transform:uppercase; color:#8d8d8d; font-weight:600; line-height:1; }
     .wm2 { display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
     .z .wm span { font-size:11.5px; color:#d6d6d6; white-space:nowrap; font-weight:600; }
     .z .wt { font-size:11.5px; color:#a8a8a8; white-space:nowrap; text-align:right; }
+    @media (max-width:560px) {
+      .z .w { flex:1 1 100%; display:grid; grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); gap:8px 10px; margin-left:0; padding-left:18px; }
+      .z .w .wm, .z .w .wm2 { align-items:flex-start; min-width:0; }
+      .z .w .wm .bar { width:100%; }
+      .z .w .wt { text-align:left; white-space:normal; }
+    }
     .hin { display:flex; flex-direction:column; gap:5px; }
     .h { display:flex; align-items:center; gap:8px; font-size:12.5px; border-radius:10px; padding:6px 9px; background:rgba(255,255,255,0.05); cursor:pointer; }
     .h ha-icon { --mdc-icon-size:17px; flex:0 0 auto; }
@@ -34813,6 +34819,14 @@ function hpAktivieren(Klasse, opt = {}) {
     .hbtn:hover { background:rgba(255,255,255,0.16); }
     .hbtn.sq { width:40px; padding:0; }
     .hbtn ha-icon { --mdc-icon-size:20px; }
+    @media (max-width:520px) {
+      .hbtn .hl { display:none; }
+      .hbtn:has(.hl) { width:40px; padding:0; }
+      .head { gap:8px; }
+      .h-name { font-size:18px; }
+      .h-sub { white-space:normal; line-height:1.3; }
+    }
+    @media (max-width:420px) { .h-ic { display:none; } .hbtn.sq { width:36px; height:36px; } }
     .tabs { display:flex; gap:6px; overflow-x:auto; padding:4px; margin-bottom:14px; background:#1d1d1f; border-radius:16px; flex:0 0 auto; scrollbar-width:none; }
     .tabs::-webkit-scrollbar { display:none; }
     .tab { flex:1 0 auto; height:38px; padding:0 14px; border:none; border-radius:12px; cursor:pointer; font-size:13.5px; font-weight:700;
@@ -34827,18 +34841,24 @@ function hpAktivieren(Klasse, opt = {}) {
     .b-head ha-icon { --mdc-icon-size:18px; color:#9a9a9a; }
     .b-head .sp { flex:1; }
     .b-head .mini { font-size:12px; color:#9a9a9a; text-transform:none; letter-spacing:0; font-weight:600; }
-    .zeile { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:12px; background:rgba(255,255,255,0.04); margin-bottom:6px; min-width:0; }
+    .zeile { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:8px 10px; border-radius:12px; background:rgba(255,255,255,0.04); margin-bottom:6px; min-width:0; }
     .zeile.tap:hover { background:rgba(255,255,255,0.09); }
     .zeile:last-child { margin-bottom:0; }
-    .zeile .n { flex:1 1 auto; min-width:0; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .zeile .n { flex:1 1 130px; min-width:0; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .zeile .n small { display:block; font-size:11.5px; font-weight:400; color:#8d8d8d; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .zeile .r { flex:0 0 auto; display:flex; gap:12px; align-items:center; }
+    .zeile .r { flex:0 1 auto; display:flex; flex-wrap:wrap; justify-content:flex-end; margin-left:auto; max-width:100%; gap:8px 12px; align-items:center; }
     .zeile .wm { display:flex; flex-direction:column; align-items:flex-end; gap:3px; min-width:54px; cursor:pointer; }
     .zeile .wm .bar { width:54px; height:5px; }
     .wt em.wl, em.wl, .wm .wl { font-style:normal; font-weight:600; font-size:9.5px; letter-spacing:.06em; text-transform:uppercase; color:#8d8d8d; font-weight:600; line-height:1; }
     .wm2 { display:flex; flex-direction:column; align-items:flex-end; gap:3px; font-size:12px; color:#d6d6d6; font-weight:600; white-space:nowrap; }
     .zeile .wm span { font-size:12px; color:#d6d6d6; font-weight:600; white-space:nowrap; }
     .zeile .wt { font-size:12px; color:#a8a8a8; white-space:nowrap; text-align:right; }
+    @media (max-width:560px) {
+      .zeile .r { flex:1 1 100%; display:grid; grid-template-columns:repeat(auto-fill,minmax(86px,1fr)); gap:8px 10px; justify-content:stretch; margin-left:0; padding-left:19px; }
+      .zeile .r .wm, .zeile .r .wm2 { align-items:flex-start; min-width:0; }
+      .zeile .r .wm .bar { width:100%; }
+      .zeile .r .wt { text-align:left; white-space:normal; }
+    }
     .kvs { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; font-size:13px; }
     .kvs .k { color:#9a9a9a; }
     .kvs .v { color:#ececec; text-align:right; word-break:break-word; font-weight:600; }
@@ -34867,10 +34887,10 @@ function hpAktivieren(Klasse, opt = {}) {
     .fchip { height:30px; padding:0 12px; border-radius:15px; border:none; cursor:pointer; font-size:12.5px; font-weight:600; font-family:inherit; background:rgba(255,255,255,0.08); color:#d6d6d6; }
     .fchip.act { background:var(--pk-akzent, #efeae2); color:var(--pk-akzent-text, #222); }
     .rng-row { display:flex; gap:6px; background:#1d1d1f; border-radius:14px; padding:4px; margin:10px 0 0; }
-    .rng { flex:1; height:34px; border:none; border-radius:10px; cursor:pointer; font-size:12.5px; font-weight:700; font-family:inherit; background:none; color:#e6e6e6; }
+    .rng { flex:1 1 0; min-width:0; padding:0 2px; height:34px; border:none; border-radius:10px; cursor:pointer; font-size:12.5px; font-weight:700; font-family:inherit; background:none; color:#e6e6e6; }
     .rng:hover { background:rgba(255,255,255,0.06); }
     .rng.act { background:var(--pk-akzent, #efeae2); color:var(--pk-akzent-text, #222); }
-    .metr { display:flex; gap:6px; overflow-x:auto; margin-bottom:8px; scrollbar-width:none; }
+    .metr { display:flex; flex-wrap:wrap; gap:6px; overflow-x:auto; margin-bottom:8px; scrollbar-width:none; }
     .chart { width:100%; height:auto; display:block; }
     .gl { stroke:rgba(255,255,255,0.06); stroke-width:1; }
     .yl { fill:#8a8a8e; font-size:9px; text-anchor:end; dominant-baseline:middle; }
@@ -34900,6 +34920,7 @@ function hpAktivieren(Klasse, opt = {}) {
     .toast.bad { border-color:#d65454; color:#e8a09c; }
     .lade { color:#8d8d8d; font-size:13px; padding:10px 2px; }
     .log { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11.5px; line-height:1.5; color:#d0d0d0; white-space:pre-wrap; word-break:break-all; max-height:60vh; overflow:auto; background:#1a1a1c; border-radius:12px; padding:10px; }
+    .kz-aus { display:none !important; }
     .mehr { display:block; margin:8px auto 0; background:none; border:none; cursor:pointer; color:#9a9a9a; font-size:12.5px; font-family:inherit; text-decoration:underline; }
     .notiz { white-space:pre-wrap; font-size:13px; color:#d0d0d0; line-height:1.5; }
 
@@ -35313,6 +35334,8 @@ function hpAktivieren(Klasse, opt = {}) {
       if (sm) { this._smart(sm.getAttribute('data-smart')); return; }
       const lg = el('data-log');
       if (lg) { this._taskLog(lg.getAttribute('data-log')); return; }
+      const kz = el('data-kz');
+      if (kz) { const k = kz.getAttribute('data-kz'); this._kz = this._kz || {}; this._kz[k] = !this._kz[k]; this._renderBody(); return; }
       const me = el('data-mehr');
       if (me) { this._mehr[me.getAttribute('data-mehr')] = (this._mehr[me.getAttribute('data-mehr')] || 10) + 20; this._renderBody(); return; }
       const op = el('data-open');
@@ -35336,9 +35359,9 @@ function hpAktivieren(Klasse, opt = {}) {
         if (cl && cl.pve_version) sub += ` · PVE ${esc(cl.pve_version)}`;
       } else if (item) {
         const x = item.x;
-        if (item.art === 'node') { ic = 'mdi:server'; name = x.node; cls = x.online ? 'ok' : 'bad'; sub = `${x.online ? 'Online' : 'Offline'}${x.ip ? ' · ' + esc(x.ip) : ''}${x.online ? ' · Laufzeit ' + fmtDur(x.uptime) : ''}`; konsole = this._konsoleOk() ? `<button class="hbtn" data-konsole="${esc(a.ref)}" title="Shell im neuen Fenster öffnen"><ha-icon icon="mdi:console"></ha-icon>Konsole</button>` : ''; }
+        if (item.art === 'node') { ic = 'mdi:server'; name = x.node; cls = x.online ? 'ok' : 'bad'; sub = `${x.online ? 'Online' : 'Offline'}${x.ip ? ' · ' + esc(x.ip) : ''}${x.online ? ' · Laufzeit ' + fmtDur(x.uptime) : ''}`; konsole = this._konsoleOk() ? `<button class="hbtn" data-konsole="${esc(a.ref)}" title="Shell im neuen Fenster öffnen"><ha-icon icon="mdi:console"></ha-icon><span class="hl">Konsole</span></button>` : ''; }
         else if (item.art === 'storage') { ic = 'mdi:harddisk'; name = x.storage; cls = x.status === 'available' ? 'ok' : 'bad'; sub = `${esc(x.type || '')} · ${x.shared ? 'gemeinsam' : esc(x.node)} · ${x.status === 'available' ? 'verfügbar' : esc(x.status)}`; }
-        else { ic = x.type === 'lxc' ? 'mdi:cube-outline' : 'mdi:monitor'; name = x.name; cls = x.status === 'running' ? 'ok' : ''; sub = `${x.type === 'lxc' ? 'Container' : 'VM'} <b>${x.vmid}</b> · ${esc(x.node)} · ${x.status === 'running' ? 'läuft ' + fmtDur(x.uptime) : x.status === 'stopped' ? 'gestoppt' : esc(x.status)}`; konsole = this._konsoleOk() && x.status === 'running' ? `<button class="hbtn" data-konsole="${esc(a.ref)}" title="Konsole im neuen Fenster öffnen"><ha-icon icon="mdi:console"></ha-icon>Konsole</button>` : ''; }
+        else { ic = x.type === 'lxc' ? 'mdi:cube-outline' : 'mdi:monitor'; name = x.name; cls = x.status === 'running' ? 'ok' : ''; sub = `${x.type === 'lxc' ? 'Container' : 'VM'} <b>${x.vmid}</b> · ${esc(x.node)} · ${x.status === 'running' ? 'läuft ' + fmtDur(x.uptime) : x.status === 'stopped' ? 'gestoppt' : esc(x.status)}`; konsole = this._konsoleOk() && x.status === 'running' ? `<button class="hbtn" data-konsole="${esc(a.ref)}" title="Konsole im neuen Fenster öffnen"><ha-icon icon="mdi:console"></ha-icon><span class="hl">Konsole</span></button>` : ''; }
       } else { name = 'Nicht gefunden'; sub = 'Dieser Eintrag existiert nicht mehr.'; }
       const zurueck = a.typ === 'item' || this._nav.length > 1;
       r.querySelector('.head').innerHTML = `
@@ -35370,9 +35393,48 @@ function hpAktivieren(Klasse, opt = {}) {
       } catch (err) { console.error('proxmox-karte', err); html = `<div class="blk voll"><div class="hinw bad">Anzeigefehler: ${esc(err.message)}</div></div>`; }
       body.innerHTML = html || '<div class="blk voll"><div class="leer hinw">Nichts zu zeigen. Im Editor sind alle Abschnitte dieser Ansicht ausgeschaltet.</div></div>';
       if (sanft) body.scrollTop = top;
+      this._kuerzen(body);
       this._spalten(body);
       if (!body._pkRo && window.ResizeObserver) { body._pkRo = new ResizeObserver(() => this._spalten(body)); body._pkRo.observe(body); }
       this._bindGraphs(body);
+    }
+    /* Lange Listen im Pop-up auf listen_max Einträge kürzen („Mehr anzeigen“ / „Weniger anzeigen“) */
+    _kuerzen(body) {
+      const c = this._config, a = this._aktuell();
+      const n = c.listen_max === '' || c.listen_max == null ? 6 : Math.floor(Number(c.listen_max));
+      if (!(n > 0) || !a) return;
+      this._kz = this._kz || {};
+      const scope = a.typ === 'root' ? a.tab : a.ref;
+      body.querySelectorAll(':scope > .blk[data-s]').forEach((b) => {
+        const id = b.getAttribute('data-s');
+        if (['graph', 'top', 'knoten', 'aktionen'].includes(id) || b.querySelector(':scope > .such')) return;
+        const gruppen = [['', '.zeile'], ['fs', '.fsz']];
+        let kvDone = false;
+        gruppen.forEach(([suf, sel]) => {
+          const key = scope + '|' + id + suf, offen = !!this._kz[key];
+          const teile = [...b.children].filter((e) => e.matches(sel));
+          let letzt = null, rest = 0;
+          if (teile.length > n) {
+            rest = teile.length - n;
+            teile.forEach((e, i) => { if (i >= n) e.classList.toggle('kz-aus', !offen); });
+            letzt = teile[teile.length - 1];
+          } else if (!suf && !teile.length && !kvDone) {
+            kvDone = true;
+            const kv = b.querySelector(':scope > .kvs');
+            if (kv && kv.children.length > 2 * n) {
+              rest = kv.children.length / 2 - n;
+              [...kv.children].forEach((e, i) => { if (i >= 2 * n) e.classList.toggle('kz-aus', !offen); });
+              letzt = kv;
+            }
+          }
+          if (!letzt) return;
+          const bt = document.createElement('button');
+          bt.className = 'mehr kz';
+          bt.setAttribute('data-kz', key);
+          bt.textContent = offen ? 'Weniger anzeigen' : `Mehr anzeigen (${rest} weitere)`;
+          letzt.after(bt);
+        });
+      });
     }
     /* Spaltenzahl so wählen, dass die kleinen Blöcke die Breite füllen (keine leeren Spalten, möglichst wenig Lücken);
        auf dem Handy bleibt es eine Spalte, große Blöcke (Verlauf, Listen) gehen immer über die volle Breite. */
@@ -35618,9 +35680,9 @@ function hpAktivieren(Klasse, opt = {}) {
       return this._blk('updates', 'Updates', 'mdi:update', this._mitDaten(r, 'apt', (l) => {
         l = l || [];
         if (!l.length) return '<div class="hinw">System ist aktuell.</div>';
-        const n = this._mehr.apt || 10;
+        const n = 500;
         return `<div class="hinw"><span class="badge warn">${l.length} verfügbar</span></div>` + l.slice(0, n).map((p) => `<div class="zeile"><div class="n">${esc(p.Package)}<small>${esc(p.OldVersion || '')} → ${esc(p.Version || '')}</small></div></div>`).join('')
-          + (l.length > n ? '<button class="mehr" data-mehr="apt">Mehr anzeigen</button>' : '');
+         ;
       }), { mini: '' });
     }
     _s_knoten_abo(r) {
@@ -35735,9 +35797,9 @@ function hpAktivieren(Klasse, opt = {}) {
         const arten = [...new Set(l.map((e) => e.content))];
         const f = this._cfilter && arten.includes(this._cfilter) ? this._cfilter : 'alle';
         const sicht = l.filter((e) => f === 'alle' || e.content === f);
-        const n = this._mehr.inh || 10;
+        const n = 300;
         return `<div class="filter"><button class="fchip ${f === 'alle' ? 'act' : ''}" data-afilter="alle">Alle (${l.length})</button>${arten.map((k) => `<button class="fchip ${f === k ? 'act' : ''}" data-afilter="${k}">${this._inhaltName(k)} (${l.filter((e) => e.content === k).length})</button>`).join('')}</div>`
-          + sicht.slice(0, n).map((e) => this._inhaltZeile(e)).join('') + (sicht.length > n ? '<button class="mehr" data-mehr="inh">Mehr anzeigen</button>' : '');
+          + sicht.slice(0, n).map((e) => this._inhaltZeile(e)).join('');
       }), { voll: true, mini: '' });
     }
     _volName(v) {
@@ -35838,7 +35900,7 @@ function hpAktivieren(Klasse, opt = {}) {
         if (os && os.ok && os.data && os.data.result) { const o = os.data.result; extra += this._kvs([['System', esc(o['pretty-name'] || o.name || '')], ['Kernel', esc(o['kernel-release'] || '')], ['Architektur', esc(o.machine || '')]]); }
         if (fs && fs.ok && fs.data && fs.data.result) {
           const l = fs.data.result.filter((f) => f['total-bytes']);
-          extra += l.map((f) => { const p = ratio(f['used-bytes'], f['total-bytes']); return `<div style="margin-top:10px">${this._gauge(esc(f.mountpoint || f.name), p, fmtPct(p), `${fmtB(f['used-bytes'])} / ${fmtB(f['total-bytes'])}`, '', ampel(p, this._config.schwelle_speicher, this._config.kritisch_speicher))}</div>`; }).join('');
+          extra += l.map((f) => { const p = ratio(f['used-bytes'], f['total-bytes']); return `<div class="fsz" style="margin-top:10px">${this._gauge(esc(f.mountpoint || f.name), p, fmtPct(p), `${fmtB(f['used-bytes'])} / ${fmtB(f['total-bytes'])}`, '', ampel(p, this._config.schwelle_speicher, this._config.kritisch_speicher))}</div>`; }).join('');
         }
       }
       return this._blk('gast', r.art === 'lxc' ? 'Netzwerk' : 'Gast', 'mdi:ip-network-outline', ips + extra);
@@ -35857,9 +35919,8 @@ function hpAktivieren(Klasse, opt = {}) {
         else {
           const l = keys.flatMap((k) => (det.res[k].ok ? det.res[k].data.map((e) => ({ ...e, _s: k.slice(3) })) : []))  .filter((e, i, arr) => arr.findIndex((x) => x.volid === e.volid) === i).sort((a, b) => (b.ctime || 0) - (a.ctime || 0));
           const fehler = keys.filter((k) => !det.res[k].ok).length;
-          const n = this._mehr.bk || 8;
+          const n = 300;
           inner = l.slice(0, n).map((e) => this._inhaltZeile(e)).join('') || `<div class="hinw">${fehler ? 'Backups nicht lesbar (Berechtigung?).' : 'Keine Backups.'}</div>`;
-          if (l.length > n) inner += '<button class="mehr" data-mehr="bk">Mehr anzeigen</button>';
           inner += l.length ? `<div class="hinw">Letztes Backup: ${fmtDate(l[0].ctime)} · ${l.length} insgesamt</div>` : '';
         }
       }
@@ -36206,7 +36267,7 @@ function hpAktivieren(Klasse, opt = {}) {
           ${this._cb('aktionen', 'Aktionen erlauben (Start, Stopp, Neustart, Snapshot, Backup – nur für Administratoren)', false)}
           <p class="hinweis">Aus: Die Karte kann nur lesen. An: im Pop-up jeder VM und jedes Containers erscheinen die Knöpfe. Das API-Token braucht dafür die Rolle PVEVMAdmin (Backups zusätzlich PVEDatastoreUser).</p>
           ${this._cb('konsole', 'Knopf „Konsole“ zeigen (öffnet die Proxmox-Konsole im neuen Fenster)', true)}
-          <div class="reihe">${this._wahl('zeitraum', 'Zeitraum der Graphen', PK_ZEITRAUM)}${this._txt('aktualisieren', 'Aktualisieren alle (Sekunden)', 'zahl')}</div>`)}
+          <div class="reihe">${this._wahl('zeitraum', 'Zeitraum der Graphen', PK_ZEITRAUM)}${this._txt('aktualisieren', 'Aktualisieren alle (Sekunden)', 'zahl')}${this._txt('listen_max', 'Listen kürzen auf (0 = nie)', 'zahl')}</div>`)}
         ${this._ab('filter', 'Filter und Grenzwerte', `<p class="hinweis">Namen oder IDs mit Komma trennen. Ausgeblendetes erscheint nirgends in der Karte.</p>
           ${this._txt('verstecke_knoten', 'Knoten ausblenden')}${this._txt('verstecke_gaeste', 'VMs und Container ausblenden (Name oder ID)')}${this._txt('verstecke_storages', 'Speicher ausblenden')}
           ${this._cb('vorlagen_zeigen', 'Vorlagen (Templates) zeigen', false)}
@@ -36327,7 +36388,7 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c PROXMOX-KARTE %c v${VERSION} `, 'background:#e8b04a;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("proxmox-karte 1.1.0");
+  __hasosKarten.push("proxmox-karte 1.2.0");
 } catch (e) {
   console.error("HasOS: proxmox-karte konnte nicht geladen werden", e);
 }
@@ -50977,7 +51038,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.21.0 ",
+  "%c HasOS %c v2.22.0 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
