@@ -2,7 +2,7 @@
 
 Eigene Home-Assistant-Karte (`custom:claude-nutzung-karte`), die die Nutzung deines Claude-Abos anzeigt: das 5-Stunden-Session-Limit, das Wochenlimit und optional ein drittes Limit (z. B. Woche · Sonnet). Mit Fortschrittsbalken, Plan-Strich, Reset-Countdown, Prognose und einem Pop-up mit Details und Verlaufsgraphen.
 
-**Aktuelle Version:** 1.8.1
+**Aktuelle Version:** 1.8.2
 
 ## Schnellstart
 
@@ -52,7 +52,7 @@ Andere Quellen gehen auch, z. B. ccusage-mqtt. Als Reset-Sensor nimmt die Karte 
    Wenn du den Ordner `www` neu angelegt hast, starte Home Assistant einmal neu.
 2. Gehe zu **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
 3. Trage ein:
-   - URL: `/local/claude-nutzung-karte.js?v=1.8.1`
+   - URL: `/local/claude-nutzung-karte.js?v=1.8.2`
    - Ressourcen-Typ: **JavaScript-Modul**
 4. Leere den Browser-Cache:
    - am PC mit **Strg + F5**
@@ -228,6 +228,9 @@ popup_als_karte: true
 > Ein Bild vom Verlaufs-Pop-up (neu in v1.3.0) folgt noch.
 
 ## Changelog
+
+### 1.8.2
+- Fehler behoben (Pop-up als Karte): Detail-Fenster (z. B. Verlauf, Tag, Kamera-Vollbild) liegen jetzt über allen anderen Karten und in voller Größe, auch wenn die Karte verkleinert ist
 
 ### 1.8.1
 - Fehler behoben (Pop-up als Karte): Karte wird nach dem Verschieben im Raster wieder angezeigt, Bearbeiten-Symbole im Dashboard nicht mehr verdeckt, Hintergrund füllt die ganze Karte. Der Schalter steht jetzt im Abschnitt „Farben“

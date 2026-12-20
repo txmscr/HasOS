@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte für dein Auto, gemacht für E-Autos (z. B. Tesla, VW,
 
 Die Karte ist an keinen Hersteller gebunden: Du ordnest jede Entität frei zu. **„Automatisch suchen“** im Editor füllt die Felder aus den Entitäten deines Autos.
 
-**Aktuelle Version:** 1.2.1
+**Aktuelle Version:** 1.2.2
 
 ## Schnellstart
 
@@ -59,7 +59,7 @@ Ohne HACS:
 
 1. [`auto-karte.js`](auto-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/auto-karte.js?v=1.2.1`
+   - URL: `/local/auto-karte.js?v=1.2.2`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Auto Karte“**.
@@ -346,6 +346,9 @@ popup_als_karte: true
 *Vorschaubilder mit Beispieldaten im Browser erzeugt, ohne Bild des Autos (eingebaute Zeichnung).*
 
 ## Changelog
+
+### 1.2.2
+- Fehler behoben (Pop-up als Karte): Detail-Fenster (z. B. Verlauf, Tag, Kamera-Vollbild) liegen jetzt über allen anderen Karten und in voller Größe, auch wenn die Karte verkleinert ist
 
 ### 1.2.1
 - Fehler behoben (Pop-up als Karte): Karte wird nach dem Verschieben im Raster wieder angezeigt, Bearbeiten-Symbole im Dashboard nicht mehr verdeckt, Hintergrund füllt die ganze Karte. Der Schalter steht jetzt im Abschnitt „Farben“

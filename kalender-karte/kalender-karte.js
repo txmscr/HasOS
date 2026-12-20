@@ -14,14 +14,14 @@
  *                Ressource: /local/kalender-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
  */
 (() => {
-  const VERSION = '1.3.1';
+  const VERSION = '1.3.2';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.1.1';
+const HF_VERSION = '1.1.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -268,12 +268,14 @@ const HF_EINB_CSS = {
   overlay: `:host{display:block;height:100%}
 .overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
 .fenster{width:100%!important;max-height:100%!important;min-height:100%;box-sizing:border-box;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
-button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
+button[data-akt="zu"],.zu-m,.zu-d{display:none!important}
+.detail,.frage{zoom:calc(1 / var(--he-z,1))}`,
   /* Pop-up mit .backdrop > .dlg (Server, Paket) */
   backdrop: `:host{display:block;height:100%}
 .backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
 .dlg{width:100%!important;max-height:100%!important;min-height:100%;box-sizing:border-box;animation:none!important;box-shadow:none!important;border-radius:28px!important}
-.hbtn.close{display:none!important}`,
+.hbtn.close{display:none!important}
+.dt-back,.cf-back,.od-back{zoom:calc(1 / var(--he-z,1))}`,
   /* Claude-Nutzung: .bd > .dlg */
   bd: `:host{display:block;height:100%}
 .bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
@@ -286,9 +288,10 @@ button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
 .backdrop[data-act="close"]{display:none!important}
 .dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;min-height:100%;box-sizing:border-box;animation:none!important;box-shadow:none!important;border-radius:28px!important}
 .x[data-act="close"]{display:none!important}
-.l2{position:fixed!important;z-index:9999!important}`,
+.l2{position:fixed!important;z-index:9999!important;zoom:calc(1 / var(--he-z,1))}`,
   /* Wetter */
   wetter: `:host{display:block;height:100%}
+.subov{z-index:9999!important;zoom:calc(1 / var(--he-z,1))}
 .ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
 .dlg{width:100%!important;max-height:100%!important;min-height:100%;box-sizing:border-box;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
 .x{display:none!important}`,
@@ -296,7 +299,8 @@ button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
   kamera: `:host{display:block;height:100%}
 .schatten{display:none!important}
 .fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;min-height:100%;box-sizing:border-box;box-shadow:none!important;transition:none!important;border-radius:28px!important}
-.kopf .zu{display:none!important}`,
+.kopf .zu{display:none!important}
+.vollbild{zoom:calc(1 / var(--he-z,1))}`,
 };
 function hfEinbetten(K, o = {}) {
   const P = K.prototype;
@@ -323,7 +327,7 @@ function hfEinbetten(K, o = {}) {
   P._heRahmen = function () {
     const sr = this.shadowRoot;
     if (!sr) return false;
-    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%;position:relative;z-index:0;isolation:isolate'; }
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%;position:relative'; }
     if (this._heW.parentNode !== this) this.appendChild(this._heW);
     if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
     adoptiere(sr, this._heKarte);
@@ -355,7 +359,7 @@ function hfEinbetten(K, o = {}) {
     this._hePasst = true;
     const rs = w.style;
     try {
-      rs.zoom = ''; rs.width = ''; rs.height = '100%';
+      rs.zoom = ''; rs.width = ''; rs.height = '100%'; rs.setProperty('--he-z', '1');
       const H = this.clientHeight, W = this.clientWidth;
       if (!H || !W) return;
       rs.height = 'auto';
@@ -363,11 +367,11 @@ function hfEinbetten(K, o = {}) {
       rs.height = '100%';
       if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
       let z = Math.max(0.5, Math.min(1.4, H / nat));
-      const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
+      const setze = () => { rs.setProperty('--he-z', String(z)); rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
       const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
       setze();
       for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
-      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = '100%'; }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = '100%'; rs.setProperty('--he-z', '1'); }
     } finally { this._hePasst = false; }
   };
   P._heStart = function () {

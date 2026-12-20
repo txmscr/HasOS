@@ -3,7 +3,7 @@
 Eine eigene Home-Assistant-Karte für 3D-Drucker, gebaut für den **Bambu Lab H2D** mit der Integration [ha-bambulab](https://github.com/greghesp/ha-bambulab). Sie funktioniert aber mit jedem Drucker, dessen Werte als Entitäten in Home Assistant vorliegen.
 Die Kachel zeigt den laufenden Druck. Ein Klick darauf öffnet ein breites Pop-up mit Kamera, AMS-Einheiten, Temperaturen, Lüftern und mehr. Jedes Element darin öffnet wiederum ein eigenes Detail-Pop-up mit Verlauf.
 
-**Aktuelle Version:** 1.9.1
+**Aktuelle Version:** 1.9.2
 
 ## Schnellstart
 
@@ -68,7 +68,7 @@ bloecke:
 2. Kopiere die Datei nach **`/config/www/`** (z. B. mit dem File-Editor- oder Samba-Add-on). Im Dashboard ist sie dann unter `/local/drucker-karte.js` erreichbar.
 3. Binde die Ressource ein:
    **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/drucker-karte.js?v=1.9.1`
+   - URL: `/local/drucker-karte.js?v=1.9.2`
    - Ressourcentyp: **JavaScript-Modul**
 4. Leere den Browser-Cache:
    - am PC: **Strg + F5** (Mac: Cmd + Shift + R)
@@ -390,6 +390,9 @@ popup_als_karte: true
 *Bild folgt.*
 
 ## Changelog
+
+### 1.9.2
+- Fehler behoben (Pop-up als Karte): Detail-Fenster (z. B. Verlauf, Tag, Kamera-Vollbild) liegen jetzt über allen anderen Karten und in voller Größe, auch wenn die Karte verkleinert ist
 
 ### 1.9.1
 - Fehler behoben (Pop-up als Karte): Karte wird nach dem Verschieben im Raster wieder angezeigt, Bearbeiten-Symbole im Dashboard nicht mehr verdeckt, Hintergrund füllt die ganze Karte. Der Schalter steht jetzt im Abschnitt „Farben“

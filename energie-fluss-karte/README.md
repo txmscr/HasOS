@@ -77,7 +77,7 @@ gruppen:
 
 1. **Datei kopieren:** Lade `energie-fluss-karte.js` herunter und kopiere sie nach `/config/www/energie-fluss-karte.js`, z. B. mit dem File Editor oder Samba.
 2. **Ressource einbinden:** Öffne **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
-   - URL: `/local/energie-fluss-karte.js?v=2.11.1`
+   - URL: `/local/energie-fluss-karte.js?v=2.11.2`
    - Ressourcentyp: **JavaScript-Modul**
 3. **Browser-Cache leeren:** Am PC drückst du **Strg+F5**. In der Companion-App gehst du auf **Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen**.
 4. **Karte hinzufügen:** Öffne das Dashboard → Bearbeiten → Karte hinzufügen und wähle **„Energie-Fluss-Karte“**. Oben rechts im Karten-Editor muss die aktuelle Version stehen.
@@ -339,6 +339,7 @@ popup_als_karte: true
 
 | Version | Änderungen |
 |---|---|
+| 2.11.2 | Fehler behoben (Pop-up als Karte): Detail-Fenster (z. B. Verlauf, Tag, Kamera-Vollbild) liegen jetzt über allen anderen Karten und in voller Größe, auch wenn die Karte verkleinert ist |
 | 2.11.1 | Fehler behoben (Pop-up als Karte): Karte wird nach dem Verschieben im Raster wieder angezeigt, Bearbeiten-Symbole im Dashboard nicht mehr verdeckt, Hintergrund füllt die ganze Karte. Der Schalter steht jetzt im Abschnitt „Farben“ |
 | 2.11.0 | Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts |
 | 2.10.1 | Fehler behoben: Kachel wurde mit der Zeit immer runder (Eckenradius wuchs beim automatischen Anpassen der Größe) |
