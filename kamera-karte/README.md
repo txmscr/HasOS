@@ -68,7 +68,7 @@ dauer: 20
 2. Kopiere die Datei nach `/config/www/kamera-karte.js` (z. B. mit dem File-Editor- oder Samba-Add-on).
 3. Öffne in Home Assistant **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen**.
 4. Klicke auf **Ressource hinzufügen** und trage ein:
-   - URL: `/local/kamera-karte.js?v=1.10.0`
+   - URL: `/local/kamera-karte.js?v=1.11.0`
    - Ressourcentyp: **JavaScript-Modul**
 5. Leere den Browser-Cache bzw. lade die Seite mit **Strg + F5** neu (in der Companion-App: Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen).
 6. Füge die Karte im Dashboard über **Karte hinzufügen** hinzu („Kamera-Karte“ bzw. „Kamera Bewegungs-Pop-up“) oder per YAML.
@@ -259,6 +259,9 @@ _Bild folgt (Platzhalter)._
 _Bild folgt (Platzhalter)._
 
 ## Changelog
+
+### 1.11.0
+- Designs: Silence mit gedeckten, unterscheidbaren Farbtönen je Wert (Balken, Graphen) und dunkler Balken-Spur, Rot nur bei Fehlern; IOS-Wetter-Pop-up als buntes Wandbild statt grauem Glas. Modern unverändert.
 
 ### 1.10.0
 - Designs IOS, Tec und Silence: Farben in Kachel, Pop-ups, Detail-Fenstern und Graphen durchgehend angepasst (Pop-up-Hintergründe nicht mehr grau, eigene Farbpalette je Design, Silence einfarbig mit Rot nur für Fehler). Modern unverändert.

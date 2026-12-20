@@ -64,6 +64,10 @@ Pop-ups im Vergleich (oben links Modern, oben rechts IOS, unten links Tec, unten
 |:---:|:---:|
 | <img src="images/alle-energie-fluss.png" width="420"> | <img src="images/alle-claude-nutzung.png" width="420"> |
 
+| Wetter |
+|:---:|
+| <img src="images/alle-wetter.png" width="640"> |
+
 ## Changelog
 
 | Version | Änderung |

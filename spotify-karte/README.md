@@ -140,7 +140,7 @@ Der visuelle Editor.
 **Von Hand (nur die Karte, ohne Suche, Warteschlange und Timer):**
 
 1. `spotify-karte.js` nach `/config/www/spotify-karte.js` kopieren.
-2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: `/local/spotify-karte.js?v=1.4.0`, Typ **JavaScript-Modul**.
+2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: `/local/spotify-karte.js?v=1.5.0`, Typ **JavaScript-Modul**.
 3. Browser mit **Strg + F5** neu laden.
 
 ## Optionen
@@ -202,6 +202,9 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 - Lieblingssongs speichern („Herz“) geht nicht, weil die Spotify-Integration von Home Assistant dafür keine Berechtigung anfragt.
 
 ## Changelog
+
+### 1.5.0
+- Designs: Silence mit gedeckten, unterscheidbaren Farbtönen je Wert (Balken, Graphen) und dunkler Balken-Spur, Rot nur bei Fehlern; IOS-Wetter-Pop-up als buntes Wandbild statt grauem Glas. Modern unverändert.
 
 ### 1.4.0
 - Designs IOS, Tec und Silence: Farben in Kachel, Pop-ups, Detail-Fenstern und Graphen durchgehend angepasst (Pop-up-Hintergründe nicht mehr grau, eigene Farbpalette je Design, Silence einfarbig mit Rot nur für Fehler). Modern unverändert.

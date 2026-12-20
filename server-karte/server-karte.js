@@ -8,14 +8,14 @@
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.11.0';
+  const VERSION = '1.12.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.3.0';
+const HF_VERSION = '1.4.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -270,7 +270,8 @@ const HD_DESIGNS = {
     tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
     rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    mono: [[20, 30, 46], [205, 216, 232]], fehler: '#ff5a52',
+    fehler: '#ff5a52',
+    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -278,7 +279,7 @@ const HD_DESIGNS = {
     seiteFarbe: '#08121a', flaeche: '#0c1922', deck: '#0c1922', popup: '#0a1720',
     tinte: [79, 195, 247], text: '#a9e2ff', text2: '#5f8ba3', akzent: '#4fc3f7', akzentText: '#03121b',
     rand: 'rgba(79,195,247,.32)', radius: (n) => (n >= 999 ? 2 : Math.min(n, 2)), schrift: "'Share Tech Mono','Roboto Mono',ui-monospace,'Cascadia Mono',Consolas,monospace",
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
   ios: {
@@ -288,6 +289,7 @@ const HD_DESIGNS = {
     tinte: [255, 255, 255], text: '#ffffff', text2: 'rgba(255,255,255,.72)', akzent: '#ff7a1f', akzentText: '#ffffff',
     rand: 'rgba(255,255,255,.10)', radius: (n) => (n >= 999 || n < 6 ? n : Math.min(40, Math.round(n * 1.45))), schrift: null,
     duenn: false, umranden: false, randBreite: '0px', schatten: '0 12px 32px rgba(0,0,0,.28)', glas: true, kartenRadius: 40,
+    wandbild: 'radial-gradient(60% 70% at 10% 90%, rgba(110,50,170,.9) 0%, transparent 70%), radial-gradient(55% 60% at 90% 10%, rgba(200,70,50,.85) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 45%, #6e2853 78%, #9c3b2c)',
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
@@ -339,21 +341,18 @@ const hdFarbe = (s, d, prop) => {
   }
   if (bunt > 0.12) {
     const h = hdTon(r, g, b);
-    if (d.mono) {
-      /* Silence: alles in einem ruhigen Farbton, nur Fehler (Rot) bleibt farbig */
-      if ((h < 9 || h > 345) && bunt > 0.45) return hdRgba(hfRgb(d.fehler), a);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(0.3, L * 0.55)), a);
-      return hdRgba(hdMisch(d.mono[0], d.mono[1], Math.min(1, L * 1.25)), a);
-    }
     if (d.palette) {
       /* feste Palette je Design: Farbton wird einem Eintrag zugeordnet, Helligkeit bleibt sinnvoll */
       const P = d.palette;
-      const f = h < 16 || h >= 345 ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const rot = h < 16 || h >= 345;
+      /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
+      if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
+      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
-      if (/-verlauf$/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
+      if (/-verlauf$/.test(prop)) return d.glas ? d.flaeche : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
-      if (L > 0.75) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
+      if (L > 0.75 && d.pastell) return hdRgba(hdMisch(pr, [255, 255, 255], 0.35), a);
       return hdRgba(pr, a);
     }
     return s; /* Modern: Status- und Grafikfarben bleiben */
@@ -365,7 +364,8 @@ const hdFarbe = (s, d, prop) => {
     return s; /* Schatten, Abdunkelung */
   }
   if (L > 0.8) return hdRgba(hfRgb(d.text) || [255, 255, 255], 1);
-  if (L > 0.42 && !/-verlauf$/.test(prop)) return d.text2;
+  if (/-verlauf$/.test(prop) && d.glas) return d.flaeche;
+  if (L > 0.42 && !/-verlauf$/.test(prop) && !(hinter && L < 0.6)) return d.text2; /* mittelgraue Flächen (Balken-Spuren) bleiben dunkel */
   const deck = hfRgb(d.deck) || [20, 20, 20];
   const grund = hinter ? (hdTeile(d.flaeche) || hdTeile(d.deck) || [deck[0], deck[1], deck[2], 1]) : [...deck, 1];
   const neu = hdMisch(grund.slice(0, 3), d.tinte, Math.min(/-verlauf$/.test(prop) ? 0.12 : 0.55, Math.max(0, L - (hinter ? 0.19 : 0.11)) * 1.7));
@@ -404,6 +404,7 @@ const hdWert = (prop, wert, d) => {
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
     const pp = p.startsWith('--') && /linear-gradient\(/.test(w) ? p + '-verlauf' : p;
+    if (pp !== p && d.wandbild && !/url\(/.test(w)) return d.wandbild; /* IOS: Wetterfarbe wird zum bunten Wandbild */
     w = w.replace(HD_FARB_RE, (f) => hdFarbe(f, d, pp));
   }
   if (w.includes('var(--')) w = hdVars(w, d);
@@ -553,7 +554,7 @@ const HD_VARS = (d) => ({
   '--primary-color': d.akzent, '--accent-color': d.akzent, '--mdc-theme-primary': d.akzent, '--mdc-theme-secondary': d.akzent,
   '--primary-text-color': d.text, '--secondary-text-color': d.text2, '--text-primary-color': d.akzentText, '--text-accent-color': d.akzentText,
   '--primary-background-color': d.seiteFarbe, '--secondary-background-color': d.deck, '--lovelace-background': d.seite, '--view-background': d.seite,
-  '--divider-color': d.rand, '--state-icon-color': d.mono ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
+  '--divider-color': d.rand, '--state-icon-color': d.fehler ? d.text2 : d.akzent, '--state-active-color': d.akzent, '--state-inactive-color': d.text2, '--paper-item-icon-color': d.text2, '--sidebar-background-color': d.seiteFarbe,
   '--app-header-background-color': d.seiteFarbe, '--app-header-text-color': d.text, '--mdc-theme-surface': d.deck, '--ha-dialog-surface-background': d.deck,
   '--ha-card-header-color': d.text, '--ha-font-family-body': d.schrift || undefined, '--ha-font-family-heading': d.schrift || undefined, '--paper-font-common-base_-_font-family': d.schrift || undefined,
   '--ha-dialog-border-radius': `${d.radius(28)}px`, '--ha-border-radius-lg': `${d.radius(12)}px`, '--ha-border-radius-md': `${d.radius(8)}px`,
