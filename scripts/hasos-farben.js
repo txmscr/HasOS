@@ -3,7 +3,7 @@
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.1.0';
+const HF_VERSION = '1.1.1';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -206,8 +206,8 @@ class HasosFarbenEditor extends HTMLElement {
     const akzent = [wahl('akzent', [['standard', `Standard (${o.akzentName || 'Creme'})`], ['farbe', 'Eigene Farbe']])];
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
-    const farbenTeil = { type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile };
-    return o.popup === false ? [farbenTeil] : [{ name: 'popup_als_karte', selector: { boolean: {} } }, farbenTeil];
+    if (o.popup !== false) teile.unshift({ name: 'popup_als_karte', selector: { boolean: {} } });
+    return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
   }
 
   _daten() {
@@ -247,35 +247,37 @@ if (!customElements.get('hasos-farben-editor')) customElements.define('hasos-far
  * Aufruf je Karte: hfEinbetten(Klasse, { open: (k) => k._oeffnen(), sperre: [[Klasse.prototype, '_schliessen', (p) => p]], css: HF_EINB_CSS.overlay }) */
 const HF_EINB_CSS = {
   /* Pop-up mit .overlay > .fenster */
-  overlay: `:host{display:block}
+  overlay: `:host{display:block;height:100%}
 .overlay{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;transition:none!important}
-.fenster{width:100%!important;max-height:100%!important;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.fenster{width:100%!important;max-height:100%!important;min-height:100%;box-sizing:border-box;transform:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
 button[data-akt="zu"],.zu-m,.zu-d{display:none!important}`,
   /* Pop-up mit .backdrop > .dlg (Server, Paket) */
-  backdrop: `:host{display:block}
+  backdrop: `:host{display:block;height:100%}
 .backdrop{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
-.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.dlg{width:100%!important;max-height:100%!important;min-height:100%;box-sizing:border-box;animation:none!important;box-shadow:none!important;border-radius:28px!important}
 .hbtn.close{display:none!important}`,
   /* Claude-Nutzung: .bd > .dlg */
-  bd: `:host{display:block}
+  bd: `:host{display:block;height:100%}
 .bd{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
-.dlg{width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
-.x{display:none!important}`,
+.dlg{width:100%!important;max-height:100%!important;min-height:100%;box-sizing:border-box;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.x{display:none!important}
+.dlg{display:flex!important;flex-direction:column}
+.dlg>.grid{flex:1 1 auto}`,
   /* Raum, Energie-Fluss: eigenes Pop-up-Element mit :host fixed */
   element: `:host{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;height:100%}
 .backdrop[data-act="close"]{display:none!important}
-.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;animation:none!important;box-shadow:none!important;border-radius:28px!important}
+.dlg:not(.tdlg){position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:100%!important;max-height:100%!important;min-height:100%;box-sizing:border-box;animation:none!important;box-shadow:none!important;border-radius:28px!important}
 .x[data-act="close"]{display:none!important}
 .l2{position:fixed!important;z-index:9999!important}`,
   /* Wetter */
-  wetter: `:host{display:block}
+  wetter: `:host{display:block;height:100%}
 .ov{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;padding:0!important;height:100%;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
-.dlg{width:100%!important;max-height:100%!important;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
+.dlg{width:100%!important;max-height:100%!important;min-height:100%;box-sizing:border-box;opacity:1!important;transform:none!important;transition:none!important;box-shadow:none!important;border-radius:28px!important}
 .x{display:none!important}`,
   /* Kamera */
-  kamera: `:host{display:block}
+  kamera: `:host{display:block;height:100%}
 .schatten{display:none!important}
-.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;box-shadow:none!important;transition:none!important;border-radius:28px!important}
+.fenster{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;width:100%!important;max-height:none!important;min-height:100%;box-sizing:border-box;box-shadow:none!important;transition:none!important;border-radius:28px!important}
 .kopf .zu{display:none!important}`,
 };
 function hfEinbetten(K, o = {}) {
@@ -303,7 +305,7 @@ function hfEinbetten(K, o = {}) {
   P._heRahmen = function () {
     const sr = this.shadowRoot;
     if (!sr) return false;
-    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%'; }
+    if (!this._heW) { this._heW = document.createElement('div'); this._heW.className = 'hasos-einbetten'; this._heW.style.cssText = 'display:block;height:100%;position:relative;z-index:0;isolation:isolate'; }
     if (this._heW.parentNode !== this) this.appendChild(this._heW);
     if (!this._heKarte) this._heKarte = blatt(':host{display:block}ha-card{display:none!important}');
     adoptiere(sr, this._heKarte);
@@ -318,6 +320,7 @@ function hfEinbetten(K, o = {}) {
   P._heStil = function () {
     if (!this._heCss) this._heCss = blatt(css);
     [...this._heW.children].forEach((el) => {
+      el.style.setProperty('z-index', 'auto', 'important');
       [el, ...el.querySelectorAll('*')].forEach((n) => adoptiere(n.shadowRoot, this._heCss));
       if (o.nachher) o.nachher(this, el);
     });
@@ -334,19 +337,19 @@ function hfEinbetten(K, o = {}) {
     this._hePasst = true;
     const rs = w.style;
     try {
-      rs.zoom = ''; rs.width = ''; rs.height = '';
+      rs.zoom = ''; rs.width = ''; rs.height = '100%';
       const H = this.clientHeight, W = this.clientWidth;
       if (!H || !W) return;
       rs.height = 'auto';
       const nat = w.offsetHeight;
-      rs.height = '';
+      rs.height = '100%';
       if (!nat || Math.abs(nat - H) < 3) return; /* Höhe kommt vom Inhalt (Masonry-Ansicht): nichts tun */
-      let z = Math.max(0.5, Math.min(1.4, H / nat, Math.max(1, W / 520)));
+      let z = Math.max(0.5, Math.min(1.4, H / nat));
       const setze = () => { rs.zoom = String(z); rs.width = `${W / z}px`; rs.height = `${H / z}px`; };
       const passt = () => { rs.height = 'auto'; const n = w.offsetHeight; rs.height = `${H / z}px`; return n <= H / z + 1; };
       setze();
       for (let i = 0; i < 24 && z > 0.5 && !passt(); i++) { z = Math.max(0.5, Math.round((z - 0.05) * 100) / 100); setze(); }
-      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = ''; }
+      if (Math.abs(z - 1) < 0.02 && passt()) { rs.zoom = ''; rs.width = ''; rs.height = '100%'; }
     } finally { this._hePasst = false; }
   };
   P._heStart = function () {
@@ -407,7 +410,12 @@ function hfEinbetten(K, o = {}) {
   P.disconnectedCallback = function (...a) {
     this._heWeg = true;
     try { return dc && dc.value ? dc.value.apply(this, a) : undefined; }
-    finally { this._heWeg = false; if (this._heW) this._heW.replaceChildren(); }
+    finally {
+      /* Karte wird aus dem Dashboard genommen oder verschoben: Pop-up sofort schließen, damit es beim Wiedereinsetzen neu geöffnet wird */
+      try { if (o.zu) o.zu(this); } catch (e) { /* ignorieren */ }
+      this._heWeg = false;
+      if (this._heW) this._heW.replaceChildren();
+    }
   };
 }
 /* === HASOS-FARBEN ENDE === */

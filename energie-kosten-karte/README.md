@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte, die zeigt, **was dein Strom kostet** und **was deine 
 
 Die Karte rechnet mit der **Langzeit-Statistik** von Home Assistant (wie das Energie-Dashboard). Du brauchst also nur Energie-Zähler in kWh oder Wh (`state_class: total_increasing` oder `total`), keinen extra Kosten-Sensor. Den Strompreis trägst du fest ein oder wählst einen Preis-Sensor (z. B. Tibber, Awattar).
 
-**Aktuelle Version:** 1.3.0
+**Aktuelle Version:** 1.3.1
 
 ## Schnellstart
 
@@ -96,7 +96,7 @@ Ohne HACS:
 
 1. [`energie-kosten-karte.js`](energie-kosten-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/energie-kosten-karte.js?v=1.3.0`
+   - URL: `/local/energie-kosten-karte.js?v=1.3.1`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Energie-Kosten Karte“**.
@@ -169,6 +169,7 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 
 | Version | Änderung |
 |---|---|
+| 1.3.1 | Fehler behoben (Pop-up als Karte): Karte wird nach dem Verschieben im Raster wieder angezeigt, Bearbeiten-Symbole im Dashboard nicht mehr verdeckt, Hintergrund füllt die ganze Karte. Der Schalter steht jetzt im Abschnitt „Farben“ |
 | 1.3.0 | Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts |
 | 1.2.0 | Kachel passt sich jeder Größe an: wird sie kleiner gezogen, blendet sie Unwichtiges aus und verkleinert den Rest, größer gezogen wächst sie mit; Statistik wird zwischengespeichert, „Lade Statistik …“ bleibt nicht mehr hängen |
 | 1.1.0 | Balken im Verlauf antippbar: Werte und größte Verbraucher des gewählten Tags, der Stunde oder des Monats; „Stunden ansehen“ für vergangene Tage |

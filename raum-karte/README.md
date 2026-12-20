@@ -2,7 +2,7 @@
 
 Eigene Home-Assistant-Karte (`custom:raum-karte`) für einen Raum: eine Kachel mit Status auf dem Dashboard und ein Pop-up mit Heizung, Rollos, Licht und Schaltern – alles in einem dunklen, ruhigen Design. Keine weiteren HACS-Karten nötig.
 
-**Aktuelle Version: 1.14.0**
+**Aktuelle Version: 1.15.0**
 
 ## Schnellstart
 
@@ -65,7 +65,7 @@ covers:
 
 1. **Datei kopieren:** `raum-karte.js` nach `/config/www/raum-karte.js` kopieren (z. B. mit dem File editor oder Samba).
 2. **Ressource einbinden:** *Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen*
-   - URL: `/local/raum-karte.js?v=1.14.0`
+   - URL: `/local/raum-karte.js?v=1.15.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. **Browser-Cache leeren:** Seite mit **Strg+F5** neu laden. In der Companion-App: *Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
 4. **Karte hinzufügen:** Dashboard bearbeiten → *Karte hinzufügen* → „Raum-Karte“ suchen, oder manuell mit dem YAML unten.
@@ -105,6 +105,8 @@ temp_presets:
     temp: 23
 show_off_mode: false
 popup_width: 540px
+licht_immer_offen: false      # true = Lichter-Liste im Pop-up immer aufgeklappt
+schalter_immer_offen: false   # true = Schalter-Liste im Pop-up immer aufgeklappt
 # Farben: siehe Abschnitt „Farben“ weiter unten
 ```
 
@@ -121,6 +123,8 @@ popup_width: 540px
 | `switches` | Liste | `[]` | Entitäten im Bereich „Schalter“ (gleiche Domains wie `lights`) |
 | `covers` | Liste | `[]` | Rollos (`cover.*`); zeigt die Rollo-Kachel und das Rollo-Pop-up |
 | `names` | Map | – | Eigene Anzeigenamen: `entity_id: Name` |
+| `licht_immer_offen` | boolean | `false` | Lichter-Liste im Pop-up immer aufgeklappt anzeigen (kein Aufklapp-Pfeil) |
+| `schalter_immer_offen` | boolean | `false` | Schalter-Liste im Pop-up immer aufgeklappt anzeigen (kein Aufklapp-Pfeil) |
 | `cover_presets` | Liste (Zahlen) | `[5, 50, 75, 100]` | Schnellwahl-Positionen im Rollo-Pop-up (in %) |
 | `temp_presets_anzeigen` | boolean | `true` | Temperatur-Knöpfe im Thermostat-Pop-up anzeigen (`false` = ausgeblendet) |
 | `temp_presets` | Liste | Eco 18 / Komfort 21,5 / Warm 23 | Temperatur-Knöpfe: je `name` (optional) und `temp` in °C. Beliebig viele, Reihenfolge wie in der Liste. Werte außerhalb des Thermostat-Bereichs werden begrenzt |
@@ -213,6 +217,7 @@ popup_als_karte: true
 
 | Version | Änderungen |
 |---|---|
+| 1.15.0 | Neu: Optionen `licht_immer_offen` und `schalter_immer_offen` (im Editor unter „Breite Pop-up“). Die Lichter- bzw. Schalter-Liste im Pop-up ist dann immer aufgeklappt, ohne Aufklapp-Pfeil. Dazu die Korrekturen von „Pop-up als Karte“: Karte wird nach dem Verschieben im Raster wieder angezeigt, Bearbeiten-Symbole im Dashboard nicht mehr verdeckt, Hintergrund füllt die ganze Karte. Der Schalter steht jetzt im Abschnitt „Farben“ |
 | 1.14.0 | Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts |
 | 1.13.0 | Neu: Temperatur-Presets im Thermostat-Pop-up zwischen Drehregler und Heizprofilen. Ein Tipp setzt die Soll-Temperatur (z. B. 21,5 °C). Im Editor ein-/ausblendbar, Anzahl, Namen und Werte frei (`temp_presets`, `temp_presets_anzeigen`) |
 | 1.12.1 | Fehler behoben: Kachel wurde mit der Zeit immer runder (Eckenradius wuchs beim automatischen Anpassen der Größe) |
