@@ -6,7 +6,7 @@
  * Version 1.3.0
  */
 
-const CNK_VERSION = '1.12.2';
+const CNK_VERSION = '1.13.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -1627,14 +1627,21 @@ class ClaudeNutzungKarte extends HTMLElement {
     const start = l.reset - l.windowMs;
     const idx = cnkClamp(Math.floor((now - start) / DAY), 0, Math.ceil(total) - 1);
     const dayStart = start + idx * DAY;
-    const hist = `data-hist="${l.prefix}" data-range="${l.windowMs > 2 * DAY ? '7d' : '24h'}"`;
+    const hist = `data-hist="${l.prefix}" data-range="tag"`;
     let base = null;
+    let geschaetzt = false;
     if (idx === 0) base = 0; // erster Tag: alles seit dem Reset geh\u00f6rt zu heute
     else {
       const pts = this._hist[l.entity];
-      if (pts && pts.length) {
+      if (pts) {
         for (const p of pts) if (p.t <= dayStart) base = p.v;
-        if (base == null) base = pts[0].v; // Verlauf beginnt sp\u00e4ter: bester verf\u00fcgbarer Wert
+        if (base == null) {
+          // Der Verlauf beginnt erst nach Tagesbeginn (z. B. nach dem Umstieg auf einen neuen Sensor):
+          // Stand um Tagesbeginn gleichm\u00e4\u00dfig aus dem Verbrauch seit dem Reset sch\u00e4tzen.
+          const span = now - start;
+          base = span > 0 ? l.pct * cnkClamp((dayStart - start) / span, 0, 1) : 0;
+          geschaetzt = true;
+        }
       }
     }
     const allowed = Math.min(100, perDay * (idx + 1)); // bis Ende heute insgesamt erlaubt
@@ -1649,13 +1656,15 @@ class ClaudeNutzungKarte extends HTMLElement {
       const used = Math.max(0, l.pct - (l.pct < base ? 0 : base));
       const left = perDay - used;
       const r = used / perDay;
-      if (r <= 0.8) { verdict = 'Im Tageslimit \u2013 alles gut'; vcol = this._col('ok_color', CNK_COLORS.ok); }
+      if (geschaetzt) { verdict = 'Verlauf unvollst\u00e4ndig \u2013 Wert gesch\u00e4tzt'; vcol = 'var(--cnk-sub)'; }
+      else if (r <= 0.8) { verdict = 'Im Tageslimit \u2013 alles gut'; vcol = this._col('ok_color', CNK_COLORS.ok); }
       else if (r <= 1) { verdict = 'Tageslimit fast erreicht \u2013 etwas langsamer machen'; vcol = this._col('warn_color', CNK_COLORS.warn); }
       else { verdict = 'Tageslimit \u00fcberschritten \u2013 langsamer machen'; vcol = this._col('bad_color', CNK_COLORS.bad); }
       barW = cnkClamp(r * 100, 0, 100);
       barPct = r * 100;
-      stats.push(['Heute verbraucht', `${cnkFmtNum(used, 1)} %`, `${cnkFmtNum(Math.min(r * 100, 999))} % vom Tageslimit`]);
-      stats.push([left >= 0 ? 'Heute noch' : 'Heute dr\u00fcber', `${cnkFmtNum(Math.abs(left), 1)} %`, left >= 0 ? 'bis zum Tageslimit' : 'mehr als geplant']);
+      const ca = geschaetzt ? '\u2248 ' : '';
+      stats.push(['Heute verbraucht', `${ca}${cnkFmtNum(used, 1)} %`, geschaetzt ? 'gesch\u00e4tzt (Verlauf fehlt)' : `${cnkFmtNum(Math.min(r * 100, 999))} % vom Tageslimit`]);
+      stats.push([left >= 0 ? 'Heute noch' : 'Heute dr\u00fcber', `${ca}${cnkFmtNum(Math.abs(left), 1)} %`, left >= 0 ? 'bis zum Tageslimit' : 'mehr als geplant']);
     } else {
       stats.push(['Heute verbraucht', '\u2013', 'Verlauf l\u00e4dt \u2026']);
     }
@@ -1782,9 +1791,9 @@ class ClaudeNutzungKarte extends HTMLElement {
 
   _histRange(l, range) {
     const now = Date.now();
-    if (range === 'window') {
+    if (range === 'window' || range === 'tag') {
       const end = l.reset && l.reset > now ? l.reset : now;
-      return { start: end - l.windowMs, end, plan: true };
+      return { start: end - l.windowMs, end, plan: range === 'window' };
     }
     const ms = { '24h': 86400000, '7d': 604800000, '30d': 2592000000 }[range] || 86400000;
     return { start: now - ms, end: now, plan: false };
@@ -1858,6 +1867,7 @@ class ClaudeNutzungKarte extends HTMLElement {
     const now = Date.now();
     const ranges = [
       ['window', `Fenster (${cnkFmtDur(l.windowMs)})`],
+      ...(l.windowMs >= 86400000 ? [['tag', 'Tageslimit']] : []),
       ['24h', '24 Std'],
       ['7d', '7 Tage'],
       ['30d', '30 Tage'],
@@ -1888,7 +1898,9 @@ class ClaudeNutzungKarte extends HTMLElement {
       }
     }
 
-    const chart = h.data
+    const chart = h.data && h.range === 'tag'
+      ? this._dayDetailHtml(l, h.data, r)
+      : h.data
       ? `${this._chartCore(`h-${l.prefix}`, h.data, l.pct, r.start, r.end, l.color, r.plan, 240)}
          <div class="xl">${this._xTicks(r.start, r.end, h.range)}</div>`
       : `<div class="chart-load" style="height:240px;display:flex;align-items:center;justify-content:center">Lade Verlauf \u2026</div>`;
@@ -1935,6 +1947,62 @@ class ClaudeNutzungKarte extends HTMLElement {
       cnkFire(this, 'hass-more-info', { entityId: l.entity })
     );
     this._bindTips(h.root);
+  }
+
+  /* Tageslimit-Detail: je Tag des Fensters, wie viel verbraucht wurde (aus dem Verlauf) gegen das Tageslimit. */
+  _dayDetailHtml(l, pts, r) {
+    const DAY = 86400000;
+    const now = Date.now();
+    const total = l.windowMs / DAY;
+    const perDay = 100 / total;
+    const start = r.end - l.windowMs;
+    const n = Math.ceil(total);
+    const valAt = (t) => {
+      let v = null;
+      for (const p of pts) if (p.t <= t) v = p.v;
+      return v;
+    };
+    const dayName = (t) => new Date(t).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+    const rows = [];
+    let sum = 0;
+    let known = 0;
+    for (let i = 0; i < n; i++) {
+      const ds = start + i * DAY;
+      const de = Math.min(ds + DAY, r.end);
+      if (ds > now) break;
+      const isToday = now < de;
+      let a = i === 0 ? 0 : valAt(ds);
+      const b = isToday ? l.pct : valAt(de);
+      let est = false;
+      if (a == null && isToday && b != null) {
+        // Verlauf beginnt erst nach Tagesbeginn: Stand gleichm\u00e4\u00dfig sch\u00e4tzen
+        a = l.pct * cnkClamp((ds - start) / Math.max(1, now - start), 0, 1);
+        est = true;
+      }
+      let used = null;
+      if (a != null && b != null) used = Math.max(0, b - a);
+      if (used != null) { sum += used; known++; }
+      const ratio = used == null ? null : used / perDay;
+      const col = ratio == null ? 'var(--cnk-sub)' : ratio <= 0.8 ? this._col('ok_color', CNK_COLORS.ok) : ratio <= 1 ? this._col('warn_color', CNK_COLORS.warn) : this._col('bad_color', CNK_COLORS.bad);
+      rows.push(`<div class="dd-row ${isToday ? 'today' : ''}">
+        <span class="dd-d">${cnkEsc(dayName(ds))}${isToday ? ' \u00b7 heute' : ''}</span>
+        <span class="dd-bar"><span class="dd-fill" style="width:${ratio == null ? 0 : cnkClamp(ratio * 50, 0, 100).toFixed(1)}%;background:${col}"></span><span class="dd-lim"></span></span>
+        <span class="dd-v" style="color:${col}">${used == null ? '\u2013' : (est ? '\u2248 ' : '') + cnkFmtNum(used, 1) + ' %'}</span>
+      </div>`);
+    }
+    const rest = Math.max(0, 100 - l.pct);
+    const daysLeft = Math.max(0, (r.end - now) / DAY);
+    const perLeft = daysLeft > 0 ? rest / daysLeft : 0;
+    const items = [
+      ['Tageslimit', `${cnkFmtNum(perDay, 1)} %`, `100 % \u00f7 ${cnkFmtNum(total, total % 1 ? 1 : 0)} Tage`],
+      ['Rest der Woche', `${cnkFmtNum(rest, 1)} %`, `noch ${cnkFmtNum(daysLeft, 1)} Tage`],
+      ['Pro Tag bis Reset', `${cnkFmtNum(perLeft, 1)} %`, perLeft > perDay ? 'mehr als das Tageslimit' : 'im Tageslimit'],
+    ];
+    const missing = known < rows.length;
+    return `<div class="stats">${items.map(([k, v, sub]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${cnkEsc(sub)}</div></div>`).join('')}</div>
+      <div class="day-t" style="margin-top:12px">Verbrauch je Tag</div>
+      <div class="dd">${rows.join('')}</div>
+      <div class="legend"><span class="dd-limk"></span> Strich = Tageslimit${missing ? ' \u00b7 \u2013 = f\u00fcr diesen Tag fehlt der Verlauf' : ''}</div>`;
   }
 
   _xTicks(start, end, range) {
@@ -2095,6 +2163,15 @@ const CNK_POPUP_CSS = `
   .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--cnk-marker); }
   .day-bar { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--cnk-sub); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
   .day-bar span:first-child { font-weight: 600; }
+  .dd { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .dd-row { display: grid; grid-template-columns: 96px 1fr 58px; align-items: center; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .dd-row.today .dd-d { font-weight: 600; }
+  .dd-d { color: var(--cnk-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dd-bar { position: relative; height: 10px; border-radius: 6px; background: rgba(127, 127, 127, .18); overflow: hidden; }
+  .dd-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; }
+  .dd-lim { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: var(--cnk-text, #fff); opacity: .7; }
+  .dd-v { text-align: right; font-weight: 600; }
+  .dd-limk { display: inline-block; width: 2px; height: 10px; background: var(--cnk-text, #fff); opacity: .7; vertical-align: middle; margin-right: 4px; }
   .day-t { font-size: 12px; font-weight: 600; color: var(--cnk-sub); text-transform: uppercase; letter-spacing: .05em; margin: 2px 0 6px; }
   .status { font-size: 13px; font-weight: 500; margin-bottom: 12px; min-height: 1em; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
