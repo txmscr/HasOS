@@ -9,7 +9,7 @@ Die Datei `kamera-karte.js` enthält **zwei Karten**:
 | `custom:kamera-karte` | Kachel mit Live-Kamera als Hintergrund. Ein Klick öffnet ein Pop-up mit allen Kameras. |
 | `custom:kamera-bewegung-karte` | Im Dashboard unsichtbar. Bei Bewegung öffnet sich ein Pop-up mit einer Kamera, das nach einer einstellbaren Zeit (Standard 20 s) von selbst schließt. |
 
-**Aktuelle Version:** 1.8.0
+**Aktuelle Version:** 1.9.0
 
 ## Schnellstart
 
@@ -68,7 +68,7 @@ dauer: 20
 2. Kopiere die Datei nach `/config/www/kamera-karte.js` (z. B. mit dem File-Editor- oder Samba-Add-on).
 3. Öffne in Home Assistant **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen**.
 4. Klicke auf **Ressource hinzufügen** und trage ein:
-   - URL: `/local/kamera-karte.js?v=1.8.0`
+   - URL: `/local/kamera-karte.js?v=1.9.0`
    - Ressourcentyp: **JavaScript-Modul**
 5. Leere den Browser-Cache bzw. lade die Seite mit **Strg + F5** neu (in der Companion-App: Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen).
 6. Füge die Karte im Dashboard über **Karte hinzufügen** hinzu („Kamera-Karte“ bzw. „Kamera Bewegungs-Pop-up“) oder per YAML.
@@ -233,7 +233,7 @@ popup_als_karte: true
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
+Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
 
 ```yaml
 type: custom:kamera-karte
@@ -259,6 +259,9 @@ _Bild folgt (Platzhalter)._
 _Bild folgt (Platzhalter)._
 
 ## Changelog
+
+### 1.9.0
+- Die Designs gibt es jetzt auch als echte Home-Assistant-Themes „HasOS Modern/IOS/Tec/Silence“: wählbar im Profil (Theme) und pro Ansicht („Design“), die Karten folgen dem Theme automatisch.
 
 ### 1.8.0
 - Neu: vier Designs (HasOS Modern, IOS, Tec, Silence) für Kachel, Pop-ups und Graphen, zentral über die Entität „HasOS Design“ oder pro Karte im Editor (Farben → Design). Modern bleibt unverändert.

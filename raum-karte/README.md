@@ -65,7 +65,7 @@ covers:
 
 1. **Datei kopieren:** `raum-karte.js` nach `/config/www/raum-karte.js` kopieren (z. B. mit dem File editor oder Samba).
 2. **Ressource einbinden:** *Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen*
-   - URL: `/local/raum-karte.js?v=1.15.1`
+   - URL: `/local/raum-karte.js?v=1.17.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. **Browser-Cache leeren:** Seite mit **Strg+F5** neu laden. In der Companion-App: *Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
 4. **Karte hinzufügen:** Dashboard bearbeiten → *Karte hinzufügen* → „Raum-Karte“ suchen, oder manuell mit dem YAML unten.
@@ -189,7 +189,7 @@ popup_als_karte: true
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
+Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
 
 ```yaml
 type: custom:raum-karte
@@ -230,6 +230,7 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 
 | Version | Änderungen |
 |---|---|
+| 1.17.0 | Die Designs gibt es jetzt auch als echte Home-Assistant-Themes „HasOS Modern/IOS/Tec/Silence“: wählbar im Profil (Theme) und pro Ansicht („Design“), die Karten folgen dem Theme automatisch. |
 | 1.16.0 | Neu: vier Designs (HasOS Modern, IOS, Tec, Silence) für Kachel, Pop-ups und Graphen, zentral über die Entität „HasOS Design“ oder pro Karte im Editor (Farben → Design). Modern bleibt unverändert. |
 | 1.15.1 | Fehler behoben (Pop-up als Karte): Detail-Fenster (z. B. Verlauf, Tag, Kamera-Vollbild) liegen jetzt über allen anderen Karten und in voller Größe, auch wenn die Karte verkleinert ist |
 | 1.15.0 | Neu: Optionen `licht_immer_offen` und `schalter_immer_offen` (im Editor unter „Breite Pop-up“). Die Lichter- bzw. Schalter-Liste im Pop-up ist dann immer aufgeklappt, ohne Aufklapp-Pfeil. Dazu die Korrekturen von „Pop-up als Karte“: Karte wird nach dem Verschieben im Raster wieder angezeigt, Bearbeiten-Symbole im Dashboard nicht mehr verdeckt, Hintergrund füllt die ganze Karte. Der Schalter steht jetzt im Abschnitt „Farben“ |

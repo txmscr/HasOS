@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte für dein Auto, gemacht für E-Autos (z. B. Tesla, VW,
 
 Die Karte ist an keinen Hersteller gebunden: Du ordnest jede Entität frei zu. **„Automatisch suchen“** im Editor füllt die Felder aus den Entitäten deines Autos.
 
-**Aktuelle Version:** 1.3.0
+**Aktuelle Version:** 1.4.0
 
 ## Schnellstart
 
@@ -59,7 +59,7 @@ Ohne HACS:
 
 1. [`auto-karte.js`](auto-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/auto-karte.js?v=1.2.2`
+   - URL: `/local/auto-karte.js?v=1.4.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Auto Karte“**.
@@ -303,7 +303,7 @@ popup_als_karte: true
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
+Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
 
 ```yaml
 type: custom:auto-karte
@@ -359,6 +359,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 *Vorschaubilder mit Beispieldaten im Browser erzeugt, ohne Bild des Autos (eingebaute Zeichnung).*
 
 ## Changelog
+
+### 1.4.0
+- Die Designs gibt es jetzt auch als echte Home-Assistant-Themes „HasOS Modern/IOS/Tec/Silence“: wählbar im Profil (Theme) und pro Ansicht („Design“), die Karten folgen dem Theme automatisch.
 
 ### 1.3.0
 - Neu: vier Designs (HasOS Modern, IOS, Tec, Silence) für Kachel, Pop-ups und Graphen, zentral über die Entität „HasOS Design“ oder pro Karte im Editor (Farben → Design). Modern bleibt unverändert.

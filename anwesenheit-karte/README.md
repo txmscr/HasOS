@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte für **Präsenzmelder mit Zonen**, z. B. **Aqara FP400
 
 Die Kachel zeigt **wo gerade jemand ist** (Raum, Zone, seit wann), eine Leiste aller Räume, einen **kleinen Raumplan** des belegten Raums und die Infos, die **du im Editor auswählst**. Ein Tipp öffnet ein großes Pop-up mit frei anordnenbaren Blöcken. Herzstück sind die **Raumpläne**: Zonen wie „Bett“, „Schreibtisch“ oder „Sofa“ liegen als farbige Flächen im Grundriss, mit gezeichneten Möbeln, Türen und dem Sichtfeld des Sensors. **Ist jemand in einer Zone, leuchtet sie** und ein Personen-Punkt pulsiert. **Alles ist antippbar** und öffnet ein Detail mit Dauer und Verlauf.
 
-**Aktuelle Version:** 1.3.0
+**Aktuelle Version:** 1.4.0
 
 ## Schnellstart
 
@@ -48,7 +48,7 @@ popup_als_karte: true
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
+Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
 
 ```yaml
 type: custom:anwesenheit-karte
@@ -113,7 +113,7 @@ Ohne HACS:
 
 1. [`anwesenheit-karte.js`](anwesenheit-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/anwesenheit-karte.js?v=1.2.2`
+   - URL: `/local/anwesenheit-karte.js?v=1.4.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Anwesenheit Karte“**.
@@ -337,6 +337,9 @@ Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
 Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](https://github.com/txmscr/HasOS#farben--bei-allen-karten-gleich)): `kachel_hintergrund`, `kachel_farbe`, `kachel_bild`, `kachel_abdunkeln`, `verlauf`, `verlauf_modus` (`standard`, `status`, `eigene`), `verlauf_farbe`, `verlauf_staerke`, `verlauf_position`, `popup_hintergrund`, `popup_farbe`, `popup_bild`, `popup_abdunkeln`, `block_hintergrund`, `block_farbe`, `block_deckkraft`, `akzent`, `akzent_farbe`. Die Akzentfarbe (Standard Creme) färbt belegte Räume, das Sichtfeld des Sensors und aktive Knöpfe. Die Zonen behalten ihre eigenen Farben.
 
 ## Changelog
+
+### 1.4.0
+- Die Designs gibt es jetzt auch als echte Home-Assistant-Themes „HasOS Modern/IOS/Tec/Silence“: wählbar im Profil (Theme) und pro Ansicht („Design“), die Karten folgen dem Theme automatisch.
 
 | Version | Änderung |
 |---|---|

@@ -4,14 +4,14 @@
  * Einbinden: /config/www/raum-karte.js  ->  Ressource: /local/raum-karte.js?v=16 (JavaScript-Modul)
  */
 
-const RK_VERSION = "1.16.0";
+const RK_VERSION = "1.17.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.2.0';
+const HF_VERSION = '1.3.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -427,10 +427,16 @@ const hdVonUns = () => {
   try { const st = new Error().stack || ''; for (const f of HD.dateien) if (st.includes(f)) return true; } catch (e) { /* */ }
   return false;
 };
+/* Design, das ein Home-Assistant-Theme „HasOS …“ über die Variable --hasos-design mitbringt (gilt auch pro Ansicht) */
+const hdThemeVon = (el) => {
+  try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
+};
 const hdDesignVon = (root) => {
   const k = root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
-  return eigen || HD.global || 'modern';
+  if (eigen) return eigen;
+  const t = k && k.isConnected ? hdThemeVon(k) : null;
+  return t || HD.global || 'modern';
 };
 const hdBlatt = (key) => {
   if (!HD.blaetter[key]) { try { HD.blaetter[key] = new CSSStyleSheet(); HD.blaetter[key].replaceSync(hdZusatz(HD_DESIGNS[key])); } catch (e) { HD.blaetter[key] = null; } }
@@ -539,13 +545,47 @@ const hdGlobalAus = (hass) => {
   }
   return s ? hdSchluessel(s.state) : null;
 };
-const hdSetzeGlobal = (key) => {
+/* seite=false: Ein Theme „HasOS …“ ist aktiv und setzt die Seitenwerte selbst */
+const hdSetzeGlobal = (key, seite = true) => {
   key = key || 'modern';
-  if (key === HD.global && HD.an) return;
+  const ein = seite ? key : '';
+  if (key === HD.global && HD.an && ein === HD.seiteKey) return;
   HD.global = key;
   HD.an = true;
-  hdSeite(key);
+  HD.seiteKey = ein;
+  if (seite) hdSeite(key); else hdSeiteAus();
   hdAlle();
+};
+const hdSeiteAus = () => {
+  const html = document.documentElement;
+  if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
+};
+/* Die vier Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
+const hdThemaWerte = (key) => {
+  const d = HD_DESIGNS[key];
+  const out = { 'hasos-design': key };
+  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
+  return out;
+};
+const hdThemenEintragen = (h) => {
+  const t = h && h.themes && h.themes.themes;
+  if (!t || typeof t !== 'object') return false;
+  let neu = false;
+  for (const key of Object.keys(HD_DESIGNS)) {
+    const name = HD_NAMEN[key];
+    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
+  }
+  return neu;
+};
+const hdThemaPruefen = (karte) => {
+  const t = hdThemeVon(document.documentElement);
+  const ct = hdThemeVon(karte);
+  if (t !== HD.themeHtml || ct !== karte.__hdTheme) {
+    HD.themeHtml = t;
+    karte.__hdTheme = ct;
+    hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
+    hdAlle();
+  }
 };
 if (!HD.patch) {
   HD.patch = true;
@@ -588,7 +628,26 @@ function hfDesign(K) {
   const hs = finde('hass');
   if (hs && hs.set) Object.defineProperty(P, 'hass', {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
-    set(h) { hdSetzeGlobal(hdGlobalAus(h) || 'modern'); hs.set.call(this, h); },
+    set(h) {
+      HD.entitaet = hdGlobalAus(h) || null;
+      const neu = hdThemenEintragen(h);
+      if (neu && !HD.themenGemeldet) {
+        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
+        HD.themenGemeldet = true;
+        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
+        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
+      }
+      const t = hdThemeVon(document.documentElement);
+      HD.themeHtml = t;
+      hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
+      hs.set.call(this, h);
+      const ver = (h.selectedTheme && h.selectedTheme.theme) + '|' + (h.themes && h.themes.theme) + '|' + (h.themes && h.themes.darkMode);
+      if (ver !== this.__hdThemaVer) {
+        this.__hdThemaVer = ver;
+        setTimeout(() => hdThemaPruefen(this), 80);
+        setTimeout(() => hdThemaPruefen(this), 500);
+      }
+    },
   });
 }
 /* ===== Pop-up als Karte (Schalter popup_als_karte) =====

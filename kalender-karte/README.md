@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für deine Termine, z. B. aus dem **Google Kalender**. Die Kachel zeigt die nächsten Termine, nach Tag gruppiert. Ein Klick öffnet ein Pop-up mit der Monatsansicht, der Tagesliste und den Details jedes Termins. Neue Termine legst du direkt im Pop-up an.
 
-**Aktuelle Version:** 1.4.0
+**Aktuelle Version:** 1.5.0
 
 ## Schnellstart
 
@@ -62,7 +62,7 @@ Nachteile: nur lesen (kein „+ Termin“), und Home Assistant lädt den Kalende
 1. Lade [`kalender-karte.js`](kalender-karte.js) herunter.
 2. Kopiere die Datei nach **`/config/www/`**.
 3. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/kalender-karte.js?v=1.3.2`
+   - URL: `/local/kalender-karte.js?v=1.5.0`
    - Ressourcentyp: **JavaScript-Modul**
 4. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 5. Karte hinzufügen: **+ Karte hinzufügen → „Kalender-Karte“**.
@@ -175,7 +175,7 @@ popup_als_karte: true
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
+Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
 
 ```yaml
 type: custom:kalender-karte
@@ -215,6 +215,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 *Vorschaubilder mit Beispieldaten im Browser erzeugt.*
 
 ## Changelog
+
+### 1.5.0
+- Die Designs gibt es jetzt auch als echte Home-Assistant-Themes „HasOS Modern/IOS/Tec/Silence“: wählbar im Profil (Theme) und pro Ansicht („Design“), die Karten folgen dem Theme automatisch.
 
 ### 1.4.0
 - Neu: vier Designs (HasOS Modern, IOS, Tec, Silence) für Kachel, Pop-ups und Graphen, zentral über die Entität „HasOS Design“ oder pro Karte im Editor (Farben → Design). Modern bleibt unverändert.

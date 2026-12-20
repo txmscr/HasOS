@@ -54,7 +54,7 @@ Alle Einstellungen sind im visuellen Editor verfügbar.
 
 1. **Datei kopieren:** Lege `wetter-popup-karte.js` in den Ordner `/config/www/` deiner Home-Assistant-Installation (z. B. über den File Editor, Samba oder Studio Code Server). Gibt es den Ordner `www` noch nicht, lege ihn an und starte Home Assistant einmal neu.
 2. **Ressource einbinden:** Öffne **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
-   - URL: `/local/wetter-popup-karte.js?v=1.1.0`
+   - URL: `/local/wetter-popup-karte.js?v=1.7.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. **Browser-Cache leeren:** Lade die Seite mit **Strg+F5** neu (Mac: Cmd+Shift+R). In der Companion-App: Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen.
 4. **Karte hinzufügen:** Dashboard bearbeiten → Karte hinzufügen → „Wetter Pop-up Karte“ suchen.
@@ -201,7 +201,7 @@ popup_als_karte: true
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
+Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
 
 ```yaml
 type: custom:wetter-popup-karte
@@ -227,6 +227,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 ![Farboptionen](images/vorschau-farben.png)
 
 ## Changelog
+
+### 1.7.0
+- Die Designs gibt es jetzt auch als echte Home-Assistant-Themes „HasOS Modern/IOS/Tec/Silence“: wählbar im Profil (Theme) und pro Ansicht („Design“), die Karten folgen dem Theme automatisch.
 
 ### 1.6.0
 - Neu: vier Designs (HasOS Modern, IOS, Tec, Silence) für Kachel, Pop-ups und Graphen, zentral über die Entität „HasOS Design“ oder pro Karte im Editor (Farben → Design). Modern bleibt unverändert.

@@ -65,6 +65,7 @@ from .mail.imap import MailboxClient, clean_security, looks_local
 from .models import person_configs
 from .spotify import async_register_spotify_websocket
 from .store import DuplicateParcel, ParcelStore
+from .themes import async_setup_themes
 from .websocket import async_register_websocket
 
 _LOGGER = logging.getLogger(__name__)
@@ -211,6 +212,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     # Lovelace is an after_dependency, so its resource collection is ready here;
     # don't wait for EVENT_HOMEASSISTANT_STARTED, which can come very late.
     hass.async_create_task(_register_card(hass, url), eager_start=False)
+    hass.async_create_task(async_setup_themes(hass), eager_start=False)
 
     async def add(call: ServiceCall) -> None:
         try:
