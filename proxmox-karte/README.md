@@ -91,4 +91,4 @@ Designs: <img src="images/kachel-tec.png" width="200"> <img src="images/kachel-i
 
 ## Changelog
 
-- **Karte 1.0.0 / HasOS 2.20.0:** Erste Version mit eigener Proxmox-Integration.
+- **Karte 1.0.0 / HasOS 2.20.0:** Erste Version mit eigener Proxmox-Integration; alle Balken und Werte in Listen sind beschriftet (CPU, RAM, Disk, Netz, Laufzeit, ID, Knoten).

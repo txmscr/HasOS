@@ -1351,6 +1351,8 @@ function hpAktivieren(Klasse, opt = {}) {
     .z .w { display:flex; gap:10px; align-items:center; flex:0 0 auto; }
     .z .wm { display:flex; flex-direction:column; align-items:flex-end; gap:3px; min-width:46px; cursor:pointer; }
     .z .wm .bar { width:46px; height:5px; }
+    .wt em.wl, em.wl, .wm .wl { font-style:normal; font-weight:600; font-size:9.5px; letter-spacing:.06em; text-transform:uppercase; color:#8d8d8d; font-weight:600; line-height:1; }
+    .wm2 { display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
     .z .wm span { font-size:11.5px; color:#d6d6d6; white-space:nowrap; font-weight:600; }
     .z .wt { font-size:11.5px; color:#a8a8a8; white-space:nowrap; text-align:right; }
     .hin { display:flex; flex-direction:column; gap:5px; }
@@ -1414,6 +1416,8 @@ function hpAktivieren(Klasse, opt = {}) {
     .zeile .r { flex:0 0 auto; display:flex; gap:12px; align-items:center; }
     .zeile .wm { display:flex; flex-direction:column; align-items:flex-end; gap:3px; min-width:54px; cursor:pointer; }
     .zeile .wm .bar { width:54px; height:5px; }
+    .wt em.wl, em.wl, .wm .wl { font-style:normal; font-weight:600; font-size:9.5px; letter-spacing:.06em; text-transform:uppercase; color:#8d8d8d; font-weight:600; line-height:1; }
+    .wm2 { display:flex; flex-direction:column; align-items:flex-end; gap:3px; font-size:12px; color:#d6d6d6; font-weight:600; white-space:nowrap; }
     .zeile .wm span { font-size:12px; color:#d6d6d6; font-weight:600; white-space:nowrap; }
     .zeile .wt { font-size:12px; color:#a8a8a8; white-space:nowrap; text-align:right; }
     .kvs { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; font-size:13px; }
@@ -1654,8 +1658,8 @@ function hpAktivieren(Klasse, opt = {}) {
       if (!r) return ref;
       return r.art === 'node' ? r.node : r.art === 'storage' ? r.storage : r.x.name;
     }
-    _bar(p, ziel, text, farbe) {
-      return `<div class="wm" data-graph="${esc(ziel)}"><span>${esc(text)}</span><div class="bar"><i style="width:${(p || 0).toFixed(0)}%;background:${farbe}"></i></div></div>`;
+    _bar(p, ziel, text, farbe, label) {
+      return `<div class="wm" data-graph="${esc(ziel)}">${label ? `<em class="wl">${esc(label)}</em>` : ''}<span>${esc(text)}</span><div class="bar"><i style="width:${(p || 0).toFixed(0)}%;background:${farbe}"></i></div></div>`;
     }
     _zeileWerte(ref, werte) {
       const c = this._config, r = this._ref(ref);
@@ -1665,14 +1669,14 @@ function hpAktivieren(Klasse, opt = {}) {
       if (r.art === 'node') {
         if (!x.online) return '<span class="wt">offline</span>';
         const cpu = (x.cpu || 0) * 100, ram = ratio(x.mem, x.maxmem), dk = ratio(x.disk, x.maxdisk);
-        if (has('cpu')) out.push(this._bar(cpu, 'cpu|' + ref, fmtPct(cpu), ampel(cpu, c.schwelle_cpu, 97)));
-        if (has('ram')) out.push(this._bar(ram, 'ram|' + ref, fmtPct(ram), ampel(ram, c.schwelle_ram, 97)));
-        if (has('disk') && dk != null) out.push(this._bar(dk, 'root|' + ref, fmtPct(dk), ampel(dk, c.schwelle_speicher, c.kritisch_speicher)));
-        if (has('uptime')) out.push(`<span class="wt">${fmtDur(x.uptime)}</span>`);
-        if (has('ip') && x.ip) out.push(`<span class="wt">${esc(x.ip)}</span>`);
+        if (has('cpu')) out.push(this._bar(cpu, 'cpu|' + ref, fmtPct(cpu), ampel(cpu, c.schwelle_cpu, 97), 'CPU'));
+        if (has('ram')) out.push(this._bar(ram, 'ram|' + ref, fmtPct(ram), ampel(ram, c.schwelle_ram, 97), 'RAM'));
+        if (has('disk') && dk != null) out.push(this._bar(dk, 'root|' + ref, fmtPct(dk), ampel(dk, c.schwelle_speicher, c.kritisch_speicher), 'Disk'));
+        if (has('uptime')) out.push(`<span class="wt wm2"><em class="wl">Laufzeit</em>${fmtDur(x.uptime)}</span>`);
+        if (has('ip') && x.ip) out.push(`<span class="wt wm2"><em class="wl">IP</em>${esc(x.ip)}</span>`);
       } else if (r.art === 'storage') {
         const p = ratio(x.used, x.total);
-        if (has('belegung')) out.push(p == null ? '<span class="wt">–</span>' : this._bar(p, 'belegung|' + ref, fmtPct(p), ampel(p, c.schwelle_speicher, c.kritisch_speicher)));
+        if (has('belegung')) out.push(p == null ? '<span class="wt">–</span>' : this._bar(p, 'belegung|' + ref, fmtPct(p), ampel(p, c.schwelle_speicher, c.kritisch_speicher), 'Belegt'));
         if (has('frei') && x.total != null) out.push(`<span class="wt">${fmtB(x.total - (x.used || 0))} frei</span>`);
         if (has('typ')) out.push(`<span class="wt">${esc(x.type || '')}</span>`);
         if (has('node')) out.push(`<span class="wt">${esc(x.shared ? 'alle Knoten' : x.node)}</span>`);
@@ -1682,14 +1686,14 @@ function hpAktivieren(Klasse, opt = {}) {
           out.push(`<span class="wt">${x.status === 'stopped' ? 'gestoppt' : esc(x.status)}</span>`);
         } else {
           const cpu = (x.cpu || 0) * 100, ram = ratio(x.mem, x.maxmem), dk = x.type === 'lxc' ? ratio(x.disk, x.maxdisk) : null;
-          if (has('cpu')) out.push(this._bar(cpu, 'cpu|' + ref, fmtPct(cpu), ampel(cpu, c.schwelle_cpu, 97)));
-          if (has('ram')) out.push(this._bar(ram, 'ram|' + ref, fmtPct(ram), ampel(ram, c.schwelle_ram, 97)));
-          if (has('disk')) out.push(dk != null ? this._bar(dk, 'beleg|' + ref, fmtPct(dk), ampel(dk, c.schwelle_speicher, c.kritisch_speicher)) : `<span class="wt" data-graph="disk|${esc(ref)}">${fmtB(x.maxdisk)}</span>`);
-          if (has('netz')) out.push(`<span class="wt" data-graph="netz|${esc(ref)}">↓ ${fmtB(x.netin)}<br>↑ ${fmtB(x.netout)}</span>`);
-          if (has('uptime')) out.push(`<span class="wt">${fmtDur(x.uptime)}</span>`);
-          if (has('id')) out.push(`<span class="wt">${x.vmid}</span>`);
+          if (has('cpu')) out.push(this._bar(cpu, 'cpu|' + ref, fmtPct(cpu), ampel(cpu, c.schwelle_cpu, 97), 'CPU'));
+          if (has('ram')) out.push(this._bar(ram, 'ram|' + ref, fmtPct(ram), ampel(ram, c.schwelle_ram, 97), 'RAM'));
+          if (has('disk')) out.push(dk != null ? this._bar(dk, 'beleg|' + ref, fmtPct(dk), ampel(dk, c.schwelle_speicher, c.kritisch_speicher), 'Disk') : `<span class="wt wm2" data-graph="disk|${esc(ref)}"><em class="wl">Disk</em>${fmtB(x.maxdisk)}</span>`);
+          if (has('netz')) out.push(`<span class="wt wm2" data-graph="netz|${esc(ref)}"><em class="wl">Netz</em>↓ ${fmtB(x.netin)} ↑ ${fmtB(x.netout)}</span>`);
+          if (has('uptime')) out.push(`<span class="wt wm2"><em class="wl">Laufzeit</em>${fmtDur(x.uptime)}</span>`);
+          if (has('id')) out.push(`<span class="wt wm2"><em class="wl">ID</em>${x.vmid}</span>`);
         }
-        if (has('node') && x.status === 'running') out.push(`<span class="wt">${esc(x.node)}</span>`);
+        if (has('node') && x.status === 'running') out.push(`<span class="wt wm2"><em class="wl">Knoten</em>${esc(x.node)}</span>`);
         if (has('tags') && x.tags.length) out.push(`<span class="wt">${esc(x.tags.join(', '))}</span>`);
       }
       return out.join('');
