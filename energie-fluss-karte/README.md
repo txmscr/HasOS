@@ -77,7 +77,7 @@ gruppen:
 
 1. **Datei kopieren:** Lade `energie-fluss-karte.js` herunter und kopiere sie nach `/config/www/energie-fluss-karte.js`, z. B. mit dem File Editor oder Samba.
 2. **Ressource einbinden:** Öffne **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
-   - URL: `/local/energie-fluss-karte.js?v=2.10.1`
+   - URL: `/local/energie-fluss-karte.js?v=2.11.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. **Browser-Cache leeren:** Am PC drückst du **Strg+F5**. In der Companion-App gehst du auf **Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen**.
 4. **Karte hinzufügen:** Öffne das Dashboard → Bearbeiten → Karte hinzufügen und wähle **„Energie-Fluss-Karte“**. Oben rechts im Karten-Editor muss die aktuelle Version stehen.
@@ -302,6 +302,21 @@ akzent_farbe: "#f1ede4"
 | `akzent` | `standard` / `farbe` | `standard` (Creme) | Akzentfarbe, färbt aktive Umschalter im Pop-up (Übersicht/Fluss) und in den Verlaufs-Pop-ups |
 | `akzent_farbe` | Farbe | – | bei `farbe`, die Schrift darauf passt sich an |
 
+## Pop-up als Karte
+
+Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
+
+```yaml
+type: custom:energie-fluss-karte
+popup_als_karte: true
+```
+
+| Option | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+
+![Pop-up als Karte](images/popup-als-karte.png)
+
 ## Vorschau
 
 **Dashboard-Kachel**
@@ -324,6 +339,7 @@ akzent_farbe: "#f1ede4"
 
 | Version | Änderungen |
 |---|---|
+| 2.11.0 | Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts |
 | 2.10.1 | Fehler behoben: Kachel wurde mit der Zeit immer runder (Eckenradius wuchs beim automatischen Anpassen der Größe) |
 | 2.10.0 | Kachel passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert (nichts läuft mehr über den Rand), größer gezogen wächst er mit |
 | 2.9.0 | Einheitlicher Editor-Abschnitt **Farben** wie bei allen HasOS-Karten: Kachel (Standard, Farbe, Bild), Farbverlauf (Farbe, Stärke, Position), Pop-up-Hintergrund, Blöcke im Pop-up und Akzentfarbe. Neue Schlüssel `kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`, neu: Pop-up-Hintergrund. `hintergrund: {art, …}` funktioniert weiter |

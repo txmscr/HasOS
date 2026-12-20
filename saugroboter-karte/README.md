@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte für **Saugroboter** und **Saug-Wisch-Roboter** (z. B.
 
 Die Karte ist an keinen Hersteller gebunden: Sie nutzt die normale `vacuum`-Entität von Home Assistant, alle weiteren Entitäten ordnest du frei zu. **„Automatisch suchen“** im Editor füllt die Felder aus den Entitäten deines Roboters.
 
-**Aktuelle Version:** 1.1.1
+**Aktuelle Version:** 1.2.0
 
 ## Schnellstart
 
@@ -22,6 +22,21 @@ kachel_infos: [saugstufe, wasserstufe, raum, flaeche]
 ```
 
 Ohne `bloecke` ist das Pop-up leer. Am einfachsten fügst du die Karte über **+ Karte hinzufügen** ein: Dann ist ein Pop-up wie im Bild unten schon fertig angelegt.
+
+## Pop-up als Karte
+
+Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
+
+```yaml
+type: custom:saugroboter-karte
+popup_als_karte: true
+```
+
+| Option | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+
+![Pop-up als Karte](images/popup-als-karte.png)
 
 ## Vorschau
 
@@ -79,7 +94,7 @@ Ohne HACS:
 
 1. [`saugroboter-karte.js`](saugroboter-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/saugroboter-karte.js?v=1.1.1`
+   - URL: `/local/saugroboter-karte.js?v=1.2.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Saugroboter Karte“**.
@@ -291,6 +306,7 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 
 | Version | Änderung |
 |---|---|
+| 1.2.0 | Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts |
 | 1.1.1 | Fehler behoben: Kachel wurde mit der Zeit immer runder (Eckenradius wuchs beim automatischen Anpassen der Größe) |
 | 1.1.0 | Kachel passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert (nichts läuft mehr über den Rand), größer gezogen wächst er mit |
 | 1.0.0 | Erste Version: Kachel mit Bild, Status, Akku, Schnelltasten und wählbaren Infos; Pop-up mit Roboter, Steuerung, Akku, Karte, Saugstufe, Wischen, Räumen, Station, Wartung und Statistik; Detail-Pop-ups mit Verlauf; „Automatisch suchen“ |

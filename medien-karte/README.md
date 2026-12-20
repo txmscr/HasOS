@@ -2,7 +2,7 @@
 
 Eine Home-Assistant-Karte für **Musik und Fernseher**: Spotify, Sonos, Denon/HEOS, Echo, Google Cast, Fernseher und alles andere, was in Home Assistant ein `media_player` ist. Die Kachel zeigt **Cover, Titel, Fortschritt, Steuerung und Lautstärke** des Players, der gerade spielt, und darunter alle Player als Chips zum Umschalten. Ein Tipp öffnet ein Pop-up mit frei anordnenbaren Blöcken: große Wiedergabe, **alle Lautsprecher** mit Lautstärke und Gruppen, Quellen und Favoriten, Fernseher (mit Licht wie Ambilight) und Schalter für deine Anlage. **Alles im Pop-up ist antippbar** und öffnet ein Detail mit Steuerung, Verlauf und Attributen.
 
-**Aktuelle Version:** 1.1.0
+**Aktuelle Version:** 1.2.0
 
 ## Schnellstart
 
@@ -35,6 +35,21 @@ bloecke:
     entity: media_player.fernseher
     licht: light.fernseher_ambilight
 ```
+
+## Pop-up als Karte
+
+Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
+
+```yaml
+type: custom:medien-karte
+popup_als_karte: true
+```
+
+| Option | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+
+![Pop-up als Karte](images/popup-als-karte.png)
 
 ## Vorschau
 
@@ -75,7 +90,7 @@ Ohne HACS:
 
 1. [`medien-karte.js`](medien-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/medien-karte.js?v=1.1.0`
+   - URL: `/local/medien-karte.js?v=1.2.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Medien Karte“**.
@@ -123,5 +138,6 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 
 | Version | Änderung |
 |---|---|
+| 1.2.0 | Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts |
 | 1.1.0 | Kachel passt sich jeder Größe an: wird sie kleiner gezogen, blendet sie Unwichtiges aus und verkleinert den Rest, größer gezogen wächst sie mit |
 | 1.0.0 | Erste Version: Kachel mit Cover, Steuerung, Lautstärke und Player-Chips; Pop-up mit Wiedergabe, Lautsprechern und Gruppen, Quellen und Favoriten, Fernseher und Anlage; Detail-Pop-ups; „Automatisch suchen“ |

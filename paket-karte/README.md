@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für Paketsendungen im Stil der anderen HasOS-Karten. Die Kachel zeigt nur zwei Zahlen: wie viele Pakete **versendet** und wie viele **in Zustellung** sind. Ein Klick öffnet ein Pop-up mit allen Paketen, und jedes Paket hat ein eigenes Detail-Pop-up mit Liefertag, Fortschritt und Sendungsverlauf. Im Tab **Bestellungen** stehen alle Bestellungen aus deinen Bestellbestätigungen mit ihren Paketen.
 
-**Aktuelle Version:** 1.10.0 (ab HasOS 2.13.0)
+**Aktuelle Version:** 1.11.0 (ab HasOS 2.13.0)
 
 > **Die Pakete liefert die HasOS-Integration selbst.** Sie liest Versand- und Zustellmails (Amazon, DHL, DPD, GLS, Hermes, UPS, eBay …) aus deinem Postfach und legt für jedes Paket einen Sensor `sensor.paket_…` an. Eine weitere Integration brauchst du nicht. Du musst nur einmal den E-Mail-Import einrichten, siehe [Gmail einrichten](#gmail-einrichten).
 
@@ -180,6 +180,19 @@ akzent_farbe: "#f1ede4"
 | `akzent` | `standard` / `farbe` | `standard` (Creme) | Akzentfarbe, färbt aktiven Filter und den „Verfolgen“-Knopf im Paket-Pop-up |
 | `akzent_farbe` | Farbe | – | bei `farbe`, die Schrift darauf passt sich an |
 
+## Pop-up als Karte
+
+Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
+
+```yaml
+type: custom:paket-karte
+popup_als_karte: true
+```
+
+| Option | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+
 ## Vorschau
 
 | Kachel | Pop-up | Paket-Pop-up |
@@ -205,6 +218,9 @@ akzent_farbe: "#f1ede4"
 Die Vorschaubilder sind mit Testpaketen erzeugt.
 
 ## Changelog
+
+### 1.11.0
+- Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts
 
 ### 1.9.0 (HasOS 2.12.2)
 - Die **Kacheln** (Versendet, In Zustellung, Zugestellt, Bestellungen …) lassen sich im visuellen Editor per Ziehen (≡) oder Pfeilen **in der Reihenfolge verschieben** (Abschnitt „Reihenfolge der Kacheln“)

@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für deine Termine, z. B. aus dem **Google Kalender**. Die Kachel zeigt die nächsten Termine, nach Tag gruppiert. Ein Klick öffnet ein Pop-up mit der Monatsansicht, der Tagesliste und den Details jedes Termins. Neue Termine legst du direkt im Pop-up an.
 
-**Aktuelle Version:** 1.2.1
+**Aktuelle Version:** 1.3.0
 
 ## Schnellstart
 
@@ -62,7 +62,7 @@ Nachteile: nur lesen (kein „+ Termin“), und Home Assistant lädt den Kalende
 1. Lade [`kalender-karte.js`](kalender-karte.js) herunter.
 2. Kopiere die Datei nach **`/config/www/`**.
 3. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/kalender-karte.js?v=1.2.1`
+   - URL: `/local/kalender-karte.js?v=1.3.0`
    - Ressourcentyp: **JavaScript-Modul**
 4. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 5. Karte hinzufügen: **+ Karte hinzufügen → „Kalender-Karte“**.
@@ -158,6 +158,21 @@ akzent_farbe: "#f1ede4"
 | `akzent` | `standard` / `farbe` | `standard` (Creme) | Akzentfarbe, färbt Kalender-Symbol, „Heute“, laufenden Termin, gewählten Tag, aktive Filter und den „+ Termin“-Knopf |
 | `akzent_farbe` | Farbe | – | bei `farbe`, die Schrift darauf passt sich an |
 
+## Pop-up als Karte
+
+Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
+
+```yaml
+type: custom:kalender-karte
+popup_als_karte: true
+```
+
+| Option | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+
+![Pop-up als Karte](images/popup-als-karte.png)
+
 ## Vorschau
 
 **Kachel**
@@ -187,6 +202,9 @@ akzent_farbe: "#f1ede4"
 *Vorschaubilder mit Beispieldaten im Browser erzeugt.*
 
 ## Changelog
+
+### 1.3.0
+- Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts
 
 ### 1.2.1
 - Fehler behoben: Kachel wurde mit der Zeit immer runder (Eckenradius wuchs beim automatischen Anpassen der Größe)

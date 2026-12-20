@@ -184,6 +184,21 @@ akzent_farbe: "#f1ede4"
 | `akzent` | `standard` / `farbe` | `standard` (Weiß bzw. Theme) | Akzentfarbe, färbt aktiven Zeitraum-Knöpfe im Verlauf |
 | `akzent_farbe` | Farbe | – | bei `farbe`, die Schrift darauf passt sich an |
 
+## Pop-up als Karte
+
+Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
+
+```yaml
+type: custom:wetter-popup-karte
+popup_als_karte: true
+```
+
+| Option | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+
+![Pop-up als Karte](images/popup-als-karte.png)
+
 ## Vorschau
 
 **Kachel**
@@ -199,6 +214,9 @@ akzent_farbe: "#f1ede4"
 ![Farboptionen](images/vorschau-farben.png)
 
 ## Changelog
+
+### 1.5.0
+- Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts
 
 ### 1.4.0
 - Einheitlicher Editor-Abschnitt **Farben** wie bei allen HasOS-Karten: Kachel (Standard, Farbe, Bild), Farbverlauf (Farbe, Stärke, Position), Pop-up-Hintergrund, Blöcke im Pop-up und Akzentfarbe. Neue Schlüssel `kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`. Die alte Option `hintergrund` (dynamisch/karte/farbe/transparent) funktioniert weiter; die Wetterfarbe im Pop-up ist jetzt `popup_hintergrund: wetter`

@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte, die auf einen Blick zeigt, **was im Haus gerade an od
 
 Die Räume kommen aus den **Bereichen** von Home Assistant: „Räume automatisch anlegen“ im Editor legt für jeden Bereich einen Raum-Block mit seinen Lichtern, Schaltern, Rollläden, Kontakten und Heizungen an.
 
-**Aktuelle Version:** 1.2.0
+**Aktuelle Version:** 1.3.0
 
 ## Schnellstart
 
@@ -35,6 +35,21 @@ bloecke:
   - typ: aktionen
     breite: 4
 ```
+
+## Pop-up als Karte
+
+Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
+
+```yaml
+type: custom:haus-status-karte
+popup_als_karte: true
+```
+
+| Option | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+
+![Pop-up als Karte](images/popup-als-karte.png)
 
 ## Vorschau
 
@@ -150,6 +165,7 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 
 | Version | Änderung |
 |---|---|
+| 1.3.0 | Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts |
 | 1.2.0 | Text auf dem Gute-Nacht-Knopf einstellbar (`gute_nacht_knopf`, auch im Editor, ebenso `gute_nacht_text`); ist unten zu wenig Platz, rückt der Knopf rechts neben die Zähler statt zu verschwinden; Position wählbar (`gute_nacht_position`) |
 | 1.1.0 | Kachel passt sich jeder Größe an: wird sie kleiner gezogen, blendet sie Unwichtiges aus und verkleinert den Rest, größer gezogen wächst sie mit |
 | 1.0.0 | Erste Version: Kachel mit Zählern, Chips und Gute-Nacht-Knopf; Pop-up nach Räumen, standardmäßig nur was an oder offen ist, Filter nach Art; Aktionen; Detail-Pop-ups mit Steuerung und Verlauf; Räume automatisch aus den Bereichen |

@@ -2,7 +2,7 @@
 
 Eigene Home-Assistant-Karte (`custom:raum-karte`) für einen Raum: eine Kachel mit Status auf dem Dashboard und ein Pop-up mit Heizung, Rollos, Licht und Schaltern – alles in einem dunklen, ruhigen Design. Keine weiteren HACS-Karten nötig.
 
-**Aktuelle Version: 1.13.0**
+**Aktuelle Version: 1.14.0**
 
 ## Schnellstart
 
@@ -65,7 +65,7 @@ covers:
 
 1. **Datei kopieren:** `raum-karte.js` nach `/config/www/raum-karte.js` kopieren (z. B. mit dem File editor oder Samba).
 2. **Ressource einbinden:** *Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen*
-   - URL: `/local/raum-karte.js?v=1.13.0`
+   - URL: `/local/raum-karte.js?v=1.14.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. **Browser-Cache leeren:** Seite mit **Strg+F5** neu laden. In der Companion-App: *Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
 4. **Karte hinzufügen:** Dashboard bearbeiten → *Karte hinzufügen* → „Raum-Karte“ suchen, oder manuell mit dem YAML unten.
@@ -168,6 +168,21 @@ akzent_farbe: "#f1ede4"
 | `akzent` | `standard` / `farbe` | `standard` (Creme) | Akzentfarbe, färbt aktive Knöpfe im Pop-up (Rollo-Schnellwahl, Zeitraum, Chips) |
 | `akzent_farbe` | Farbe | – | bei `farbe`, die Schrift darauf passt sich an |
 
+## Pop-up als Karte
+
+Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
+
+```yaml
+type: custom:raum-karte
+popup_als_karte: true
+```
+
+| Option | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+
+![Pop-up als Karte](images/popup-als-karte.png)
+
 ## Vorschau
 
 **Kacheln im Dashboard**
@@ -198,6 +213,7 @@ akzent_farbe: "#f1ede4"
 
 | Version | Änderungen |
 |---|---|
+| 1.14.0 | Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts |
 | 1.13.0 | Neu: Temperatur-Presets im Thermostat-Pop-up zwischen Drehregler und Heizprofilen. Ein Tipp setzt die Soll-Temperatur (z. B. 21,5 °C). Im Editor ein-/ausblendbar, Anzahl, Namen und Werte frei (`temp_presets`, `temp_presets_anzeigen`) |
 | 1.12.1 | Fehler behoben: Kachel wurde mit der Zeit immer runder (Eckenradius wuchs beim automatischen Anpassen der Größe) |
 | 1.12.0 | Kachel passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert (nichts läuft mehr über den Rand), größer gezogen wächst er mit |

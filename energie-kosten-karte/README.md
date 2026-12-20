@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte, die zeigt, **was dein Strom kostet** und **was deine 
 
 Die Karte rechnet mit der **Langzeit-Statistik** von Home Assistant (wie das Energie-Dashboard). Du brauchst also nur Energie-Zähler in kWh oder Wh (`state_class: total_increasing` oder `total`), keinen extra Kosten-Sensor. Den Strompreis trägst du fest ein oder wählst einen Preis-Sensor (z. B. Tibber, Awattar).
 
-**Aktuelle Version:** 1.2.0
+**Aktuelle Version:** 1.3.0
 
 ## Schnellstart
 
@@ -37,6 +37,19 @@ bloecke:
       - entity: sensor.server_rack_energie
         name: Server-Rack
 ```
+
+## Pop-up als Karte
+
+Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
+
+```yaml
+type: custom:energie-kosten-karte
+popup_als_karte: true
+```
+
+| Option | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
 
 ## Vorschau
 
@@ -83,7 +96,7 @@ Ohne HACS:
 
 1. [`energie-kosten-karte.js`](energie-kosten-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/energie-kosten-karte.js?v=1.2.0`
+   - URL: `/local/energie-kosten-karte.js?v=1.3.0`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Energie-Kosten Karte“**.
@@ -156,6 +169,7 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 
 | Version | Änderung |
 |---|---|
+| 1.3.0 | Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts |
 | 1.2.0 | Kachel passt sich jeder Größe an: wird sie kleiner gezogen, blendet sie Unwichtiges aus und verkleinert den Rest, größer gezogen wächst sie mit; Statistik wird zwischengespeichert, „Lade Statistik …“ bleibt nicht mehr hängen |
 | 1.1.0 | Balken im Verlauf antippbar: Werte und größte Verbraucher des gewählten Tags, der Stunde oder des Monats; „Stunden ansehen“ für vergangene Tage |
 | 1.0.0 | Erste Version: Kachel mit Kosten heute/Monat, Prognose, PV-Ertrag und Eigenverbrauch; Pop-up mit Verlauf, Kennzahlen, Verbrauchern, Auto laden und eigenen Blöcken; Detail-Pop-ups; Preis fest oder als Sensor; „Automatisch suchen“ |
