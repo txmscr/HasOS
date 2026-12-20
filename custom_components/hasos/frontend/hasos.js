@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.18.1)
+/*! HasOS – Home Assistant Karten (Paket v2.18.2)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -8,7 +8,7 @@ const __hasosDefine = (name, klasse) => {
 };
 const __hasosKarten = [];
 
-/* ===== anwesenheit-karte v1.6.0 ===== */
+/* ===== anwesenheit-karte v1.6.1 ===== */
 try {
 /*
  * anwesenheit-karte.js  –  custom:anwesenheit-karte  v1.1.0
@@ -30,14 +30,14 @@ try {
  *                Ressource: /local/anwesenheit-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AW_VERSION = "1.6.0";
+const AW_VERSION = "1.6.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -483,8 +483,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -833,6 +843,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -840,8 +852,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -3770,12 +3784,12 @@ if (!window.customCards.some((c) => c.type === "anwesenheit-karte")) {
 
 console.info(`%c ANWESENHEIT-KARTE %c v${AW_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("anwesenheit-karte 1.6.0");
+  __hasosKarten.push("anwesenheit-karte 1.6.1");
 } catch (e) {
   console.error("HasOS: anwesenheit-karte konnte nicht geladen werden", e);
 }
 
-/* ===== auto-karte v1.6.0 ===== */
+/* ===== auto-karte v1.6.1 ===== */
 try {
 /*
  * auto-karte.js  –  custom:auto-karte  v1.1.0
@@ -3796,14 +3810,14 @@ try {
  *                Ressource: /local/auto-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AK_VERSION = "1.6.0";
+const AK_VERSION = "1.6.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -4249,8 +4263,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -4599,6 +4623,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -4606,8 +4632,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -6606,12 +6634,12 @@ if (!window.customCards.some((c) => c.type === "auto-karte")) {
 
 console.info(`%c AUTO-KARTE %c v${AK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("auto-karte 1.6.0");
+  __hasosKarten.push("auto-karte 1.6.1");
 } catch (e) {
   console.error("HasOS: auto-karte konnte nicht geladen werden", e);
 }
 
-/* ===== claude-nutzung-karte v1.12.0 ===== */
+/* ===== claude-nutzung-karte v1.12.1 ===== */
 try {
 /*
  * custom:claude-nutzung-karte
@@ -6621,14 +6649,14 @@ try {
  * Version 1.3.0
  */
 
-const CNK_VERSION = '1.12.0';
+const CNK_VERSION = '1.12.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -7074,8 +7102,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -7424,6 +7462,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -7431,8 +7471,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -8938,12 +8980,12 @@ if (!window.customCards.some((c) => c.type === 'claude-nutzung-karte')) {
 
 console.info(`%c CLAUDE-NUTZUNG-KARTE %c v${CNK_VERSION} `, 'background:#d97757;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 3px 3px 0;padding:2px 4px');
 
-  __hasosKarten.push("claude-nutzung-karte 1.12.0");
+  __hasosKarten.push("claude-nutzung-karte 1.12.1");
 } catch (e) {
   console.error("HasOS: claude-nutzung-karte konnte nicht geladen werden", e);
 }
 
-/* ===== drucker-karte v1.13.0 ===== */
+/* ===== drucker-karte v1.13.1 ===== */
 try {
 /*
  * drucker-karte.js  –  custom:drucker-karte  v1.5.0
@@ -8959,14 +9001,14 @@ try {
  *                Ressource: /local/drucker-karte.js?v=1   (Typ: JavaScript-Modul)
  */
 
-const DK_VERSION = "1.13.0";
+const DK_VERSION = "1.13.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -9412,8 +9454,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -9762,6 +9814,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -9769,8 +9823,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -12023,12 +12079,12 @@ if (!window.customCards.some((c) => c.type === "drucker-karte")) {
 
 console.info(`%c DRUCKER-KARTE %c v${DK_VERSION} `, "background:#ff8a3d;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("drucker-karte 1.13.0");
+  __hasosKarten.push("drucker-karte 1.13.1");
 } catch (e) {
   console.error("HasOS: drucker-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-fluss-karte v2.15.0 ===== */
+/* ===== energie-fluss-karte v2.15.1 ===== */
 try {
 /*
  * Energie-Fluss-Karte (custom:energie-fluss-karte)
@@ -12041,14 +12097,14 @@ try {
  *   3. Browser neu laden (Strg+F5), Karte "Energie-Fluss-Karte" hinzufügen
  */
 
-const EFK_VERSION = "2.15.0";
+const EFK_VERSION = "2.15.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -12494,8 +12550,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -12844,6 +12910,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -12851,8 +12919,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -16090,12 +16160,12 @@ console.info(
   "color:#ff5722;background:#1c1c1c;border-radius:0 4px 4px 0"
 );
 
-  __hasosKarten.push("energie-fluss-karte 2.15.0");
+  __hasosKarten.push("energie-fluss-karte 2.15.1");
 } catch (e) {
   console.error("HasOS: energie-fluss-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-kosten-karte v1.7.0 ===== */
+/* ===== energie-kosten-karte v1.7.1 ===== */
 try {
 /*
  * energie-kosten-karte.js  –  custom:energie-kosten-karte  v1.2.0
@@ -16117,14 +16187,14 @@ try {
  *                Ressource: /local/energie-kosten-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const EK_VERSION = "1.7.0";
+const EK_VERSION = "1.7.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -16570,8 +16640,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -16920,6 +17000,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -16927,8 +17009,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -19173,7 +19257,7 @@ if (!window.customCards.some((c) => c.type === "energie-kosten-karte")) {
 
 console.info(`%c ENERGIE-KOSTEN-KARTE %c v${EK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("energie-kosten-karte 1.7.0");
+  __hasosKarten.push("energie-kosten-karte 1.7.1");
 } catch (e) {
   console.error("HasOS: energie-kosten-karte konnte nicht geladen werden", e);
 }
@@ -19815,7 +19899,7 @@ console.info(
   console.error("HasOS: frei-raster-ansicht konnte nicht geladen werden", e);
 }
 
-/* ===== haus-status-karte v1.7.0 ===== */
+/* ===== haus-status-karte v1.7.1 ===== */
 try {
 /*
  * haus-status-karte.js  –  custom:haus-status-karte  v1.2.0
@@ -19834,14 +19918,14 @@ try {
  *                Ressource: /local/haus-status-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const HS_VERSION = "1.7.0";
+const HS_VERSION = "1.7.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -20287,8 +20371,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -20637,6 +20731,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -20644,8 +20740,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -22667,12 +22765,12 @@ if (!window.customCards.some((c) => c.type === "haus-status-karte")) {
 
 console.info(`%c HAUS-STATUS-KARTE %c v${HS_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("haus-status-karte 1.7.0");
+  __hasosKarten.push("haus-status-karte 1.7.1");
 } catch (e) {
   console.error("HasOS: haus-status-karte konnte nicht geladen werden", e);
 }
 
-/* ===== kalender-karte v1.7.0 ===== */
+/* ===== kalender-karte v1.7.1 ===== */
 try {
 /*
  * kalender-karte.js  –  v1.0.0
@@ -22690,14 +22788,14 @@ try {
  *                Ressource: /local/kalender-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
  */
 (() => {
-  const VERSION = '1.7.0';
+  const VERSION = '1.7.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -23143,8 +23241,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -23493,6 +23601,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -23500,8 +23610,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -24627,12 +24739,12 @@ label.cb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin
   console.info(`%c KALENDER-KARTE %c v${VERSION} `, 'background:#4f9dff;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 })();
 
-  __hasosKarten.push("kalender-karte 1.7.0");
+  __hasosKarten.push("kalender-karte 1.7.1");
 } catch (e) {
   console.error("HasOS: kalender-karte konnte nicht geladen werden", e);
 }
 
-/* ===== kamera-karte v1.11.0 ===== */
+/* ===== kamera-karte v1.11.1 ===== */
 try {
 /*
  * kamera-karte.js – Home Assistant Custom Card
@@ -24640,14 +24752,14 @@ try {
  * Stil passend zu raum-karte / server-karte / energie-fluss-karte.
  * Version 1.3.0
  */
-const KK_VERSION = '1.11.0';
+const KK_VERSION = '1.11.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -25093,8 +25205,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -25443,6 +25565,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -25450,8 +25574,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -27294,12 +27420,12 @@ if (!window.customCards.some((c) => c.type === 'kamera-karte')) {
 
 console.info(`%c KAMERA-KARTE %c v${KK_VERSION} `, 'background:#e6c463;color:#3b3220;font-weight:700', 'background:#333;color:#fff');
 
-  __hasosKarten.push("kamera-karte 1.11.0");
+  __hasosKarten.push("kamera-karte 1.11.1");
 } catch (e) {
   console.error("HasOS: kamera-karte konnte nicht geladen werden", e);
 }
 
-/* ===== medien-karte v1.6.0 ===== */
+/* ===== medien-karte v1.6.1 ===== */
 try {
 /*
  * medien-karte.js  –  custom:medien-karte  v1.1.0
@@ -27317,14 +27443,14 @@ try {
  *                Ressource: /local/medien-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const MK_VERSION = "1.6.0";
+const MK_VERSION = "1.6.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -27770,8 +27896,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -28120,6 +28256,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -28127,8 +28265,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -30184,12 +30324,12 @@ if (!window.customCards.some((c) => c.type === "medien-karte")) {
 
 console.info(`%c MEDIEN-KARTE %c v${MK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("medien-karte 1.6.0");
+  __hasosKarten.push("medien-karte 1.6.1");
 } catch (e) {
   console.error("HasOS: medien-karte konnte nicht geladen werden", e);
 }
 
-/* ===== paket-karte v1.15.0 ===== */
+/* ===== paket-karte v1.15.1 ===== */
 try {
 /*
  * paket-karte.js  –  v1.4.0
@@ -30211,14 +30351,14 @@ try {
  *          Bestellung abgeschlossen. Pakete zuweisen/entfernen, abschließen, entfernen.
  */
 (() => {
-  const VERSION = '1.15.0';
+  const VERSION = '1.15.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -30664,8 +30804,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -31014,6 +31164,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -31021,8 +31173,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -33078,12 +33232,12 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c PAKET-KARTE %c v${VERSION} `, 'background:#e8a33d;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("paket-karte 1.15.0");
+  __hasosKarten.push("paket-karte 1.15.1");
 } catch (e) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
 
-/* ===== raum-karte v1.19.0 ===== */
+/* ===== raum-karte v1.19.1 ===== */
 try {
 /*
  * Raum-Karte für Home Assistant – v1.9.1
@@ -33091,14 +33245,14 @@ try {
  * Einbinden: /config/www/raum-karte.js  ->  Ressource: /local/raum-karte.js?v=16 (JavaScript-Modul)
  */
 
-const RK_VERSION = "1.19.0";
+const RK_VERSION = "1.19.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -33544,8 +33698,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -33894,6 +34058,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -33901,8 +34067,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -36022,12 +36190,12 @@ if (!window.customCards.some((c) => c.type === "raum-karte"))
 
 console.info(`%c RAUM-KARTE %c v${RK_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
 
-  __hasosKarten.push("raum-karte 1.19.0");
+  __hasosKarten.push("raum-karte 1.19.1");
 } catch (e) {
   console.error("HasOS: raum-karte konnte nicht geladen werden", e);
 }
 
-/* ===== saugroboter-karte v1.6.0 ===== */
+/* ===== saugroboter-karte v1.6.1 ===== */
 try {
 /*
  * saugroboter-karte.js  –  custom:saugroboter-karte  v1.1.0
@@ -36049,14 +36217,14 @@ try {
  *                Ressource: /local/saugroboter-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.6.0";
+const SK_VERSION = "1.6.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -36502,8 +36670,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -36852,6 +37030,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -36859,8 +37039,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -39248,12 +39430,12 @@ if (!window.customCards.some((c) => c.type === "saugroboter-karte")) {
 
 console.info(`%c SAUGROBOTER-KARTE %c v${SK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("saugroboter-karte 1.6.0");
+  __hasosKarten.push("saugroboter-karte 1.6.1");
 } catch (e) {
   console.error("HasOS: saugroboter-karte konnte nicht geladen werden", e);
 }
 
-/* ===== server-karte v1.12.0 ===== */
+/* ===== server-karte v1.12.1 ===== */
 try {
 /*
  * server-karte.js  –  v1.3.0
@@ -39265,14 +39447,14 @@ try {
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.12.0';
+  const VERSION = '1.12.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -39718,8 +39900,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -40068,6 +40260,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -40075,8 +40269,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -41261,12 +41457,12 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c SERVER-KARTE %c v${VERSION} `, 'background:#6dbf94;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("server-karte 1.12.0");
+  __hasosKarten.push("server-karte 1.12.1");
 } catch (e) {
   console.error("HasOS: server-karte konnte nicht geladen werden", e);
 }
 
-/* ===== spotify-karte v1.5.0 ===== */
+/* ===== spotify-karte v1.5.1 ===== */
 try {
 /*
  * spotify-karte.js  –  custom:spotify-karte  v1.0.1
@@ -41287,14 +41483,14 @@ try {
  *                Ressource: /local/spotify-karte.js?v=1.0.1   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.5.0";
+const SK_VERSION = "1.5.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -41740,8 +41936,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -42090,6 +42296,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -42097,8 +42305,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -44762,12 +44972,12 @@ if (!window.customCards.some((c) => c.type === "spotify-karte")) {
 
 console.info(`%c SPOTIFY-KARTE %c v${SK_VERSION} `, "background:#1db954;color:#0b0b0b;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("spotify-karte 1.5.0");
+  __hasosKarten.push("spotify-karte 1.5.1");
 } catch (e) {
   console.error("HasOS: spotify-karte konnte nicht geladen werden", e);
 }
 
-/* ===== wetter-popup-karte v1.9.1 ===== */
+/* ===== wetter-popup-karte v1.9.2 ===== */
 try {
 /*
  * Wetter Pop-up Karte – custom:wetter-popup-karte
@@ -44777,14 +44987,14 @@ try {
  *         alles anklickbar: Verlaufsgraphen, Stunden-Details, Tages-Details
  * Alles über den visuellen Editor anpassbar.
  */
-const WPK_VERSION = '1.9.1';
+const WPK_VERSION = '1.9.2';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.1';
+const HF_VERSION = '1.4.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -45230,8 +45440,18 @@ const hdVonUns = () => {
 const hdThemeVon = (el) => {
   try { return hdSchluessel(getComputedStyle(el).getPropertyValue('--hasos-design')); } catch (e) { return null; }
 };
+/* Karte, in deren DOM die Wurzel liegt (z. B. Pop-up als Karte) – sonst die Karte, die das Pop-up geöffnet hat */
+const hdKarteImDom = (root) => {
+  if (root.__hdDomKarte && root.__hdDomKarte.isConnected) return root.__hdDomKarte;
+  let n = root.host, i = 0;
+  while (n && i++ < 60) {
+    if (n.constructor && n.constructor.prototype && n.constructor.prototype.__hdKarte) { root.__hdDomKarte = n; return n; }
+    n = n.parentNode || n.host;
+  }
+  return null;
+};
 const hdDesignVon = (root) => {
-  const k = root.__hdKarte;
+  const k = hdKarteImDom(root) || root.__hdKarte;
   const eigen = k && k.__hdCfg && hdSchluessel(k.__hdCfg);
   if (eigen) return eigen;
   const t = k && k.isConnected ? hdThemeVon(k) : null;
@@ -45580,6 +45800,8 @@ function hfEinbetten(K, o = {}) {
     body.appendChild = (n) => w.appendChild(n);
     sr.appendChild = (n) => w.appendChild(n);
     HTMLDialogElement.prototype.showModal = function () { return this.show(); };
+    const vorher = HD.letzte;
+    HD.letzte = this; /* Pop-up gehört zu dieser Karte (Design) */
     try { (o.open || ((k) => k._oeffnen()))(this); }
     catch (e) { console.error('HasOS: Pop-up als Karte', e); }
     finally {
@@ -45587,8 +45809,10 @@ function hfEinbetten(K, o = {}) {
       delete sr.appendChild;
       HTMLDialogElement.prototype.showModal = zeige;
       this._heLaeuft = false;
+      HD.letzte = vorher;
     }
     this._heStil();
+    if (typeof hdAlle === 'function') setTimeout(hdAlle, 50);
   };
   P._heAb = function () {
     this._heWeg = true;
@@ -47607,13 +47831,13 @@ if (!window.customCards.some((c) => c.type === WPK_TAG)) {
 
 console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#5089a6;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 
-  __hasosKarten.push("wetter-popup-karte 1.9.1");
+  __hasosKarten.push("wetter-popup-karte 1.9.2");
 } catch (e) {
   console.error("HasOS: wetter-popup-karte konnte nicht geladen werden", e);
 }
 
 console.info(
-  "%c HasOS %c v2.18.1 ",
+  "%c HasOS %c v2.18.2 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
