@@ -14,7 +14,7 @@
  *                Ressource: /local/medien-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const MK_VERSION = "1.2.2";
+const MK_VERSION = "1.2.3";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -983,8 +983,7 @@ class MkBasis extends HTMLElement {
     const sig = this._sig(this._entitaeten) + "|" + this._popSigExtra();
     if (sig !== this._kSig) {
       this._kSig = sig;
-      this._kachelUpdate();
-      this._passen();
+      if (this._kachelUpdate() !== false) this._passen();
     }
     if (this._pop) this._popUpdate();
   }
@@ -2191,10 +2190,9 @@ class MedienKarte extends MkBasis {
     const farbe = c.verlauf_modus === "eigene" ? null : mkCoverFarbe(i.bild, () => { this._coverV++; this._kSig = null; this._update(); });
     this._kachelStil(card, { status: farbe });
     if (!ent) {
-      card.innerHTML = `<div class="inhalt mk"><div class="kopf"><div class="ikon"><ha-icon icon="${mkEsc(c.icon || "mdi:music")}"></ha-icon></div><div class="kopf-text"><div class="name">${mkEsc(c.name || "Medien")}</div><div class="status">Im Editor einen Player wählen</div></div></div></div>`;
-      return;
+      return this._kHtmlSetzen(card, `<div class="inhalt mk"><div class="kopf"><div class="ikon"><ha-icon icon="${mkEsc(c.icon || "mdi:music")}"></ha-icon></div><div class="kopf-text"><div class="name">${mkEsc(c.name || "Medien")}</div><div class="status">Im Editor einen Player wählen</div></div></div></div>`);
     }
-    card.innerHTML = `<div class="inhalt mk">
+    const html = `<div class="inhalt mk">
       <div class="mk-oben">
         ${this._coverHtml(i)}
         <div class="mk-info">
@@ -2206,8 +2204,17 @@ class MedienKarte extends MkBasis {
       <div class="mk-zeile"><div class="steuer">${this._steuerHtml(ent)}</div>${c.kachel_lautstaerke !== false ? `<div class="mk-vol" data-opt="2">${this._volHtml(ent)}</div>` : ""}</div>
       ${c.kachel_player !== false && c.player.length > 1 ? `<div class="p-chips" data-opt="3">${this._chipsHtml(ent)}</div>` : ""}
     </div>`;
+    return this._kHtmlSetzen(card, html);
   }
 
+
+  /* Kachel nur neu bauen, wenn sich der Inhalt wirklich ändert (sonst springt sie bei jedem Zustands-Update) */
+  _kHtmlSetzen(card, html) {
+    if (this._kHtmlCard === card && this._kHtmlStand === html) return false;
+    this._kHtmlCard = card; this._kHtmlStand = html;
+    card.innerHTML = html;
+    return true;
+  }
   _dienst(ent, d) {
     const h = this._hass, s = h.states[ent];
     if (!s) return;

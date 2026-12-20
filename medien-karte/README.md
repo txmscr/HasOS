@@ -2,7 +2,7 @@
 
 Eine Home-Assistant-Karte für **Musik und Fernseher**: Spotify, Sonos, Denon/HEOS, Echo, Google Cast, Fernseher und alles andere, was in Home Assistant ein `media_player` ist. Die Kachel zeigt **Cover, Titel, Fortschritt, Steuerung und Lautstärke** des Players, der gerade spielt, und darunter alle Player als Chips zum Umschalten. Ein Tipp öffnet ein Pop-up mit frei anordnenbaren Blöcken: große Wiedergabe, **alle Lautsprecher** mit Lautstärke und Gruppen, Quellen und Favoriten, Fernseher (mit Licht wie Ambilight) und Schalter für deine Anlage. **Alles im Pop-up ist antippbar** und öffnet ein Detail mit Steuerung, Verlauf und Attributen.
 
-**Aktuelle Version:** 1.2.2
+**Aktuelle Version:** 1.2.3
 
 ## Schnellstart
 
@@ -90,7 +90,7 @@ Ohne HACS:
 
 1. [`medien-karte.js`](medien-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/medien-karte.js?v=1.2.2`
+   - URL: `/local/medien-karte.js?v=1.2.3`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Medien Karte“**.
@@ -138,6 +138,7 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 
 | Version | Änderung |
 |---|---|
+| 1.2.3 | Kleine Vorsorge: Die Kachel wird nur noch neu gebaut, wenn sich der Inhalt wirklich ändert (gleiche Korrektur wie bei der Haus-Status-Karte, damit nichts flackert). |
 | 1.2.2 | Fehler behoben (Pop-up als Karte): Detail-Fenster (z. B. Verlauf, Tag, Kamera-Vollbild) liegen jetzt über allen anderen Karten und in voller Größe, auch wenn die Karte verkleinert ist |
 | 1.2.1 | Fehler behoben (Pop-up als Karte): Karte wird nach dem Verschieben im Raster wieder angezeigt, Bearbeiten-Symbole im Dashboard nicht mehr verdeckt, Hintergrund füllt die ganze Karte. Der Schalter steht jetzt im Abschnitt „Farben“ |
 | 1.2.0 | Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts |

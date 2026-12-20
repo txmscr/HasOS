@@ -15,7 +15,7 @@
  *                Ressource: /local/haus-status-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const HS_VERSION = "1.3.2";
+const HS_VERSION = "1.3.3";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -990,8 +990,7 @@ class HsBasis extends HTMLElement {
     const sig = this._sig(this._entitaeten) + "|" + this._popSigExtra();
     if (sig !== this._kSig) {
       this._kSig = sig;
-      this._kachelUpdate();
-      this._passen();
+      if (this._kachelUpdate() !== false) this._passen();
     }
     if (this._pop) this._popUpdate();
   }
@@ -2104,7 +2103,7 @@ class HausStatusKarte extends HsBasis {
     const maxChips = c.kachel_chips === false ? 0 : parseInt(c.kachel_chips_anzahl) || 4;
     const teile = arten.filter((k) => z[k].an).map((k) => `${z[k].an} ${z[k].an === 1 ? HS_ARTEN[k].name : HS_ARTEN[k].mehr} ${HS_ARTEN[k].an}`);
     const gn = c.gute_nacht !== false;
-    card.innerHTML = `<div class="inhalt hs">
+    const html = `<div class="inhalt hs">
       <div class="kopf">
         <div class="ikon"><ha-icon icon="${hsEsc(c.icon || "mdi:home-outline")}"></ha-icon></div>
         <div class="kopf-text">
@@ -2126,8 +2125,17 @@ class HausStatusKarte extends HsBasis {
       }).join("")}${aktiv.length > maxChips ? `<span class="k-chip">+${aktiv.length - maxChips}</span>` : ""}</div>` : !aktiv.length ? `<div class="k-alles-gut"><ha-icon icon="mdi:check-circle"></ha-icon>Alles aus und zu</div>` : ""}
       ${gn && aktiv.length ? `<div class="k-aktion" data-opt="3"><ha-icon icon="mdi:weather-night"></ha-icon>${hsEsc(c.gute_nacht_text || "Alles aus und zu?")}<button class="knopf-akz" data-kakt="gutenacht"><ha-icon icon="mdi:weather-night"></ha-icon>${hsEsc(this._gnKnopf())}</button></div>` : ""}
     </div>`;
+    return this._kHtmlSetzen(card, html);
   }
 
+
+  /* Kachel nur neu bauen, wenn sich der Inhalt wirklich ändert (sonst springt sie bei jedem Zustands-Update) */
+  _kHtmlSetzen(card, html) {
+    if (this._kHtmlCard === card && this._kHtmlStand === html) return false;
+    this._kHtmlCard = card; this._kHtmlStand = html;
+    card.innerHTML = html;
+    return true;
+  }
   _gnKnopf() { return String(this._config.gute_nacht_knopf || "").trim() || "Gute Nacht"; }
 
   _gnPosition() {

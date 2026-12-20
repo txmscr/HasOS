@@ -17,7 +17,7 @@
  *                Ressource: /local/spotify-karte.js?v=1.0.1   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.1.2";
+const SK_VERSION = "1.1.3";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -986,8 +986,7 @@ class SkBasis extends HTMLElement {
     const sig = this._sig(this._entitaeten) + "|" + this._popSigExtra();
     if (sig !== this._kSig) {
       this._kSig = sig;
-      this._kachelUpdate();
-      this._passen();
+      if (this._kachelUpdate() !== false) this._passen();
     }
     if (this._pop) this._popUpdate();
   }
@@ -2552,8 +2551,7 @@ class SpotifyKarte extends SkBasis {
     const farbe = c.verlauf_modus === "eigene" ? null : skCoverFarbe(i.bild, () => { this._coverV++; this._kSig = null; this._update(); });
     this._kachelStil(card, { status: farbe });
     if (!i.s) {
-      card.innerHTML = `<div class="inhalt sk"><div class="kopf"><div class="ikon"><ha-icon icon="${skEsc(c.icon || "mdi:spotify")}"></ha-icon></div><div class="kopf-text"><div class="name">${skEsc(c.name || "Spotify")}</div><div class="status">${c.entity ? "Spotify-Player nicht gefunden" : "Im Editor den Spotify-Player wählen"}</div></div></div></div>`;
-      return;
+      return this._kHtmlSetzen(card, `<div class="inhalt sk"><div class="kopf"><div class="ikon"><ha-icon icon="${skEsc(c.icon || "mdi:spotify")}"></ha-icon></div><div class="kopf-text"><div class="name">${skEsc(c.name || "Spotify")}</div><div class="status">${c.entity ? "Spotify-Player nicht gefunden" : "Im Editor den Spotify-Player wählen"}</div></div></div></div>`);
     }
     const anz = parseInt(c.kachel_playlists ?? 5) || 0;
     let pl = "";
@@ -2563,7 +2561,7 @@ class SpotifyKarte extends SkBasis {
       if (kinder.length) pl = `<div class="k-pl" data-opt="4">${kinder.map((k) => `<button data-kakt="spielen" data-uri="${skEsc(k.media_content_id)}" title="${skEsc(k.title)}" style="${k.thumbnail ? `background-image:url('${hfUrl(k.thumbnail)}')` : ""}"></button>`).join("")}</div>`;
     }
     const timer = this._timer ? `<span class="g-chip"><ha-icon icon="mdi:power-sleep"></ha-icon><span data-timer>${skDauer((this._timer.ende - Date.now()) / 1000)}</span></span>` : "";
-    card.innerHTML = `<div class="inhalt sk">
+    const html = `<div class="inhalt sk">
       <div class="sk-oben">
         ${this._coverHtml(i)}
         <div class="sk-info">
@@ -2576,8 +2574,17 @@ class SpotifyKarte extends SkBasis {
       ${c.kachel_geraet !== false || timer ? `<div class="sk-zeile" data-opt="3">${c.kachel_geraet !== false ? this._geraetChip() : ""}${timer}</div>` : ""}
       ${pl}
     </div>`;
+    return this._kHtmlSetzen(card, html);
   }
 
+
+  /* Kachel nur neu bauen, wenn sich der Inhalt wirklich ändert (sonst springt sie bei jedem Zustands-Update) */
+  _kHtmlSetzen(card, html) {
+    if (this._kHtmlCard === card && this._kHtmlStand === html) return false;
+    this._kHtmlCard = card; this._kHtmlStand = html;
+    card.innerHTML = html;
+    return true;
+  }
   _dienst(d) {
     const h = this._hass, ent = this._config.entity, s = h.states[ent];
     if (!s) return;

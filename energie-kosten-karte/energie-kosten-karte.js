@@ -18,7 +18,7 @@
  *                Ressource: /local/energie-kosten-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const EK_VERSION = "1.3.2";
+const EK_VERSION = "1.3.3";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -987,8 +987,7 @@ class EkBasis extends HTMLElement {
     const sig = this._sig(this._entitaeten) + "|" + this._popSigExtra();
     if (sig !== this._kSig) {
       this._kSig = sig;
-      this._kachelUpdate();
-      this._passen();
+      if (this._kachelUpdate() !== false) this._passen();
     }
     if (this._pop) this._popUpdate();
   }
@@ -2295,7 +2294,7 @@ class EnergieKostenKarte extends EkBasis {
     this._kachelStil(card);
     const pv = c.kachel_pv_jetzt !== false && c.pv_leistung.length ? this._pvJetzt() : null;
     const werte = c.kachel_werte.map((k) => [k, this._kennzahl(k)]).filter(([, w]) => w);
-    card.innerHTML = `<div class="inhalt ek">
+    const html = `<div class="inhalt ek">
       <div class="kopf">
         <div class="ikon"><ha-icon icon="${ekEsc(c.icon || "mdi:currency-eur")}"></ha-icon></div>
         <div class="kopf-text">
@@ -2306,8 +2305,17 @@ class EnergieKostenKarte extends EkBasis {
       </div>
       <div class="k-werte">${werte.map(([k, w], n) => this._kwHtml(w, k).replace('class="k-wert', `data-opt="${k === "auto" || n >= 4 ? 3 : n >= 2 ? 2 : 0}" class="k-wert`).replace(/data-opt="0" /, "").replace(/class="kw-unter/g, 'data-opt="1" class="kw-unter')).join("")}</div>
     </div>`;
+    return this._kHtmlSetzen(card, html);
   }
 
+
+  /* Kachel nur neu bauen, wenn sich der Inhalt wirklich ändert (sonst springt sie bei jedem Zustands-Update) */
+  _kHtmlSetzen(card, html) {
+    if (this._kHtmlCard === card && this._kHtmlStand === html) return false;
+    this._kHtmlCard = card; this._kHtmlStand = html;
+    card.innerHTML = html;
+    return true;
+  }
   /* ---------- Pop-up ---------- */
 
   _kopfHtml() {
