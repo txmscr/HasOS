@@ -30,7 +30,7 @@ from .const import BACKUP_STORAGE_KEY, DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 BACKUP_EVENT = "hasos_backup_report"
-MAX_BODY = 400_000
+MAX_BODY = 1_500_000
 SAVE_DELAY = 5
 
 

@@ -8,7 +8,7 @@
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.13.1';
+  const VERSION = '1.14.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -1423,6 +1423,10 @@ function hpAktivieren(Klasse, opt = {}) {
     .bk-kv b { font-weight:600; text-align:right; overflow-wrap:anywhere; }
     .bk-d .bk-box + .bk-box { margin-top:10px; }
     .bk-sel { font-size:14px; line-height:1.45; user-select:text; overflow-wrap:anywhere; }
+    .bk-recv { display:inline-flex; align-items:center; gap:5px; margin-top:6px; font-size:12px; color:#cfcfcf;
+      background:rgba(255,255,255,0.08); border-radius:10px; padding:3px 9px; max-width:100%; }
+    .bk-recv ha-icon { --mdc-icon-size:15px; flex:0 0 auto; }
+    .bk-recv b { font-weight:700; color:#fff; }
     .bk-foot { text-align:center; margin:6px 0 2px; }
     .bk-empty { text-align:center; color:#9a9a9a; font-size:14px; line-height:1.5; padding:26px 8px; }
     .bk-empty ha-icon { --mdc-icon-size:44px; display:block; margin:0 auto 10px; color:#6f6f6f; }
@@ -2018,7 +2022,7 @@ function hpAktivieren(Klasse, opt = {}) {
               const E = BK_ENTRY[e.s] || BK_ENTRY.info;
               return `<div class="bk-row bk-t" data-t="eintrag" data-j="${ji}" data-e="${e.i}" style="--bk:${E.c}"><ha-icon icon="${E.i}"></ha-icon><div><div>${esc(e.t)}</div>${e.d ? `<div class="bk-m">${esc(e.d)}</div>` : ''}</div></div>`;
             }).join('') : '<div class="bk-s">Keine Meldungen in dieser Auswahl.</div>'}</div>
-            ${j.history.length ? `<div class="bk-h">Letzte Läufe</div><div class="bk-hist">${j.history.map((h, hi) => {
+            ${j.history.length ? `<div class="bk-h">Letzte Läufe · antippen für Details</div><div class="bk-hist">${j.history.map((h, hi) => {
               const HS = bkSt(h.result);
               return `<span class="bk-t" data-t="lauf-eintrag" data-j="${ji}" data-h="${hi}" style="--bk:${HS.c}" title="${HS.l}"><i></i>${bkZeit(h.end || h.start)}</span>`;
             }).join('')}</div>` : ''}
@@ -2051,6 +2055,7 @@ function hpAktivieren(Klasse, opt = {}) {
               <div class="dt-txt">
                 <div class="dt-name">Backup</div>
                 <div class="dt-sub">${info ? esc(this._bkText(info)) : 'Veeam Backup &amp; Replication'}</div>
+                ${info && this._bk.received ? `<div class="bk-recv"><ha-icon icon="mdi:cloud-upload-outline"></ha-icon>Letzter Bericht: <b>${bkZeit(this._bk.received)}</b> · ${bkRel(this._bk.received)}</div>` : ''}
               </div>
               <button class="bk-x" title="Schließen"><ha-icon icon="mdi:close"></ha-icon></button>
             </div>
@@ -2083,6 +2088,8 @@ function hpAktivieren(Klasse, opt = {}) {
         return `<div class="bk-row" style="--bk:${E.c}"><ha-icon icon="${E.i}"></ha-icon><div><div>${esc(titel)}</div>${text ? `<div class="bk-m">${esc(text)}</div>` : ''}</div></div>`;
       };
       const job = rep.jobs[+d.j];
+      const hasH = d.h !== undefined && d.h !== '';
+      const quelle = job ? (hasH ? job.history[+d.h] : job) : null;   // Job (letzter Lauf) oder früherer Lauf
       let icon = 'mdi:backup-restore', titel = 'Backup', sub = '', body = '';
       const S = bkSt(info.st);
       if (d.t === 'status') {
@@ -2122,31 +2129,30 @@ function hpAktivieren(Klasse, opt = {}) {
             ${kv('Frei', fmtB(rp.free))}${kv('Belegt', belegt != null ? `${fmtB(belegt)} (${pct} %)` : '–')}${kv('Gesamt', fmtB(rp.total))}${rp.path ? kv('Pfad', esc(rp.path)) : ''}
           </div>`;
         }).join('') || '<div class="bk-s">Keine Repositories gemeldet.</div>';
-      } else if (d.t === 'job' && job) {
-        const JS = bkSt(job.result);
-        icon = JS.i; titel = job.name; sub = `${job.type || 'Job'} · ${JS.l}`;
-        const objs = job.objects.length ? job.objects : job.sources.map((n) => ({ name: n, status: 'info', message: '' }));
-        body = `${kv('Start', bkZeit(job.start))}${kv('Ende', bkZeit(job.end))}${kv('Dauer', job.duration != null ? bkDauer(job.duration) : '–')}
-          ${kv('Gesichert', bkSumme(job))}${kv('Letzter Erfolg', job.last_success ? `${bkZeit(job.last_success)} · ${bkRel(job.last_success)}` : 'noch keiner bekannt')}
-          ${job.next_run ? kv('Nächster Lauf', bkZeit(job.next_run)) : ''}
-          <div class="bk-h">Was gesichert wird</div><div class="bk-list">${objs.map((x, i) => `<div class="bk-t" data-t="ordner" data-j="${d.j}" data-o="${i}">${row(x.status, x.name, x.message)}</div>`).join('') || '<div class="bk-s">–</div>'}</div>
-          <div class="bk-h">Alle Meldungen</div><div class="bk-list">${job.entries.map((e, i) => `<div class="bk-t" data-t="eintrag" data-j="${d.j}" data-e="${i}">${row(e.s, e.t, e.d)}</div>`).join('')}</div>`;
-      } else if (d.t === 'eintrag' && job && job.entries[+d.e]) {
-        const e = job.entries[+d.e];
+      } else if ((d.t === 'job' || d.t === 'lauf-eintrag') && quelle) {
+        const JS = bkSt(quelle.result);
+        const ents = quelle.entries || [];
+        const objs = quelle.objects && quelle.objects.length ? quelle.objects : (!hasH ? job.sources.map((n) => ({ name: n, status: 'info', message: '' })) : []);
+        icon = JS.i;
+        titel = hasH ? `Lauf vom ${bkZeit(quelle.end || quelle.start)}` : job.name;
+        sub = `${hasH ? job.name + ' · ' : job.type ? job.type + ' · ' : ''}${JS.l}`;
+        const rel = bkRel(quelle.end || quelle.start);
+        body = `${kv('Start', bkZeit(quelle.start))}${kv('Ende', bkZeit(quelle.end))}${kv('Dauer', quelle.duration != null ? bkDauer(quelle.duration) : '–')}
+          ${rel ? kv('Wann', rel) : ''}${kv('Gesichert', bkSumme(quelle))}
+          ${hasH ? '' : kv('Letzter Erfolg', job.last_success ? `${bkZeit(job.last_success)} · ${bkRel(job.last_success)}` : 'noch keiner bekannt')}
+          ${!hasH && job.next_run ? kv('Nächster Lauf', bkZeit(job.next_run)) : ''}
+          <div class="bk-h">Was gesichert wird</div><div class="bk-list">${objs.map((x, i) => `<div class="bk-t" data-t="ordner" data-j="${d.j}"${hasH ? ` data-h="${d.h}"` : ''} data-o="${i}">${row(x.status, x.name, x.message)}</div>`).join('') || '<div class="bk-s">–</div>'}</div>
+          <div class="bk-h">Alle Meldungen</div><div class="bk-list">${ents.map((e, i) => `<div class="bk-t" data-t="eintrag" data-j="${d.j}"${hasH ? ` data-h="${d.h}"` : ''} data-e="${i}">${row(e.s, e.t, e.d)}</div>`).join('') || '<div class="bk-s">Für diesen Lauf sind keine Meldungen gespeichert (Skript und HasOS aktualisieren, dann erscheinen sie beim nächsten Bericht).</div>'}</div>`;
+      } else if (d.t === 'eintrag' && quelle && (quelle.entries || [])[+d.e]) {
+        const e = quelle.entries[+d.e];
         const E = BK_ENTRY[e.s] || BK_ENTRY.info;
         icon = E.i; titel = ({ success: 'Erfolgreich', warning: 'Warnung', error: 'Fehler' })[e.s] || 'Meldung'; sub = job.name;
         body = `<div class="bk-box" style="--bk:${E.c}"><div class="bk-sel">${esc(e.t)}</div>${e.d ? `<div class="bk-sel bk-m">${esc(e.d)}</div>` : ''}</div>`;
-      } else if (d.t === 'ordner' && job && job.objects[+d.o]) {
-        const o = job.objects[+d.o];
+      } else if (d.t === 'ordner' && quelle && (quelle.objects || [])[+d.o]) {
+        const o = quelle.objects[+d.o];
         const E = BK_ENTRY[o.status] || BK_ENTRY.info;
         icon = E.i; titel = o.name; sub = `${job.name} · ${({ success: 'gesichert', warning: 'mit Warnung', error: 'fehlgeschlagen' })[o.status] || 'unbekannt'}`;
         body = `<div class="bk-box" style="--bk:${E.c}">${o.message ? `<div class="bk-sel bk-m">${esc(o.message)}</div>` : '<div class="bk-s">Keine Fehlermeldung.</div>'}</div>`;
-      } else if (d.t === 'lauf-eintrag' && job && job.history[+d.h]) {
-        const h = job.history[+d.h];
-        const HS = bkSt(h.result);
-        icon = HS.i; titel = HS.l; sub = job.name;
-        body = `${kv('Start', bkZeit(h.start))}${kv('Ende', bkZeit(h.end))}${kv('Dauer', h.start && h.end ? bkDauer(Math.max(0, Math.round((new Date(h.end) - new Date(h.start)) / 1000))) : '–')}
-          <div class="bk-s">${bkRel(h.end || h.start)}</div>`;
       } else {
         this._bkOpen.d = null;
         lay.innerHTML = '';

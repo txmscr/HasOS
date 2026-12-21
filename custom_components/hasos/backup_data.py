@@ -14,6 +14,7 @@ from typing import Any
 MAX_JOBS = 20
 MAX_ENTRIES = 200
 MAX_HISTORY = 10
+MAX_HISTORY_ENTRIES = 100
 MAX_REPOS = 10
 MAX_TEXT = 500
 
@@ -155,55 +156,26 @@ def summary_from_entries(entries: list[dict[str, str]]) -> dict[str, Any] | None
     return None
 
 
-def _history(raw: Any) -> list[dict[str, Any]]:
-    out = []
-    if isinstance(raw, list):
-        for item in raw[:MAX_HISTORY]:
-            if isinstance(item, dict):
-                out.append(
-                    {
-                        "start": _time(item.get("start")),
-                        "end": _time(item.get("end")),
-                        "result": job_result(item.get("result"), item.get("state")),
-                    }
-                )
-    return out
-
-
-def _job(raw: dict[str, Any], previous: dict[str, Any] | None) -> dict[str, Any]:
-    entries = _entries(raw.get("entries"))
+def _run(raw: dict[str, Any], max_entries: int = MAX_ENTRIES) -> dict[str, Any]:
+    """Ein Lauf (Session) mit Zeiten, Ergebnis und Protokoll: der letzte Lauf eines Jobs
+    oder einer der früheren."""
+    entries = _entries(raw.get("entries"))[:max_entries]
     result = job_result(raw.get("result"), raw.get("state"))
-    start, end = _time(raw.get("start")), _time(raw.get("end"))
     # Ein Fehler im Protokoll (z. B. ein Ordner wurde nicht gesichert) zählt als Fehler, auch
     # wenn Veeam das Ergebnis des Auftrags nur als Warnung meldet.
     if result in ("success", "warning") and any(e["s"] == "error" for e in entries):
         result = "error"
+    start, end = _time(raw.get("start")), _time(raw.get("end"))
     summary = summary_from_entries(entries)
     size = _number(raw.get("bytes"))
     if not size and summary and summary["size"]:
         size = float(summary["size"])
-    last_success = _time(raw.get("last_success"))
-    if last_success is None and result == "success":
-        last_success = end
-    if last_success is None and previous:
-        last_success = previous.get("last_success")
-    sources = [
-        _text(s, 300) for s in (raw.get("sources") or []) if isinstance(s, str) and s.strip()
-    ][:50]
-    objects = objects_from_entries(entries)
-    if not sources:
-        sources = [o["name"] for o in objects]
-    started, finished = (
-        datetime.fromisoformat(start) if start else None,
-        datetime.fromisoformat(end) if end else None,
-    )
     duration = None
-    if started and finished and finished >= started:
-        duration = int((finished - started).total_seconds())
+    if start and end:
+        seconds = (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds()
+        duration = int(seconds) if seconds >= 0 else None
     progress = _number(raw.get("progress"))
     return {
-        "name": _text(raw.get("name"), 120) or "Backup",
-        "type": _text(raw.get("type"), 60),
         "result": result,
         "start": start,
         "end": end,
@@ -211,9 +183,38 @@ def _job(raw: dict[str, Any], previous: dict[str, Any] | None) -> dict[str, Any]
         "progress": min(100, int(progress)) if progress is not None else None,
         "bytes": int(size) if size else None,
         "summary": summary,
-        "objects": objects,
-        "sources": sources,
+        "objects": objects_from_entries(entries),
         "entries": entries,
+    }
+
+
+def _history(raw: Any) -> list[dict[str, Any]]:
+    """Die letzten Läufe eines Jobs (bis zu MAX_HISTORY), je mit Protokoll."""
+    out = []
+    if isinstance(raw, list):
+        for item in raw[:MAX_HISTORY]:
+            if isinstance(item, dict):
+                out.append(_run(item, MAX_HISTORY_ENTRIES))
+    return out
+
+
+def _job(raw: dict[str, Any], previous: dict[str, Any] | None) -> dict[str, Any]:
+    run = _run(raw)
+    last_success = _time(raw.get("last_success"))
+    if last_success is None and run["result"] == "success":
+        last_success = run["end"]
+    if last_success is None and previous:
+        last_success = previous.get("last_success")
+    sources = [
+        _text(s, 300) for s in (raw.get("sources") or []) if isinstance(s, str) and s.strip()
+    ][:50]
+    if not sources:
+        sources = [o["name"] for o in run["objects"]]
+    return {
+        "name": _text(raw.get("name"), 120) or "Backup",
+        "type": _text(raw.get("type"), 60),
+        **run,
+        "sources": sources,
         "history": _history(raw.get("history")),
         "last_success": last_success,
         "next_run": _time(raw.get("next_run")),

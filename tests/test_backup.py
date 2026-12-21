@@ -199,3 +199,27 @@ async def test_ws_overview_for_everybody_and_setup_for_admins(hass, hass_ws_clie
     await guest.send_json({"id": 2, "type": "hasos/backup_setup"})
     msg = await guest.receive_json()
     assert not msg["success"] and msg["error"]["code"] == "unauthorized"
+
+
+def test_history_runs_keep_their_log_for_the_detail_view():
+    runs = [
+        {
+            "start": "2026-12-18T19:45:01Z",
+            "end": "2026-12-18T19:47:41Z",
+            "result": "Warning",
+            "state": "Stopped",
+            "entries": ENTRIES,
+        },
+        {"start": "2026-12-11T19:45:01Z", "end": "2026-12-11T19:46:01Z", "result": "Success"},
+    ] + [{"result": "Success"}] * 12
+    report = normalize_report({"jobs": [{"name": "J", "history": runs}]})
+    history = report["jobs"][0]["history"]
+    assert len(history) == 10
+    first = history[0]
+    assert first["result"] == "error"  # ein Ordner schlug fehl
+    assert first["duration"] == 160
+    assert first["summary"]["files"] == 12
+    assert [o["status"] for o in first["objects"]] == ["success", "error"]
+    assert len(first["entries"]) == len(ENTRIES)
+    # Ein älterer Bericht ohne Protokoll bleibt lesbar.
+    assert history[1]["entries"] == [] and history[1]["result"] == "success"

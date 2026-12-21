@@ -13,7 +13,8 @@ $WebhookUrl = 'http://HOME-ASSISTANT-IP:8123/api/webhook/DEINE-KENNUNG'
 # --- Einstellungen ---
 $TageRueckwaerts = 120   # so alt dürfen die gelesenen Läufe höchstens sein
 $LaeufeProJob    = 10    # wie viele letzte Läufe pro Job mitgeschickt werden
-$MaxMeldungen    = 200   # Protokollzeilen pro Job
+$MaxMeldungen    = 200   # Protokollzeilen des letzten Laufs
+$MaxMeldungenAlt = 100   # Protokollzeilen je früherem Lauf
 $Versuche        = 10    # Senden wiederholen, falls das Netzwerk nach dem Start noch nicht bereit ist
 $WarteSekunden   = 30
 
@@ -26,6 +27,18 @@ function Write-Log($text) {
     $zeile = '{0:yyyy-MM-dd HH:mm:ss}  {1}' -f (Get-Date), $text
     Add-Content -Path $LogDatei -Value $zeile -Encoding UTF8
     Write-Host $zeile
+}
+
+# Protokollzeilen (Titel + Status) eines Laufs
+function Get-Meldungen($session, $max) {
+    try {
+        return @($session.Logger.GetLog().UpdatedRecords | Select-Object -First $max | ForEach-Object {
+            [ordered]@{ t = [string]$_.Title; s = [string]$_.Status }
+        })
+    } catch {
+        Write-Log "Protokoll von '$($session.JobName)' nicht lesbar: $($_.Exception.Message)"
+        return @()
+    }
 }
 
 # Zeitpunkt als UTC-Text; "01.01.0001" (= nie) wird zu $null
@@ -46,12 +59,7 @@ try {
         $liste = @($gruppe.Group)       # neueste zuerst
         $s = $liste[0]
 
-        $meldungen = @()
-        try {
-            $meldungen = @($s.Logger.GetLog().UpdatedRecords | Select-Object -First $MaxMeldungen | ForEach-Object {
-                [ordered]@{ t = [string]$_.Title; s = [string]$_.Status }
-            })
-        } catch { Write-Log "Protokoll von '$($gruppe.Name)' nicht lesbar: $($_.Exception.Message)" }
+        $meldungen = Get-Meldungen $s $MaxMeldungen
 
         # gesicherte Datenmenge aus den Teilaufgaben (falls Veeam sie für diesen Jobtyp liefert)
         $bytes = 0.0
@@ -71,6 +79,7 @@ try {
                 end    = Get-Zeit $_.EndTime
                 result = [string]$_.Result
                 state  = [string]$_.State
+                entries = Get-Meldungen $_ $MaxMeldungenAlt
             }
         })
 
