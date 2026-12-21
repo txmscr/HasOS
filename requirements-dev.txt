@@ -1,3 +1,5 @@
 pytest-homeassistant-custom-component
 aioresponses
 ruff
+# habluetooth 10 bricht die Test-Fixtures (recover_adapter fehlt); 9.x lief grün
+habluetooth<10
