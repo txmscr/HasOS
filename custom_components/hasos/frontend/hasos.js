@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.22.0)
+/*! HasOS – Home Assistant Karten (Paket v2.23.0)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, proxmox-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -30496,7 +30496,7 @@ console.info(`%c MEDIEN-KARTE %c v${MK_VERSION} `, "background:#f1ede4;color:#1c
   console.error("HasOS: medien-karte konnte nicht geladen werden", e);
 }
 
-/* ===== paket-karte v1.15.2 ===== */
+/* ===== paket-karte v1.16.0 ===== */
 try {
 /*
  * paket-karte.js  –  v1.4.0
@@ -30518,7 +30518,7 @@ try {
  *          Bestellung abgeschlossen. Pakete zuweisen/entfernen, abschließen, entfernen.
  */
 (() => {
-  const VERSION = '1.15.2';
+  const VERSION = '1.16.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -31755,6 +31755,8 @@ function hpAktivieren(Klasse, opt = {}) {
       etaLast: etaLast && eta && etaLast.getTime() !== eta.getTime() ? etaLast : null,
       etaFrom: a.eta_from,
       etaTo: a.eta_to,
+      stopsAway: Number(a.stops_away) > 0 ? Number(a.stops_away) : 0,
+      stopsMin: !!a.stops_min,
       daysUntil: a.days_until ?? (eta ? dayDiff(eta) : null),
       location: a.location || '',
       pickupPoint: a.pickup_point || '',
@@ -31846,6 +31848,7 @@ function hpAktivieren(Klasse, opt = {}) {
     .cnt.act .ci { background:color-mix(in srgb, var(--c) 24%, transparent); color:var(--c); }
     .cnt.act .n { color:#fff; }
     .cnt.act .l { color:#d6d6d6; }
+    .cnt .stp { font-size:calc(var(--s) * 10.5px); font-weight:700; color:var(--c); margin-top:calc(var(--s) * 2px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
     .bottom { display:flex; justify-content:space-between; align-items:flex-end; gap:10px; min-width:0; }
     .bottom > div { min-width:0; }
@@ -32015,6 +32018,11 @@ function hpAktivieren(Klasse, opt = {}) {
     .hero-l { font-size:12.5px; color:#9a9a9a; }
     .hero-d { font-size:26px; font-weight:800; margin-top:4px; line-height:1.15; }
     .hero-w { font-size:14px; color:#d6d6d6; margin-top:3px; }
+    .hero-w-row { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:3px; }
+    .hero-w-row .hero-w { margin-top:0; }
+    .stops { display:inline-flex; align-items:center; gap:5px; font-size:13px; font-weight:700; color:var(--c, #e8c98a);
+      background:color-mix(in srgb, var(--c, #e8c98a) 16%, transparent); border-radius:999px; padding:3px 10px 3px 8px; }
+    .stops ha-icon { --mdc-icon-size:16px; }
     .steps { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; margin-top:16px; }
     .st { text-align:center; font-size:10.5px; color:#7d7d80; }
     .st i { display:block; height:6px; border-radius:3px; background:rgba(255,255,255,0.1); margin-bottom:6px; }
@@ -32222,6 +32230,15 @@ function hpAktivieren(Klasse, opt = {}) {
         .filter((p) => !(c.hide_gifts && p.gift));
     }
 
+    /* Option show_stops: nächstes Paket des Fahrers = kleinste Stopp-Zahl der Pakete „In Zustellung“ */
+    _stopsText(delivery) {
+      const l = delivery.filter((p) => p.stopsAway > 0).sort((a, b) => a.stopsAway - b.stopsAway);
+      if (!l.length) return '';
+      const p = l[0];
+      if (p.stopsAway === 1) return 'Noch 1 Stopp';
+      return p.stopsMin ? `Noch ${p.stopsAway}+ Stopps` : `Noch ${p.stopsAway} Stopps`;
+    }
+
     _summary(list) {
       const all = list || this._parcels();
       const inc = all.filter((p) => !p.outgoing);
@@ -32239,9 +32256,10 @@ function hpAktivieren(Klasse, opt = {}) {
         delivered: grp('delivered'),
         problem: grp('problem'),
       };
+      const stopsText = this._stopsText(delivery);
       counts.unterwegs = counts.shipped + counts.delivery + counts.pickup;
       counts.bestellungen = this._orders().filter((o) => o.open).length;
-      return { all, shipped, delivery, next, stale, counts };
+      return { all, shipped, delivery, next, stale, counts, stopsText };
     }
 
     _col(key, fallback) { return toCssColor(this._config[key], fallback); }
@@ -32360,7 +32378,7 @@ function hpAktivieren(Klasse, opt = {}) {
           const z = ZAEHLER[k];
           return `<div class="cnt" data-z="${k}" data-g="${z.filter}" style="--c:${z.color}">
               <div class="ci"><ha-icon icon="${z.icon}"></ha-icon></div>
-              <div class="cv"><div class="n">0</div><div class="l">${z.label}</div></div>
+              <div class="cv"><div class="n">0</div><div class="l">${z.label}</div>${k === 'delivery' ? '<div class="stp" hidden></div>' : ''}</div>
             </div>`;
         }).join('');
       }
@@ -32368,6 +32386,12 @@ function hpAktivieren(Klasse, opt = {}) {
         const n = sum.counts[el.dataset.z] || 0;
         el.classList.toggle('act', n > 0);
         el.querySelector('.n').textContent = n;
+        const stp = el.querySelector('.stp');
+        if (stp) {
+          const t = c.show_stops === true && n > 0 ? sum.stopsText : '';
+          stp.textContent = t;
+          stp.hidden = !t;
+        }
       });
 
       r.querySelector('.name').textContent = c.name || 'Pakete';
@@ -33045,6 +33069,13 @@ function hpAktivieren(Klasse, opt = {}) {
         heroW = p.status === 'pre_transit' ? 'Der Versender hat das Paket angekündigt' : '';
       }
 
+      // Zustellstopps (DHL-Live-Verfolgung, nur während „In Zustellung“)
+      let stopsTxt = '';
+      if (p.status === 'out_for_delivery' && p.stopsAway) {
+        stopsTxt = p.stopsAway === 1 ? 'Noch 1 Zustellstopp'
+          : p.stopsMin ? `Noch mehr als ${p.stopsAway} Zustellstopps` : `Noch ${p.stopsAway} Zustellstopps`;
+      }
+
       const stepNames = ['Angekündigt', 'Unterwegs', 'Depot', p.status === 'awaiting_pickup' ? 'Abholbereit' : 'Zustellung', 'Zugestellt'];
       const steps = p.progress > 0
         ? `<div class="steps">${stepNames.map((n, k) => `<div class="st ${k + 1 <= p.progress ? 'on' : ''} ${k + 1 === p.progress ? 'cur' : ''}"><i></i>${n}</div>`).join('')}</div>`
@@ -33107,7 +33138,7 @@ function hpAktivieren(Klasse, opt = {}) {
                 <div>
                   <div class="hero-l">${esc(heroL)}</div>
                   <div class="hero-d">${esc(heroD)}</div>
-                  ${heroW ? `<div class="hero-w">${esc(heroW)}</div>` : ''}
+                  ${heroW || stopsTxt ? `<div class="hero-w-row">${heroW ? `<div class="hero-w">${esc(heroW)}</div>` : ''}${stopsTxt ? `<div class="stops" title="Zustellstopps des Fahrers vor deinem Paket"><ha-icon icon="mdi:map-marker-path"></ha-icon>${esc(stopsTxt)}</div>` : ''}</div>` : ''}
                 </div>
                 <div class="pill"><ha-icon icon="${p.icon}"></ha-icon><span>${esc(p.label)}</span></div>
               </div>
@@ -33167,6 +33198,7 @@ function hpAktivieren(Klasse, opt = {}) {
           { value: 'bestellungen', label: 'Bestellungen (offene)' },
         ] } } },
         { name: 'count_announced', selector: { boolean: {} } },
+        { name: 'show_stops', selector: { boolean: {} } },
         { name: 'show_next', selector: { boolean: {} } },
         { name: 'show_delivered', selector: { boolean: {} } },
         { name: 'show_outgoing', selector: { boolean: {} } },
@@ -33216,6 +33248,7 @@ function hpAktivieren(Klasse, opt = {}) {
     icon: 'Symbol',
     zaehler: 'Zähler auf der Kachel',
     count_announced: '„Angekündigt“ bei Versendet mitzählen',
+    show_stops: 'Zustellstopps in der Kachel „In Zustellung“ zeigen',
     show_next: 'Unter dem Namen den nächsten Liefertag zeigen',
     show_delivered: 'Zugestellte Pakete im Pop-up zeigen',
     show_outgoing: 'Von dir verschickte Pakete im Pop-up zeigen',
@@ -33249,6 +33282,7 @@ function hpAktivieren(Klasse, opt = {}) {
   };
 
   const HELPERS = {
+    show_stops: 'Zeigt in der Kachel unter „In Zustellung“, wie viele Zustellstopps der Fahrer noch hat (nur DHL, wenn DHL sie nennt).',
     zaehler: 'Was auf der Kachel gezählt wird (Standard: Versendet und In Zustellung). Antippen öffnet das Pop-up mit dieser Gruppe.',
     count_announced: 'Aus: nur Pakete, die wirklich unterwegs sind',
     entity_prefix: 'Standard: sensor.paket_ (nur ändern, wenn du die Sensoren umbenannt hast)',
@@ -33267,6 +33301,7 @@ function hpAktivieren(Klasse, opt = {}) {
     icon: 'mdi:package-variant-closed',
     zaehler: ['shipped', 'delivery'],
     count_announced: true,
+    show_stops: false,
     show_next: true,
     show_delivered: true,
     show_outgoing: true,
@@ -33408,7 +33443,7 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c PAKET-KARTE %c v${VERSION} `, 'background:#e8a33d;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("paket-karte 1.15.2");
+  __hasosKarten.push("paket-karte 1.16.0");
 } catch (e) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
@@ -51038,7 +51073,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.22.0 ",
+  "%c HasOS %c v2.23.0 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
