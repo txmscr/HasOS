@@ -183,6 +183,10 @@ class TrackingResult:
     # Field groups filled from 17track ("status", "location", "eta", "window", "events");
     # "status" marks a result that is 17track's as a whole (no carrier answer yet).
     enriched: tuple[str, ...] = ()
+    # DHL's live tracking: stops the driver makes before this parcel (only while it is out
+    # for delivery); ``stops_min`` = "more than that many".
+    stops_away: int | None = None
+    stops_min: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -198,6 +202,8 @@ class TrackingResult:
             "delivered_at": _iso(self.delivered_at),
             "events": [e.to_dict() for e in self.events],
             "enriched": list(self.enriched),
+            "stops_away": self.stops_away,
+            "stops_min": self.stops_min,
         }
 
     @classmethod
@@ -215,6 +221,8 @@ class TrackingResult:
             events=[TrackingEvent.from_dict(e) for e in data.get("events", [])],
             eta_latest=_d(data.get("eta_latest")),
             enriched=tuple(data.get("enriched") or ()),
+            stops_away=_count(data.get("stops_away")) or None,
+            stops_min=data.get("stops_min") is True,
         )
 
 

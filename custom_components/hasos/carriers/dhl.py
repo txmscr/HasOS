@@ -179,6 +179,36 @@ def parse_dhl(data: dict[str, Any]) -> TrackingResult:
 
 # ----- public lookup (no key) -----
 
+_COUNTDOWN_KEY = re.compile(r"CD(\d{2})")
+
+
+def _stops_away(live: Any) -> tuple[int | None, bool]:
+    """Stops of the driver before this parcel, from dhl.de's "liveTracking" block.
+
+    "countdownTextKey": CD01 = one stop; CD02 = the number in "countdown"; CD10..CD50 =
+    "more than" that many. DHL fills it only when it knows the recipient's postcode
+    ("authorized"); anything else or unreadable is none (the line is optional).
+    """
+    if not isinstance(live, dict):
+        return None, False
+    key = live.get("countdownTextKey")
+    found = _COUNTDOWN_KEY.fullmatch(key) if isinstance(key, str) else None
+    if not found:
+        return None, False
+    number = int(found.group(1))
+    if number == 1:
+        return 1, False
+    if number == 2:
+        count = live.get("countdown")
+        if isinstance(count, str) and count.isdigit():
+            count = int(count)
+        if type(count) is int and count > 0:
+            return count, False
+        return None, False
+    if number % 10 == 0 and 10 <= number <= 50:
+        return number, True
+    return None, False
+
 _PICKUP_PLACE = re.compile(
     r"\b(Packstation|Postfiliale|Filiale|Paketshop|Paketbox|Poststation)(?:\s+(\d+))?",
     re.IGNORECASE,
@@ -281,6 +311,11 @@ def parse_dhl_public(data: Any) -> TrackingResult:
                 place = " ".join(p for p in found.groups() if p)
                 break
     location = next((e.location for e in events if e.location), None)
+    stops, stops_min = (
+        _stops_away(details.get("liveTracking"))
+        if status is ParcelStatus.OUT_FOR_DELIVERY
+        else (None, False)
+    )
     current = _public_ts(history.get("datumAktuellerStatus"))
     return TrackingResult(
         status=status,
@@ -296,6 +331,8 @@ def parse_dhl_public(data: Any) -> TrackingResult:
         if status is ParcelStatus.DELIVERED
         else None,
         events=events[:MAX_EVENTS],
+        stops_away=stops,
+        stops_min=stops_min,
     )
 
 

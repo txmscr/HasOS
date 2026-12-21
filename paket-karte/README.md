@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für Paketsendungen im Stil der anderen HasOS-Karten. Die Kachel zeigt nur zwei Zahlen: wie viele Pakete **versendet** und wie viele **in Zustellung** sind. Ein Klick öffnet ein Pop-up mit allen Paketen, und jedes Paket hat ein eigenes Detail-Pop-up mit Liefertag, Fortschritt und Sendungsverlauf. Im Tab **Bestellungen** stehen alle Bestellungen aus deinen Bestellbestätigungen mit ihren Paketen.
 
-**Aktuelle Version:** 1.14.0 (ab HasOS 2.13.0)
+**Aktuelle Version:** 1.16.0 (ab HasOS 2.23.0)
 
 > **Die Pakete liefert die HasOS-Integration selbst.** Sie liest Versand- und Zustellmails (Amazon, DHL, DPD, GLS, Hermes, UPS, eBay …) aus deinem Postfach und legt für jedes Paket einen Sensor `sensor.paket_…` an. Eine weitere Integration brauchst du nicht. Du musst nur einmal den E-Mail-Import einrichten, siehe [Gmail einrichten](#gmail-einrichten).
 
@@ -96,6 +96,7 @@ zaehler:                       # Zähler auf der Kachel
   - delivery
 zaehler_reihenfolge: []        # Reihenfolge der Kacheln, z. B. [delivery, shipped]; leer = Standard
 count_announced: true          # „Angekündigt“ bei Versendet mitzählen
+show_stops: false              # Zustellstopps in der Kachel „In Zustellung“ (ab 1.16.0)
 show_next: true                # „Kommt heute“ / „Nächstes: …“ unter dem Namen
 show_delivered: true
 show_outgoing: true
@@ -122,6 +123,7 @@ problem_color: '#d65454'
 | `zaehler` | Liste | `[shipped, delivery]` | Zähler auf der Kachel und im Pop-up-Kopf: `shipped` (Versendet), `delivery` (In Zustellung), `pickup` (Abholbereit), `delivered` (Zugestellt), `problem` (Problem), `unterwegs` (alle offenen), `bestellungen` (offene Bestellungen, öffnet den Tab Bestellungen). 1–7 Stück; ab 3 nebeneinander ohne Symbol, bei 4 zwei Reihen |
 | `zaehler_reihenfolge` | Liste | leer (Standard-Reihenfolge) | Reihenfolge der Kacheln, z. B. `[delivery, shipped]`. Im Editor per Ziehen oder Pfeilen. Nicht genannte Kacheln folgen in der Standard-Reihenfolge |
 | `count_announced` | bool | `true` | Pakete mit Status „Angekündigt“ bei „Versendet“ mitzählen |
+| `show_stops` | bool | `false` | Zustellstopps (DHL) zusätzlich in der Kachel „In Zustellung“ zeigen; im Paket-Pop-up stehen sie immer |
 | `show_next` | bool | `true` | Nächsten Liefertag unter dem Namen zeigen |
 | `show_delivered` | bool | `true` | Zugestellte Pakete im Pop-up zeigen |
 | `show_outgoing` | bool | `true` | Von dir verschickte Pakete im Pop-up zeigen |
@@ -231,6 +233,13 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 Die Vorschaubilder sind mit Testpaketen erzeugt.
 
 ## Changelog
+
+### 1.16.0 (HasOS 2.23.0)
+- Neu: Bei DHL-Paketen **In Zustellung** zeigt das Paket-Pop-up neben dem Zeitfenster, wie viele Zustellstopps der Fahrer noch vor deinem Paket hat („Noch 20 Zustellstopps“, bei großen Zahlen „Noch mehr als 20“). Die Zahl kommt aus der Live-Verfolgung von dhl.de, wie in der DHL-App, und erscheint nur, wenn DHL sie nennt. Dafür muss die Postleitzahl des Pakets bekannt sein (steht meist in der Versandmail). Neue Sensor-Attribute `stops_away` und `stops_min`. Wahlweise auch in der Kachel unter „In Zustellung“: Haken „Zustellstopps in der Kachel zeigen“ im Editor (`show_stops`, Standard aus).
+
+<img src="images/zustellstopps-popup.png" width="380"> <img src="images/zustellstopps-kachel.png" width="380">
+
+Die Vorschaubilder sind mit Testdaten erzeugt (Symbole fehlen dort).
 
 ### 1.15.2
 - Design IOS: alle Pop-ups und Unter-Pop-ups (z. B. Wetter-Tag) haben jetzt dasselbe dichte, matte Glas wie die anderen Karten, Abdunkelung einheitlich mit Unschärfe.

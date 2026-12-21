@@ -174,6 +174,8 @@ class ParcelSensor(CoordinatorEntity[ParcelCoordinator], SensorEntity):
             "eta_latest": _iso(r.eta_latest) if r else None,
             "eta_from": _iso(r.eta_from) if r else None,
             "eta_to": _iso(r.eta_to) if r else None,
+            "stops_away": r.stops_away if r else None,
+            "stops_min": bool(r and r.stops_min),
             "days_until": parcel_days_until(p, today, now.tzinfo),
             "location": r.location if r else None,
             "location_source": _location_source(p),
