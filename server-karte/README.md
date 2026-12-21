@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für einen Serverraum. Die Kachel zeigt den Zustand und den aktuellen Verbrauch aller Server. Ein Klick darauf öffnet ein Pop-up, in dem du die Server schaltest und den Verbrauchsverlauf siehst.
 
-**Aktuelle Version:** 1.13.0
+**Aktuelle Version:** 1.13.1
 
 ## Schnellstart
 
@@ -54,7 +54,7 @@ server:
 2. Kopiere die Datei nach **`/config/www/`** (z. B. mit dem File-Editor- oder Samba-Add-on). Im Dashboard ist sie dann unter `/local/server-karte.js` erreichbar.
 3. Binde die Ressource ein:
    **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/server-karte.js?v=1.13.0`
+   - URL: `/local/server-karte.js?v=1.13.1`
    - Ressourcentyp: **JavaScript-Modul**
 4. Leere den Browser-Cache:
    - am PC: **Strg + F5** (Mac: Cmd + Shift + R)
@@ -63,7 +63,7 @@ server:
 
 > **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` in der Ressource erhöhen (z. B. `?v=1.3.1`) und den Cache leeren. Sonst lädt der Browser die alte Version.
 
-Kontrolle: In der Browser-Konsole (F12) erscheint beim Laden `SERVER-KARTE v1.13.0`.
+Kontrolle: In der Browser-Konsole (F12) erscheint beim Laden `SERVER-KARTE v1.13.1`.
 
 ## YAML-Beispiel (alle Optionen)
 
@@ -186,7 +186,7 @@ Zeigt den Stand von **Veeam Backup & Replication** (auch die Community Edition) 
    Start-ScheduledTask -TaskName 'HasOS Veeam-Status'
    ```
    Ob das geklappt hat, zeigt `Get-ScheduledTaskInfo -TaskName 'HasOS Veeam-Status'` (`LastTaskResult` muss `0` sein). Meldet das Skript als SYSTEM Fehler beim Lesen der Veeam-Daten, die Aufgabe stattdessen unter deinem Windows-Benutzer anlegen (`-User` und `-Password` statt `-User 'SYSTEM'`).
-6. **Browser-Cache leeren** (Strg + F5), Ressource `?v=1.13.0`.
+6. **Browser-Cache leeren** (Strg + F5), Ressource `?v=1.13.1`.
 
 **Was angezeigt wird:** Gesamtstatus (Erfolgreich, Mit Warnungen, Fehlgeschlagen, Läuft, Unterbrochen, Veraltet), Zeit des letzten Laufs, gesicherte Datenmenge, freier und belegter Speicher im Repository, je Job Dauer, letzter Erfolg und letzte Läufe, gesicherte Ordner mit Status und Fehlertext sowie alle Meldungen des Protokolls (filterbar nach Fehlern, Warnungen, Erfolg). Ein Ordner, der nicht gesichert wurde, macht den Status rot, auch wenn Veeam den Job nur als Warnung meldet.
 
@@ -266,6 +266,10 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 *Bild folgt.*
 
 ## Changelog
+
+### 1.13.1
+- Backup-Pop-up: Fehler behoben, bei dem das Fenster ständig auf- und zuging („pulsierte“). Es wird jetzt nur noch neu gezeichnet, wenn sich der Inhalt wirklich ändert, und ohne erneute Öffnungs-Animation. Scrollposition und geöffnete Unter-Fenster bleiben stehen.
+- Backup-Pop-up: alles ist antippbar. Status (mit allen Problemen), Letzter Lauf, Gesichert und Speicher öffnen je ein Detail-Fenster. Ebenso jeder Job, jeder gesicherte Ordner, jede Meldung (voller Text, markierbar) und jeder frühere Lauf. Schließen mit dem X, dem Hintergrund oder Esc.
 
 ### 1.13.0
 - Neu: optionaler Backup-Status für Veeam Backup & Replication. Pille auf der Kachel, Knopf **Backup** im Pop-up mit allen Meldungen, gesicherten und fehlgeschlagenen Ordnern, freiem Speicher, gesicherter Datenmenge und letzten Läufen. Zeigt den letzten gespeicherten Stand, auch wenn der Backup-Rechner aus ist. Alles im Editor ein- und ausschaltbar (siehe [Backup-Status](#backup-status-veeam)). Braucht HasOS ab 2.24.0.

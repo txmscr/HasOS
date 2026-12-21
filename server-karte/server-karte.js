@@ -8,7 +8,7 @@
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.13.0';
+  const VERSION = '1.13.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -1408,6 +1408,21 @@ function hpAktivieren(Klasse, opt = {}) {
     .bk-hist span { display:flex; align-items:center; gap:5px; font-size:12px; color:#cfcfcf; border-radius:10px; padding:3px 8px;
       background:rgba(255,255,255,0.06); }
     .bk-hist i { width:8px; height:8px; border-radius:50%; background:var(--bk,#888); }
+    .bk-t { cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .bk-box.bk-t:hover, .bk-jh.bk-t:hover { filter:brightness(1.12); }
+    .bk-row.bk-t:hover, .bk-list > .bk-t:hover, .bk-hist .bk-t:hover { background:rgba(255,255,255,0.06); border-radius:10px; }
+    .bk-list > .bk-t { border-radius:10px; }
+    .bk-hist span.bk-t:hover { background:rgba(255,255,255,0.14); }
+    .bk-back.bk2-back { z-index:10001; }
+    .dt.bk.bk-d { width:min(560px,96vw); }
+    .bk-layer.still .dt-back, .bk-layer.still .dt, .bk2-layer.still .dt-back, .bk2-layer.still .dt { animation:none; }
+    .bk2-x { width:40px; height:40px; border-radius:50%; border:none; cursor:pointer; flex:0 0 auto;
+      background:rgba(255,255,255,0.1); color:#e0e0e0; display:flex; align-items:center; justify-content:center; }
+    .bk-kv { display:flex; justify-content:space-between; gap:12px; font-size:13px; padding:5px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+    .bk-kv span { color:#9a9a9a; }
+    .bk-kv b { font-weight:600; text-align:right; overflow-wrap:anywhere; }
+    .bk-d .bk-box + .bk-box { margin-top:10px; }
+    .bk-sel { font-size:14px; line-height:1.45; user-select:text; overflow-wrap:anywhere; }
     .bk-foot { text-align:center; margin:6px 0 2px; }
     .bk-empty { text-align:center; color:#9a9a9a; font-size:14px; line-height:1.5; padding:26px 8px; }
     .bk-empty ha-icon { --mdc-icon-size:44px; display:block; margin:0 auto 10px; color:#6f6f6f; }
@@ -1615,6 +1630,7 @@ function hpAktivieren(Klasse, opt = {}) {
         </div>
         <div class="dt-layer"></div>
         <div class="bk-layer"></div>
+        <div class="bk2-layer"></div>
         <div class="cf-layer"></div>`;
       document.body.appendChild(host);
       this._popup = { host, root };
@@ -1623,6 +1639,7 @@ function hpAktivieren(Klasse, opt = {}) {
       this._onKey = (e) => {
         if (e.key !== 'Escape') return;
         if (this._pending != null) this._closeConfirm();
+        else if (this._bkOpen && this._bkOpen.d) this._closeBkDetail();
         else if (this._bkOpen) this._closeBackup();
         else if (this._detail) this._closeDetail();
         else this._closePopup();
@@ -1652,6 +1669,14 @@ function hpAktivieren(Klasse, opt = {}) {
 
       // Backup-Pop-up
       if (this._bkOpen) {
+        if (this._bkOpen.d) {
+          if (find('bk2-x') || (target.classList && target.classList.contains('bk2-back'))) { this._closeBkDetail(); return; }
+          const t2 = find('bk-t');
+          if (t2) { this._openBkDetail(t2.dataset); return; }
+          if (find('bk-d')) return;
+        }
+        const tt = find('bk-t');
+        if (tt) { this._openBkDetail(tt.dataset); return; }
         if (find('bk-x') || (target.classList && target.classList.contains('bk-back'))) { this._closeBackup(); return; }
         const fl = find('bk-f');
         if (fl) { this._bkOpen.f = fl.dataset.f; this._renderBackup(); return; }
@@ -1884,7 +1909,9 @@ function hpAktivieren(Klasse, opt = {}) {
 
     _openBackup() {
       if (!this._popup || this._bkOpen) return;
-      this._bkOpen = { f: 'alle', setup: false };
+      this._bkOpen = { f: 'alle', setup: false, d: null };
+      this._bkHtml = null;
+      this._bkHtml2 = null;
       this._renderBackup();
       this._bkLaden(true);
       if (this._bkId === undefined) {
@@ -1898,7 +1925,26 @@ function hpAktivieren(Klasse, opt = {}) {
 
     _closeBackup() {
       this._bkOpen = null;
-      if (this._popup) this._popup.root.querySelector('.bk-layer').innerHTML = '';
+      this._bkHtml = null;
+      this._bkHtml2 = null;
+      if (this._popup) {
+        this._popup.root.querySelector('.bk-layer').innerHTML = '';
+        this._popup.root.querySelector('.bk2-layer').innerHTML = '';
+      }
+    }
+
+    _openBkDetail(ds) {
+      if (!this._bkOpen) return;
+      this._bkOpen.d = { ...ds };
+      this._bkHtml2 = null;
+      this._renderBkDetail();
+    }
+
+    _closeBkDetail() {
+      if (!this._bkOpen) return;
+      this._bkOpen.d = null;
+      this._bkHtml2 = null;
+      if (this._popup) this._popup.root.querySelector('.bk2-layer').innerHTML = '';
     }
 
     _renderBackup() {
@@ -1938,7 +1984,7 @@ function hpAktivieren(Klasse, opt = {}) {
         const repos = (rep.repositories || []).map((rp) => {
           const belegt = rp.total != null && rp.free != null ? rp.total - rp.free : null;
           const pct = belegt != null && rp.total ? Math.round((belegt / rp.total) * 100) : null;
-          return `<div class="bk-box">
+          return `<div class="bk-box bk-t" data-t="speicher">
             <div class="bk-k">Speicher · ${esc(rp.name)}</div>
             <div class="bk-v">${rp.free != null ? fmtB(rp.free) + ' frei' : '–'}</div>
             ${pct != null ? `<div class="bk-bar"><i style="width:${pct}%;background:${pct >= 95 ? '#e06c6c' : pct >= 85 ? '#e0a92e' : '#6dbf94'}"></i></div>
@@ -1946,12 +1992,12 @@ function hpAktivieren(Klasse, opt = {}) {
             ${rp.path ? `<div class="bk-s">${esc(rp.path)}</div>` : ''}
           </div>`;
         }).join('');
-        const jobs = rep.jobs.map((j) => {
+        const jobs = rep.jobs.map((j, ji) => {
           const JS = bkSt(j.result === 'running' && !info.online ? 'aborted' : j.result);
-          const ents = j.entries.filter(passt);
+          const ents = j.entries.map((e, i) => ({ ...e, i })).filter(passt);
           const objs = j.objects.length ? j.objects : j.sources.map((n) => ({ name: n, status: 'info', message: '' }));
           return `<div class="bk-job" style="--bk:${JS.c}">
-            <div class="bk-jh">
+            <div class="bk-jh bk-t" data-t="job" data-j="${ji}">
               <ha-icon icon="${JS.i}"></ha-icon>
               <div class="bk-jt"><div class="bk-jn">${esc(j.name)}</div>
                 <div class="bk-s">${esc(j.type)}${j.type ? ' · ' : ''}${j.start ? `${bkZeit(j.start)}${j.end ? ' – ' + bkZeit(j.end).slice(-5) : ''}` : 'Zeit unbekannt'}${j.duration != null ? ' · ' + bkDauer(j.duration) : ''}</div></div>
@@ -1963,31 +2009,31 @@ function hpAktivieren(Klasse, opt = {}) {
               <div><span>Letzter Erfolg</span><b>${j.last_success ? bkZeit(j.last_success) + ' · ' + bkRel(j.last_success) : 'noch keiner bekannt'}</b></div>
               ${j.next_run ? `<div><span>Nächster Lauf</span><b>${bkZeit(j.next_run)}</b></div>` : ''}
             </div>
-            ${objs.length ? `<div class="bk-h">Was gesichert wird</div><div class="bk-list">${objs.map((x) => {
+            ${objs.length ? `<div class="bk-h">Was gesichert wird</div><div class="bk-list">${objs.map((x, oi) => {
               const E = BK_ENTRY[x.status] || BK_ENTRY.info;
-              return `<div class="bk-row" style="--bk:${E.c}"><ha-icon icon="${E.i}"></ha-icon><div><div>${esc(x.name)}</div>${x.message ? `<div class="bk-m">${esc(x.message)}</div>` : ''}</div></div>`;
+              return `<div class="bk-row ${j.objects.length ? 'bk-t' : ''}" data-t="ordner" data-j="${ji}" data-o="${oi}" style="--bk:${E.c}"><ha-icon icon="${E.i}"></ha-icon><div><div>${esc(x.name)}</div>${x.message ? `<div class="bk-m">${esc(x.message)}</div>` : ''}</div></div>`;
             }).join('')}</div>` : ''}
             <div class="bk-h">Meldungen</div>
             <div class="bk-list">${ents.length ? ents.map((e) => {
               const E = BK_ENTRY[e.s] || BK_ENTRY.info;
-              return `<div class="bk-row" style="--bk:${E.c}"><ha-icon icon="${E.i}"></ha-icon><div><div>${esc(e.t)}</div>${e.d ? `<div class="bk-m">${esc(e.d)}</div>` : ''}</div></div>`;
+              return `<div class="bk-row bk-t" data-t="eintrag" data-j="${ji}" data-e="${e.i}" style="--bk:${E.c}"><ha-icon icon="${E.i}"></ha-icon><div><div>${esc(e.t)}</div>${e.d ? `<div class="bk-m">${esc(e.d)}</div>` : ''}</div></div>`;
             }).join('') : '<div class="bk-s">Keine Meldungen in dieser Auswahl.</div>'}</div>
-            ${j.history.length ? `<div class="bk-h">Letzte Läufe</div><div class="bk-hist">${j.history.map((h) => {
+            ${j.history.length ? `<div class="bk-h">Letzte Läufe</div><div class="bk-hist">${j.history.map((h, hi) => {
               const HS = bkSt(h.result);
-              return `<span style="--bk:${HS.c}" title="${HS.l}"><i></i>${bkZeit(h.end || h.start)}</span>`;
+              return `<span class="bk-t" data-t="lauf-eintrag" data-j="${ji}" data-h="${hi}" style="--bk:${HS.c}" title="${HS.l}"><i></i>${bkZeit(h.end || h.start)}</span>`;
             }).join('')}</div>` : ''}
           </div>`;
         }).join('');
         const hinweis = info.online ? 'Backup-Rechner ist erreichbar' : 'Backup-Rechner ist aus – gezeigt wird der letzte Stand';
         body = `
           <div class="bk-grid">
-            <div class="bk-box" style="--bk:${S.c}"><div class="bk-k">Status</div>
+            <div class="bk-box bk-t" data-t="status" style="--bk:${S.c}"><div class="bk-k">Status</div>
               <div class="bk-v bk-st"><ha-icon icon="${S.i}"></ha-icon>${S.l}</div>
               <div class="bk-s">${hinweis}</div></div>
-            <div class="bk-box"><div class="bk-k">Letzter Lauf</div>
+            <div class="bk-box bk-t" data-t="lauf"><div class="bk-k">Letzter Lauf</div>
               <div class="bk-v">${rep.last_run ? bkRel(rep.last_run) : '–'}</div>
               <div class="bk-s">${bkZeit(rep.last_run)}</div></div>
-            <div class="bk-box"><div class="bk-k">Gesichert</div>
+            <div class="bk-box bk-t" data-t="gesichert"><div class="bk-k">Gesichert</div>
               <div class="bk-v">${gesamt ? fmtB(gesamt) : rep.jobs.length === 1 ? bkSumme(rep.jobs[0]) : '–'}</div>
               <div class="bk-s">im letzten Lauf</div></div>
             ${repos}
@@ -1997,7 +2043,7 @@ function hpAktivieren(Klasse, opt = {}) {
           <div class="bk-s bk-foot">Bericht von ${esc(rep.host || 'Backup-Rechner')} · empfangen ${bkZeit(this._bk.received)}</div>
           ${setupBox}`;
       }
-      lay.innerHTML = `
+      const html = `
         <div class="dt-back bk-back">
           <div class="dt bk">
             <div class="dt-head">
@@ -2011,8 +2057,117 @@ function hpAktivieren(Klasse, opt = {}) {
             ${body}
           </div>
         </div>`;
-      const neu = lay.querySelector('.bk');
-      if (neu) neu.scrollTop = scroll;
+      // Nur neu zeichnen, wenn sich etwas geändert hat, und dann ohne erneute Öffnungs-Animation
+      // (sonst „pulsiert“ das Fenster bei jeder Aktualisierung von Home Assistant).
+      if (html !== this._bkHtml) {
+        lay.classList.toggle('still', this._bkHtml != null);
+        this._bkHtml = html;
+        lay.innerHTML = html;
+        const neu = lay.querySelector('.bk');
+        if (neu) neu.scrollTop = scroll;
+      }
+      this._renderBkDetail();
+    }
+
+    /* Unter-Fenster: Status, Läufe, Gesichert, Speicher, Job, Meldung, Ordner, Lauf */
+    _renderBkDetail() {
+      if (!this._popup || !this._bkOpen) return;
+      const lay = this._popup.root.querySelector('.bk2-layer');
+      const d = this._bkOpen.d;
+      const info = this._bkInfo();
+      if (!d || !info) { if (lay.innerHTML) lay.innerHTML = ''; return; }
+      const rep = info.rep;
+      const kv = (k, v) => `<div class="bk-kv"><span>${k}</span><b>${v}</b></div>`;
+      const row = (st, titel, text) => {
+        const E = BK_ENTRY[st] || BK_ENTRY.info;
+        return `<div class="bk-row" style="--bk:${E.c}"><ha-icon icon="${E.i}"></ha-icon><div><div>${esc(titel)}</div>${text ? `<div class="bk-m">${esc(text)}</div>` : ''}</div></div>`;
+      };
+      const job = rep.jobs[+d.j];
+      let icon = 'mdi:backup-restore', titel = 'Backup', sub = '', body = '';
+      const S = bkSt(info.st);
+      if (d.t === 'status') {
+        icon = S.i; titel = S.l; sub = this._bkText(info);
+        const probleme = rep.jobs.flatMap((j) => [
+          ...j.objects.filter((o) => o.status !== 'success').map((o) => row(o.status, `${j.name}: ${o.name}`, o.message)),
+          ...j.entries.filter((e) => e.s === 'error' || e.s === 'warning').map((e) => row(e.s, `${j.name}: ${e.t}`, e.d)),
+        ]);
+        body = `${kv('Backup-Rechner', info.online ? 'erreichbar' : 'aus – letzter Stand')}
+          ${kv('Bericht empfangen', `${bkZeit(this._bk.received)} · ${bkRel(this._bk.received)}`)}
+          ${kv('Als veraltet markiert nach', `${Math.max(1, Number(this._config.backup_veraltet_tage) || 8)} Tagen ohne Lauf`)}
+          <div class="bk-h">Probleme</div><div class="bk-list">${probleme.join('') || '<div class="bk-s">Keine Fehler oder Warnungen im letzten Lauf.</div>'}</div>`;
+      } else if (d.t === 'lauf') {
+        icon = 'mdi:history'; titel = 'Letzter Lauf'; sub = rep.last_run ? `${bkZeit(rep.last_run)} · ${bkRel(rep.last_run)}` : '';
+        body = rep.jobs.map((j, i) => {
+          const JS = bkSt(j.result);
+          return `<div class="bk-box bk-t" data-t="job" data-j="${i}" style="--bk:${JS.c}">
+            <div class="bk-k">${esc(j.name)}</div>
+            <div class="bk-v bk-st"><ha-icon icon="${JS.i}"></ha-icon>${JS.l}</div>
+            ${kv('Start', bkZeit(j.start))}${kv('Ende', bkZeit(j.end))}${kv('Dauer', j.duration != null ? bkDauer(j.duration) : '–')}
+          </div>`;
+        }).join('');
+      } else if (d.t === 'gesichert') {
+        icon = 'mdi:database-arrow-up'; titel = 'Gesichert'; sub = 'im letzten Lauf';
+        body = rep.jobs.map((j) => `<div class="bk-box"><div class="bk-k">${esc(j.name)}</div>
+          ${kv('Dateien', j.summary ? j.summary.files.toLocaleString('de-DE') : '–')}
+          ${kv('Ordner', j.summary ? j.summary.folders.toLocaleString('de-DE') : '–')}
+          ${kv('Datenmenge', j.bytes ? fmtB(j.bytes) : j.summary ? esc(j.summary.text) : '–')}
+        </div>`).join('') + '<div class="bk-s">Die Werte stammen aus dem Protokoll des Laufs („Backed up … files“). Ist ein Lauf abgebrochen, steht dort 0.</div>';
+      } else if (d.t === 'speicher') {
+        icon = 'mdi:harddisk'; titel = 'Speicher'; sub = 'Repository';
+        body = (rep.repositories || []).map((rp) => {
+          const belegt = rp.total != null && rp.free != null ? rp.total - rp.free : null;
+          const pct = belegt != null && rp.total ? Math.round((belegt / rp.total) * 100) : null;
+          return `<div class="bk-box"><div class="bk-k">${esc(rp.name)}</div>
+            ${pct != null ? `<div class="bk-bar"><i style="width:${pct}%;background:${pct >= 95 ? '#e06c6c' : pct >= 85 ? '#e0a92e' : '#6dbf94'}"></i></div>` : ''}
+            ${kv('Frei', fmtB(rp.free))}${kv('Belegt', belegt != null ? `${fmtB(belegt)} (${pct} %)` : '–')}${kv('Gesamt', fmtB(rp.total))}${rp.path ? kv('Pfad', esc(rp.path)) : ''}
+          </div>`;
+        }).join('') || '<div class="bk-s">Keine Repositories gemeldet.</div>';
+      } else if (d.t === 'job' && job) {
+        const JS = bkSt(job.result);
+        icon = JS.i; titel = job.name; sub = `${job.type || 'Job'} · ${JS.l}`;
+        const objs = job.objects.length ? job.objects : job.sources.map((n) => ({ name: n, status: 'info', message: '' }));
+        body = `${kv('Start', bkZeit(job.start))}${kv('Ende', bkZeit(job.end))}${kv('Dauer', job.duration != null ? bkDauer(job.duration) : '–')}
+          ${kv('Gesichert', bkSumme(job))}${kv('Letzter Erfolg', job.last_success ? `${bkZeit(job.last_success)} · ${bkRel(job.last_success)}` : 'noch keiner bekannt')}
+          ${job.next_run ? kv('Nächster Lauf', bkZeit(job.next_run)) : ''}
+          <div class="bk-h">Was gesichert wird</div><div class="bk-list">${objs.map((x, i) => `<div class="bk-t" data-t="ordner" data-j="${d.j}" data-o="${i}">${row(x.status, x.name, x.message)}</div>`).join('') || '<div class="bk-s">–</div>'}</div>
+          <div class="bk-h">Alle Meldungen</div><div class="bk-list">${job.entries.map((e, i) => `<div class="bk-t" data-t="eintrag" data-j="${d.j}" data-e="${i}">${row(e.s, e.t, e.d)}</div>`).join('')}</div>`;
+      } else if (d.t === 'eintrag' && job && job.entries[+d.e]) {
+        const e = job.entries[+d.e];
+        const E = BK_ENTRY[e.s] || BK_ENTRY.info;
+        icon = E.i; titel = ({ success: 'Erfolgreich', warning: 'Warnung', error: 'Fehler' })[e.s] || 'Meldung'; sub = job.name;
+        body = `<div class="bk-box" style="--bk:${E.c}"><div class="bk-sel">${esc(e.t)}</div>${e.d ? `<div class="bk-sel bk-m">${esc(e.d)}</div>` : ''}</div>`;
+      } else if (d.t === 'ordner' && job && job.objects[+d.o]) {
+        const o = job.objects[+d.o];
+        const E = BK_ENTRY[o.status] || BK_ENTRY.info;
+        icon = E.i; titel = o.name; sub = `${job.name} · ${({ success: 'gesichert', warning: 'mit Warnung', error: 'fehlgeschlagen' })[o.status] || 'unbekannt'}`;
+        body = `<div class="bk-box" style="--bk:${E.c}">${o.message ? `<div class="bk-sel bk-m">${esc(o.message)}</div>` : '<div class="bk-s">Keine Fehlermeldung.</div>'}</div>`;
+      } else if (d.t === 'lauf-eintrag' && job && job.history[+d.h]) {
+        const h = job.history[+d.h];
+        const HS = bkSt(h.result);
+        icon = HS.i; titel = HS.l; sub = job.name;
+        body = `${kv('Start', bkZeit(h.start))}${kv('Ende', bkZeit(h.end))}${kv('Dauer', h.start && h.end ? bkDauer(Math.max(0, Math.round((new Date(h.end) - new Date(h.start)) / 1000))) : '–')}
+          <div class="bk-s">${bkRel(h.end || h.start)}</div>`;
+      } else {
+        this._bkOpen.d = null;
+        lay.innerHTML = '';
+        return;
+      }
+      const html = `
+        <div class="dt-back bk-back bk2-back">
+          <div class="dt bk bk-d">
+            <div class="dt-head">
+              <div class="dt-ic"><ha-icon icon="${icon}"></ha-icon></div>
+              <div class="dt-txt"><div class="dt-name">${esc(titel)}</div><div class="dt-sub">${esc(sub)}</div></div>
+              <button class="bk2-x" title="Zurück"><ha-icon icon="mdi:close"></ha-icon></button>
+            </div>
+            ${body}
+          </div>
+        </div>`;
+      if (html !== this._bkHtml2) {
+        lay.classList.toggle('still', this._bkHtml2 != null);
+        this._bkHtml2 = html;
+        lay.innerHTML = html;
+      }
     }
 
     /* ----- Verlaufs-Pop-up ----- */
