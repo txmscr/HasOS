@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.23.0)
+/*! HasOS – Home Assistant Karten (Paket v2.24.0)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, proxmox-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -42644,7 +42644,7 @@ console.info(`%c SAUGROBOTER-KARTE %c v${SK_VERSION} `, "background:#f1ede4;colo
   console.error("HasOS: saugroboter-karte konnte nicht geladen werden", e);
 }
 
-/* ===== server-karte v1.12.2 ===== */
+/* ===== server-karte v1.13.0 ===== */
 try {
 /*
  * server-karte.js  –  v1.3.0
@@ -42656,7 +42656,7 @@ try {
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.12.2';
+  const VERSION = '1.13.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -43691,6 +43691,58 @@ function hpAktivieren(Klasse, opt = {}) {
     SK_FARB_KEYS.forEach((k) => (v[k] ? el.style.setProperty(k, v[k]) : el.style.removeProperty(k)));
   };
 
+  /* ---------- Backup (Veeam): Hilfsfunktionen ---------- */
+  const BK = {
+    success: { l: 'Erfolgreich', k: 'OK', c: '#6dbf94', i: 'mdi:check-circle' },
+    warning: { l: 'Mit Warnungen', k: 'Warnung', c: '#e0a92e', i: 'mdi:alert' },
+    error: { l: 'Fehlgeschlagen', k: 'Fehler', c: '#e06c6c', i: 'mdi:close-circle' },
+    running: { l: 'Läuft gerade', k: 'läuft', c: '#6aa8e8', i: 'mdi:progress-clock' },
+    aborted: { l: 'Unterbrochen', k: 'unterbrochen', c: '#e06c6c', i: 'mdi:close-circle' },
+    stale: { l: 'Veraltet', k: 'veraltet', c: '#e0a92e', i: 'mdi:clock-alert-outline' },
+    unknown: { l: 'Unbekannt', k: '?', c: '#9a9a9a', i: 'mdi:help-circle' },
+  };
+  const BK_ENTRY = {
+    success: { c: '#6dbf94', i: 'mdi:check-circle-outline' },
+    warning: { c: '#e0a92e', i: 'mdi:alert-outline' },
+    error: { c: '#e06c6c', i: 'mdi:close-circle-outline' },
+    info: { c: '#8d8d8d', i: 'mdi:information-outline' },
+  };
+  const bkSt = (k) => BK[k] || BK.unknown;
+  const fmtB = (b) => {
+    if (b == null || isNaN(b)) return '–';
+    const u = [['TB', 1e12, 2], ['GB', 1e9, 1], ['MB', 1e6, 0], ['KB', 1e3, 0]].find((x) => b >= x[1]);
+    return u ? (b / u[1]).toLocaleString('de-DE', { maximumFractionDigits: u[2] }) + ' ' + u[0] : Math.round(b) + ' B';
+  };
+  const bkZeit = (iso) => {
+    if (!iso) return '–';
+    const d = new Date(iso);
+    if (isNaN(d)) return '–';
+    const jahr = d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {};
+    return d.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', ...jahr, hour: '2-digit', minute: '2-digit' });
+  };
+  const bkRel = (iso) => {
+    const d = iso ? new Date(iso).getTime() : NaN;
+    if (isNaN(d)) return '';
+    const m = Math.floor((Date.now() - d) / 60000);
+    if (m < 1) return 'gerade eben';
+    if (m < 60) return `vor ${m} Min.`;
+    if (m < 1440) return `vor ${Math.floor(m / 60)} Std.`;
+    const t = Math.floor(m / 1440);
+    return `vor ${t} ${t === 1 ? 'Tag' : 'Tagen'}`;
+  };
+  const bkDauer = (sek) => {
+    if (sek == null) return '';
+    const h = Math.floor(sek / 3600), m = Math.floor((sek % 3600) / 60), r = sek % 60;
+    return h ? `${h} Std. ${m} Min.` : m ? `${m} Min. ${r} Sek.` : `${r} Sek.`;
+  };
+  const bkSumme = (j) => {
+    if (j.summary && (j.summary.files || j.summary.folders || j.summary.size)) {
+      return `${j.summary.files.toLocaleString('de-DE')} Dateien, ${j.summary.folders.toLocaleString('de-DE')} Ordner · ${esc(j.summary.text)}`;
+    }
+    if (j.summary) return 'Nichts gesichert (0 B)';
+    return j.bytes ? fmtB(j.bytes) : '–';
+  };
+
   const isOn = (st) => !!st && st.state === 'on';
   const isUnavail = (st) => !st || st.state === 'unavailable' || st.state === 'unknown';
 
@@ -43820,7 +43872,14 @@ function hpAktivieren(Klasse, opt = {}) {
     }
     .icon.on { background:#e8c766; color:#3a3a3a; }
     .icon ha-icon { --mdc-icon-size:24px; }
-    .total { display:flex; align-items:center; gap:4px; font-size:13px; font-weight:600; color:#d6d6d6; }
+    .topr { display:flex; align-items:center; justify-content:flex-end; gap:8px; min-width:0; flex:1; }
+    .total { display:flex; align-items:center; gap:4px; font-size:13px; font-weight:600; color:#d6d6d6; flex:0 0 auto; }
+    .bkp { display:flex; align-items:center; gap:5px; min-width:0; border:none; border-radius:14px; padding:5px 9px;
+      font:inherit; font-size:12px; font-weight:600; cursor:pointer; color:var(--bk,#9a9a9a);
+      background:color-mix(in srgb, var(--bk,#9a9a9a) 15%, transparent); }
+    .bkp span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+    .bkp ha-icon { --mdc-icon-size:15px; flex:0 0 auto; }
+    .bkp[hidden] { display:none; }
     .total ha-icon { --mdc-icon-size:15px; color:#bdbdbd; }
 
     .servers { display:grid; grid-template-columns:repeat(var(--n,3),minmax(0,1fr)); gap:6px; }
@@ -43953,6 +44012,57 @@ function hpAktivieren(Klasse, opt = {}) {
       font-family:inherit; background:none; color:#e6e6e6; transition:all .15s; }
     .rng:hover { background:rgba(255,255,255,0.06); }
     .rng.act { background:var(--sk-akzent, #efeae2); color:var(--sk-akzent-text, #222); }
+    .hbtn.bkb { color:var(--bk,#9a9a9a); background:color-mix(in srgb, var(--bk,#9a9a9a) 16%, transparent); }
+    .bkd { width:8px; height:8px; border-radius:50%; background:var(--bk,#9a9a9a); flex:0 0 auto; }
+    .dt.bk { width:min(860px,96vw); color:#fff; }
+    @media (max-width:560px) {
+      .hbtn.bkb, .hbtn.lgt { font-size:0; gap:5px; padding:0 11px; }
+      .hbtn.bkb .bkd { width:8px; height:8px; }
+    }
+    .bk-x { width:40px; height:40px; border-radius:50%; border:none; cursor:pointer; flex:0 0 auto;
+      background:rgba(255,255,255,0.1); color:#e0e0e0; display:flex; align-items:center; justify-content:center; }
+    .bk-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-bottom:14px; }
+    .bk-box { background:var(--sk-blockbg, #232325); border-radius:18px; padding:12px 14px; border:1px solid rgba(255,255,255,0.05); min-width:0; }
+    .bk-k { font-size:12px; color:#9a9a9a; margin-bottom:4px; }
+    .bk-v { font-size:18px; font-weight:700; }
+    .bk-st { display:flex; align-items:center; gap:6px; color:var(--bk,#e6e6e6); font-size:16px; }
+    .bk-st ha-icon { --mdc-icon-size:22px; }
+    .bk-s { font-size:12px; color:#9a9a9a; margin-top:3px; overflow-wrap:anywhere; }
+    .bk-bar { height:7px; border-radius:4px; background:rgba(255,255,255,0.1); margin:8px 0 2px; overflow:hidden; }
+    .bk-bar i { display:block; height:100%; border-radius:4px; }
+    .bk-fl { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 12px; }
+    .bk-f { border:none; border-radius:16px; padding:7px 12px; cursor:pointer; font:inherit; font-size:13px; font-weight:600;
+      background:rgba(255,255,255,0.08); color:#e6e6e6; }
+    .bk-f b { opacity:.7; font-weight:600; }
+    .bk-f.act { background:var(--sk-akzent, #efeae2); color:var(--sk-akzent-text, #222); }
+    .bk-job { background:var(--sk-blockbg, #232325); border-radius:20px; padding:14px; margin-bottom:12px;
+      border:1px solid color-mix(in srgb, var(--bk,#888) 35%, transparent); }
+    .bk-jh { display:flex; align-items:center; gap:10px; }
+    .bk-jh > ha-icon { --mdc-icon-size:26px; color:var(--bk,#9a9a9a); flex:0 0 auto; }
+    .bk-jt { flex:1; min-width:0; }
+    .bk-jn { font-size:16px; font-weight:700; overflow-wrap:anywhere; }
+    .bk-badge { font-size:12px; font-weight:700; border-radius:12px; padding:4px 10px; color:var(--bk,#9a9a9a);
+      background:color-mix(in srgb, var(--bk,#9a9a9a) 16%, transparent); white-space:nowrap; }
+    .bk-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px; margin-top:10px; }
+    .bk-facts div { font-size:12px; color:#9a9a9a; display:flex; flex-direction:column; gap:2px; }
+    .bk-facts b { font-size:13.5px; color:#e6e6e6; font-weight:600; }
+    .bk-h { font-size:12px; font-weight:700; color:#bdbdbd; margin:14px 0 6px; text-transform:uppercase; letter-spacing:.04em; }
+    .bk-list { display:flex; flex-direction:column; gap:4px; }
+    .bk-row { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.35; padding:4px 0; }
+    .bk-row > ha-icon { --mdc-icon-size:18px; color:var(--bk,#8d8d8d); flex:0 0 auto; margin-top:1px; }
+    .bk-row > div { min-width:0; overflow-wrap:anywhere; }
+    .bk-m { font-size:12px; color:var(--bk,#9a9a9a); }
+    .bk-hist { display:flex; flex-wrap:wrap; gap:6px; }
+    .bk-hist span { display:flex; align-items:center; gap:5px; font-size:12px; color:#cfcfcf; border-radius:10px; padding:3px 8px;
+      background:rgba(255,255,255,0.06); }
+    .bk-hist i { width:8px; height:8px; border-radius:50%; background:var(--bk,#888); }
+    .bk-foot { text-align:center; margin:6px 0 2px; }
+    .bk-empty { text-align:center; color:#9a9a9a; font-size:14px; line-height:1.5; padding:26px 8px; }
+    .bk-empty ha-icon { --mdc-icon-size:44px; display:block; margin:0 auto 10px; color:#6f6f6f; }
+    .bk-su, .bk-copy { display:block; margin:10px auto 0; border:none; border-radius:16px; padding:8px 14px; cursor:pointer;
+      font:inherit; font-size:13px; font-weight:600; background:rgba(255,255,255,0.1); color:#e6e6e6; }
+    .bk-setup { background:var(--sk-blockbg, #232325); border-radius:16px; padding:12px; margin-top:10px; text-align:center; }
+    .bk-url { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; color:#e6e6e6; margin-top:8px; overflow-wrap:anywhere; user-select:all; }
     .dt-link { display:block; margin:12px auto 0; background:none; border:none; cursor:pointer; color:#9a9a9a;
       font-size:12px; font-family:inherit; text-decoration:underline; }
 
@@ -44005,6 +44115,7 @@ function hpAktivieren(Klasse, opt = {}) {
       });
       this._history = {};
       this._built = false;
+      this._bkLaden(true);
       this._renderTile();
       if (this._popup) {
         this._renderPopup();
@@ -44016,11 +44127,13 @@ function hpAktivieren(Klasse, opt = {}) {
       const old = this._hass;
       this._hass = h;
       if (!this._config) return;
+      this._bkLaden();
       if (!old || this._changed(old, h)) {
         this._renderTile();
         if (this._popup) {
           this._renderPopup();
           this._renderDetail();
+          this._renderBackup();
         }
       }
     }
@@ -44059,7 +44172,10 @@ function hpAktivieren(Klasse, opt = {}) {
         <ha-card class="tile">
           <div class="top">
             <div class="icon"><ha-icon></ha-icon></div>
-            <div class="total"><ha-icon icon="mdi:flash"></ha-icon><span></span></div>
+            <div class="topr">
+              <button class="bkp" hidden><ha-icon></ha-icon><span></span></button>
+              <div class="total"><ha-icon icon="mdi:flash"></ha-icon><span></span></div>
+            </div>
           </div>
           <div class="servers"></div>
           <div class="bottom">
@@ -44072,6 +44188,11 @@ function hpAktivieren(Klasse, opt = {}) {
         </ha-card>`;
       const card = this.shadowRoot.querySelector('ha-card');
       card.addEventListener('click', () => this._openPopup());
+      this.shadowRoot.querySelector('.bkp').addEventListener('click', (e) => {
+        e.stopPropagation();
+        this._openPopup();
+        this._openBackup();
+      });
       this.shadowRoot.querySelector('.light').addEventListener('click', (e) => {
         e.stopPropagation();
         this._toggleLight();
@@ -44092,6 +44213,7 @@ function hpAktivieren(Klasse, opt = {}) {
       ic.classList.toggle('on', on > 0);
       ic.querySelector('ha-icon').setAttribute('icon', c.icon);
       r.querySelector('.total span').textContent = fmtW(total);
+      this._renderBkPill(r.querySelector('.bkp'));
       r.querySelector('.name').textContent = c.name;
       const sub = r.querySelector('.sub');
       sub.textContent = on > 0 ? `${on} von ${count} an` : 'Alle aus';
@@ -44140,6 +44262,7 @@ function hpAktivieren(Klasse, opt = {}) {
           </div>
         </div>
         <div class="dt-layer"></div>
+        <div class="bk-layer"></div>
         <div class="cf-layer"></div>`;
       document.body.appendChild(host);
       this._popup = { host, root };
@@ -44148,6 +44271,7 @@ function hpAktivieren(Klasse, opt = {}) {
       this._onKey = (e) => {
         if (e.key !== 'Escape') return;
         if (this._pending != null) this._closeConfirm();
+        else if (this._bkOpen) this._closeBackup();
         else if (this._detail) this._closeDetail();
         else this._closePopup();
       };
@@ -44166,12 +44290,29 @@ function hpAktivieren(Klasse, opt = {}) {
       this._popup = null;
       this._pending = null;
       this._detail = null;
+      this._bkOpen = null;
     }
 
     _popupClick(e) {
       const path = e.composedPath();
       const target = path[0];
       const find = (cls) => path.find((n) => n.classList && n.classList.contains(cls));
+
+      // Backup-Pop-up
+      if (this._bkOpen) {
+        if (find('bk-x') || (target.classList && target.classList.contains('bk-back'))) { this._closeBackup(); return; }
+        const fl = find('bk-f');
+        if (fl) { this._bkOpen.f = fl.dataset.f; this._renderBackup(); return; }
+        if (find('bk-su')) { this._bkOpen.setup = !this._bkOpen.setup; this._renderBackup(); return; }
+        const cp = find('bk-copy');
+        if (cp) {
+          const fertig = () => { this._bkOpen.copied = true; this._renderBackup(); };
+          if (navigator.clipboard) navigator.clipboard.writeText(cp.dataset.url).then(fertig, () => {});
+          return;
+        }
+        if (find('bk')) return;
+      }
+      if (find('bkb')) { this._openBackup(); return; }
 
       if (find('cf-yes')) {
         const s = this._config.server[this._pending];
@@ -44264,6 +44405,15 @@ function hpAktivieren(Klasse, opt = {}) {
         ? `<button class="hbtn lgt ${isOn(this._st(c.light)) ? 'on' : ''}"><ha-icon icon="${esc(c.light_icon || 'mdi:lightbulb')}"></ha-icon>Licht</button>`
         : '';
 
+      let bkBtn = '';
+      if (this._bkPopup()) {
+        const bi = this._bkInfo();
+        if (!bi || !bi.hidden) {
+          const BS = bi ? bkSt(bi.st) : bkSt('unknown');
+          bkBtn = `<button class="hbtn bkb" style="--bk:${BS.c}" title="${bi ? esc(this._bkText(bi)) : 'Backup'}"><ha-icon icon="mdi:backup-restore"></ha-icon>Backup<i class="bkd"></i></button>`;
+        }
+      }
+
       skFarbenAnwenden(this._popup.host, c);
 
       r.querySelector('.head').innerHTML = `
@@ -44272,7 +44422,7 @@ function hpAktivieren(Klasse, opt = {}) {
           <div class="h-name">${esc(c.name)}</div>
           <div class="h-sub">${on} von ${count} an · Gesamt <b>${fmtW(total)}</b></div>
         </div>
-        ${lightBtn}
+        ${bkBtn}${lightBtn}
         <button class="hbtn close" title="Schließen"><ha-icon icon="mdi:close"></ha-icon></button>`;
 
       const now = Date.now();
@@ -44314,6 +44464,203 @@ function hpAktivieren(Klasse, opt = {}) {
             </div>
           </div>`;
       }).join('');
+    }
+
+    /* ----- Backup (Veeam) -----
+     * Der Backup-Rechner schickt seinen Stand per Skript an HasOS (Webhook); die Karte liest
+     * den zuletzt gespeicherten Bericht (hasos/backup_overview) und zeigt ihn auch, wenn der
+     * Rechner gerade aus ist. */
+    _bkAn() { return !!(this._config && this._config.backup); }
+    _bkKachel() { return this._bkAn() && this._config.backup_kachel !== false; }
+    _bkPopup() { return this._bkAn() && this._config.backup_popup !== false; }
+
+    _bkLaden(force) {
+      if (!this._hass || !this._bkAn()) return;
+      const jetzt = Date.now();
+      if (this._bkBusy || (!force && this._bkTs && jetzt - this._bkTs < 60000)) return;
+      this._bkBusy = true;
+      this._hass.callWS({ type: 'hasos/backup_overview' }).then((r) => {
+        this._bk = r || {};
+        this._bkBusy = false;
+        this._bkTs = Date.now();
+        this._bkErr = false;
+        this._renderTile();
+        if (this._popup) { this._renderPopup(); this._renderBackup(); }
+      }).catch(() => {
+        this._bkBusy = false;
+        this._bkTs = Date.now();
+        this._bkErr = true;
+        if (this._popup) this._renderBackup();
+      });
+    }
+
+    /* Stand des letzten Berichts: Status, ob der Backup-Rechner jetzt erreichbar ist, ob er veraltet ist */
+    _bkInfo() {
+      const c = this._config;
+      const rep = this._bk && this._bk.report;
+      if (!rep) return null;
+      const markiert = c.server.filter((s) => s.backup_server && s.switch);
+      const empfang = this._bk.received ? new Date(this._bk.received).getTime() : 0;
+      const online = markiert.length ? markiert.some((s) => isOn(this._st(s.switch))) : Date.now() - empfang < 30 * 60000;
+      const lauf = rep.last_run ? new Date(rep.last_run).getTime() : 0;
+      const tage = Math.max(1, Number(c.backup_veraltet_tage) || 8);
+      let st = BK[rep.status] ? rep.status : 'unknown';
+      if (st === 'running' && !online && Date.now() - empfang > 30 * 60000) st = 'aborted';
+      if ((st === 'success' || st === 'unknown') && (!lauf || Date.now() - lauf > tage * 86400000)) st = 'stale';
+      return { rep, st, online, hidden: !online && !!c.backup_offline_ausblenden };
+    }
+
+    _bkText(info) {
+      const c = this._config;
+      const teile = [`Backup ${bkSt(info.st).k}`];
+      if (info.rep.last_run && info.st !== 'running') teile.push(bkRel(info.rep.last_run));
+      if (!info.online && c.backup_offline_hinweis !== false) teile.push('Server aus');
+      return teile.join(' · ');
+    }
+
+    _renderBkPill(pill) {
+      const info = this._bkKachel() ? this._bkInfo() : null;
+      if (!info || info.hidden) { pill.hidden = true; return; }
+      const S = bkSt(info.st);
+      pill.hidden = false;
+      pill.style.setProperty('--bk', S.c);
+      pill.querySelector('ha-icon').setAttribute('icon', S.i);
+      const text = this._bkText(info);
+      pill.querySelector('span').textContent = text;
+      pill.title = `${text} – antippen für Details`;
+    }
+
+    _openBackup() {
+      if (!this._popup || this._bkOpen) return;
+      this._bkOpen = { f: 'alle', setup: false };
+      this._renderBackup();
+      this._bkLaden(true);
+      if (this._bkId === undefined) {
+        this._bkId = null;
+        this._hass.callWS({ type: 'hasos/backup_setup' }).then((r) => {
+          this._bkId = (r && r.webhook_id) || null;
+          this._renderBackup();
+        }).catch(() => { this._bkId = null; });
+      }
+    }
+
+    _closeBackup() {
+      this._bkOpen = null;
+      if (this._popup) this._popup.root.querySelector('.bk-layer').innerHTML = '';
+    }
+
+    _renderBackup() {
+      if (!this._popup || !this._bkOpen || !this._hass) return;
+      const o = this._bkOpen;
+      const info = this._bkInfo();
+      const lay = this._popup.root.querySelector('.bk-layer');
+      const alt = lay.querySelector('.bk');
+      const scroll = alt ? alt.scrollTop : 0;
+      let url = '';
+      if (this._bkId) {
+        const pfad = `/api/webhook/${this._bkId}`;
+        url = this._hass.hassUrl ? this._hass.hassUrl(pfad) : location.origin + pfad;
+      }
+      const setupBox = this._bkId ? `
+        <button class="bk-su">${o.setup ? 'Einrichtung ausblenden' : 'Einrichtung anzeigen'}</button>
+        ${o.setup || !info ? `<div class="bk-setup">
+          <div class="bk-s">Diese Adresse trägst du im Skript auf dem Backup-Rechner ein. Sie funktioniert nur im Heimnetz.</div>
+          <div class="bk-url">${esc(url)}</div>
+          <button class="bk-copy" data-url="${esc(url)}">${o.copied ? 'Kopiert ✓' : 'Adresse kopieren'}</button>
+        </div>` : ''}` : '';
+
+      let body;
+      if (!info) {
+        body = `<div class="bk-empty"><ha-icon icon="mdi:backup-restore"></ha-icon>
+          <div>${this._bkErr ? 'Die Backup-Daten konnten nicht geladen werden.<br>Ist HasOS auf dem neuesten Stand?' : 'Noch kein Backup-Bericht empfangen.<br>Richte das Skript auf dem Backup-Rechner ein, dann erscheint hier der Stand.'}</div></div>${setupBox}`;
+      } else {
+        const rep = info.rep;
+        const S = bkSt(info.st);
+        const alle = rep.jobs.flatMap((j) => j.entries);
+        const zahl = (st) => alle.filter((e) => e.s === st).length;
+        const gesamt = rep.jobs.reduce((a, j) => a + (j.bytes || 0), 0);
+        const filt = o.f || 'alle';
+        const passt = (e) => filt === 'alle' || (filt === 'fehler' && e.s === 'error') || (filt === 'warnung' && e.s === 'warning') || (filt === 'erfolg' && e.s === 'success');
+        const chips = [['alle', 'Alle', alle.length], ['fehler', 'Fehler', zahl('error')], ['warnung', 'Warnungen', zahl('warning')], ['erfolg', 'Erfolgreich', zahl('success')]]
+          .map(([k, l, n]) => `<button class="bk-f ${filt === k ? 'act' : ''}" data-f="${k}">${l} <b>${n}</b></button>`).join('');
+        const repos = (rep.repositories || []).map((rp) => {
+          const belegt = rp.total != null && rp.free != null ? rp.total - rp.free : null;
+          const pct = belegt != null && rp.total ? Math.round((belegt / rp.total) * 100) : null;
+          return `<div class="bk-box">
+            <div class="bk-k">Speicher · ${esc(rp.name)}</div>
+            <div class="bk-v">${rp.free != null ? fmtB(rp.free) + ' frei' : '–'}</div>
+            ${pct != null ? `<div class="bk-bar"><i style="width:${pct}%;background:${pct >= 95 ? '#e06c6c' : pct >= 85 ? '#e0a92e' : '#6dbf94'}"></i></div>
+              <div class="bk-s">${fmtB(belegt)} belegt von ${fmtB(rp.total)} (${pct} %)</div>` : ''}
+            ${rp.path ? `<div class="bk-s">${esc(rp.path)}</div>` : ''}
+          </div>`;
+        }).join('');
+        const jobs = rep.jobs.map((j) => {
+          const JS = bkSt(j.result === 'running' && !info.online ? 'aborted' : j.result);
+          const ents = j.entries.filter(passt);
+          const objs = j.objects.length ? j.objects : j.sources.map((n) => ({ name: n, status: 'info', message: '' }));
+          return `<div class="bk-job" style="--bk:${JS.c}">
+            <div class="bk-jh">
+              <ha-icon icon="${JS.i}"></ha-icon>
+              <div class="bk-jt"><div class="bk-jn">${esc(j.name)}</div>
+                <div class="bk-s">${esc(j.type)}${j.type ? ' · ' : ''}${j.start ? `${bkZeit(j.start)}${j.end ? ' – ' + bkZeit(j.end).slice(-5) : ''}` : 'Zeit unbekannt'}${j.duration != null ? ' · ' + bkDauer(j.duration) : ''}</div></div>
+              <span class="bk-badge">${JS.l}</span>
+            </div>
+            ${j.progress != null && j.result === 'running' ? `<div class="bk-bar"><i style="width:${j.progress}%;background:#6aa8e8"></i></div>` : ''}
+            <div class="bk-facts">
+              <div><span>Gesichert</span><b>${bkSumme(j)}</b></div>
+              <div><span>Letzter Erfolg</span><b>${j.last_success ? bkZeit(j.last_success) + ' · ' + bkRel(j.last_success) : 'noch keiner bekannt'}</b></div>
+              ${j.next_run ? `<div><span>Nächster Lauf</span><b>${bkZeit(j.next_run)}</b></div>` : ''}
+            </div>
+            ${objs.length ? `<div class="bk-h">Was gesichert wird</div><div class="bk-list">${objs.map((x) => {
+              const E = BK_ENTRY[x.status] || BK_ENTRY.info;
+              return `<div class="bk-row" style="--bk:${E.c}"><ha-icon icon="${E.i}"></ha-icon><div><div>${esc(x.name)}</div>${x.message ? `<div class="bk-m">${esc(x.message)}</div>` : ''}</div></div>`;
+            }).join('')}</div>` : ''}
+            <div class="bk-h">Meldungen</div>
+            <div class="bk-list">${ents.length ? ents.map((e) => {
+              const E = BK_ENTRY[e.s] || BK_ENTRY.info;
+              return `<div class="bk-row" style="--bk:${E.c}"><ha-icon icon="${E.i}"></ha-icon><div><div>${esc(e.t)}</div>${e.d ? `<div class="bk-m">${esc(e.d)}</div>` : ''}</div></div>`;
+            }).join('') : '<div class="bk-s">Keine Meldungen in dieser Auswahl.</div>'}</div>
+            ${j.history.length ? `<div class="bk-h">Letzte Läufe</div><div class="bk-hist">${j.history.map((h) => {
+              const HS = bkSt(h.result);
+              return `<span style="--bk:${HS.c}" title="${HS.l}"><i></i>${bkZeit(h.end || h.start)}</span>`;
+            }).join('')}</div>` : ''}
+          </div>`;
+        }).join('');
+        const hinweis = info.online ? 'Backup-Rechner ist erreichbar' : 'Backup-Rechner ist aus – gezeigt wird der letzte Stand';
+        body = `
+          <div class="bk-grid">
+            <div class="bk-box" style="--bk:${S.c}"><div class="bk-k">Status</div>
+              <div class="bk-v bk-st"><ha-icon icon="${S.i}"></ha-icon>${S.l}</div>
+              <div class="bk-s">${hinweis}</div></div>
+            <div class="bk-box"><div class="bk-k">Letzter Lauf</div>
+              <div class="bk-v">${rep.last_run ? bkRel(rep.last_run) : '–'}</div>
+              <div class="bk-s">${bkZeit(rep.last_run)}</div></div>
+            <div class="bk-box"><div class="bk-k">Gesichert</div>
+              <div class="bk-v">${gesamt ? fmtB(gesamt) : rep.jobs.length === 1 ? bkSumme(rep.jobs[0]) : '–'}</div>
+              <div class="bk-s">im letzten Lauf</div></div>
+            ${repos}
+          </div>
+          <div class="bk-fl">${chips}</div>
+          ${jobs}
+          <div class="bk-s bk-foot">Bericht von ${esc(rep.host || 'Backup-Rechner')} · empfangen ${bkZeit(this._bk.received)}</div>
+          ${setupBox}`;
+      }
+      lay.innerHTML = `
+        <div class="dt-back bk-back">
+          <div class="dt bk">
+            <div class="dt-head">
+              <div class="dt-ic ${info && info.st === 'success' ? 'on' : ''}"><ha-icon icon="mdi:backup-restore"></ha-icon></div>
+              <div class="dt-txt">
+                <div class="dt-name">Backup</div>
+                <div class="dt-sub">${info ? esc(this._bkText(info)) : 'Veeam Backup &amp; Replication'}</div>
+              </div>
+              <button class="bk-x" title="Schließen"><ha-icon icon="mdi:close"></ha-icon></button>
+            </div>
+            ${body}
+          </div>
+        </div>`;
+      const neu = lay.querySelector('.bk');
+      if (neu) neu.scrollTop = scroll;
     }
 
     /* ----- Verlaufs-Pop-up ----- */
@@ -44478,18 +44825,27 @@ function hpAktivieren(Klasse, opt = {}) {
   }
 
   /* ---------- Editor ---------- */
-  const mainSchema = () => [
+  const mainSchema = (c) => [
     { name: 'name', selector: { text: {} } },
     { name: 'icon', selector: { icon: {} } },
     { name: 'light', selector: { entity: { domain: ['light', 'switch'] } } },
     { name: 'light_icon', selector: { icon: {} } },
     { name: 'hours', selector: { number: { min: 1, max: 168, mode: 'box', unit_of_measurement: 'h' } } },
+    { name: 'backup', selector: { boolean: {} } },
+    ...(c && c.backup ? [
+      { name: 'backup_kachel', selector: { boolean: {} } },
+      { name: 'backup_popup', selector: { boolean: {} } },
+      { name: 'backup_offline_hinweis', selector: { boolean: {} } },
+      { name: 'backup_offline_ausblenden', selector: { boolean: {} } },
+      { name: 'backup_veraltet_tage', selector: { number: { min: 1, max: 60, mode: 'box', unit_of_measurement: 'Tage' } } },
+    ] : []),
   ];
   const SRV_SCHEMA = [
     { name: 'name', selector: { text: {} } },
     { name: 'switch', selector: { entity: { domain: ['switch', 'input_boolean'] } } },
     { name: 'power', selector: { entity: { domain: 'sensor' } } },
     { name: 'icon', selector: { icon: {} } },
+    { name: 'backup_server', selector: { boolean: {} } },
   ];
   const LABELS = {
     name: 'Name',
@@ -44499,6 +44855,13 @@ function hpAktivieren(Klasse, opt = {}) {
     hours: 'Zeitraum Graph',
     switch: 'Schalter',
     power: 'Verbrauchssensor (W)',
+    backup: 'Backup-Status anzeigen (Veeam)',
+    backup_kachel: 'Backup-Status auf der Kachel zeigen',
+    backup_popup: 'Knopf „Backup“ im Pop-up zeigen',
+    backup_offline_hinweis: 'Hinweis „Server aus“ zeigen, wenn der Backup-Rechner nicht erreichbar ist',
+    backup_offline_ausblenden: 'Backup ganz ausblenden, solange der Backup-Rechner aus ist',
+    backup_veraltet_tage: 'Als veraltet markieren nach (Tage ohne Backup)',
+    backup_server: 'Das ist der Backup-Rechner (zeigt „Server aus“, wenn er aus ist)',
   };
 
   const EDITOR_CSS = `
@@ -44552,6 +44915,9 @@ function hpAktivieren(Klasse, opt = {}) {
 
     _mainData() {
       const { server, type, ...rest } = this._config;
+      if (rest.backup) {
+        return { backup_kachel: true, backup_popup: true, backup_offline_hinweis: true, backup_veraltet_tage: 8, ...rest };
+      }
       return rest;
     }
 
@@ -44576,7 +44942,7 @@ function hpAktivieren(Klasse, opt = {}) {
 
       const mainForm = this._form('main', mainSchema(this._config), this._mainData(), (v) => {
         const neu = { ...this._config, server: this._config.server };
-        mainSchema().forEach((s) => { if (v[s.name] === undefined || v[s.name] === '') delete neu[s.name]; else neu[s.name] = v[s.name]; });
+        mainSchema({ backup: true }).forEach((s) => { if (v[s.name] === undefined || v[s.name] === '') delete neu[s.name]; else neu[s.name] = v[s.name]; });
         this._config = neu;
         this._emit();
       });
@@ -44667,7 +45033,7 @@ function hpAktivieren(Klasse, opt = {}) {
     window.customCards.push({
       type: 'server-karte',
       name: 'Server-Karte',
-      description: 'Server-Übersicht mit Pop-up, Ausschalt-Bestätigung, Verbrauchsgraph und Licht',
+      description: 'Server-Übersicht mit Pop-up, Ausschalt-Bestätigung, Verbrauchsgraph, Licht und optional Veeam-Backup-Status',
       preview: true,
     });
   }
@@ -44675,7 +45041,7 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c SERVER-KARTE %c v${VERSION} `, 'background:#6dbf94;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("server-karte 1.12.2");
+  __hasosKarten.push("server-karte 1.13.0");
 } catch (e) {
   console.error("HasOS: server-karte konnte nicht geladen werden", e);
 }
@@ -51073,7 +51439,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.23.0 ",
+  "%c HasOS %c v2.24.0 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
