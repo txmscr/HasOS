@@ -10,12 +10,13 @@
   ],
   "config_flow": true,
   "dependencies": [
-    "http"
+    "http",
+    "webhook"
   ],
   "documentation": "https://github.com/txmscr/HasOS",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/txmscr/HasOS/issues",
   "requirements": [],
-  "version": "2.23.0"
+  "version": "2.24.0"
 }

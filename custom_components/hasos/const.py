@@ -5,7 +5,7 @@ from datetime import timedelta
 from typing import Any, Protocol
 
 DOMAIN = "hasos"
-VERSION = "2.23.0"
+VERSION = "2.24.0"
 
 # Art eines Eintrags: ohne Angabe die Paketverfolgung (wie vor v2.1.0), sonst "abfall".
 CONF_TYP = "typ"
@@ -196,6 +196,7 @@ NOTIFY_SERVICE_ALL = "notify"
 NOTIFY_APP_SERVICE_PREFIX = "mobile_app_"
 
 STORAGE_KEY = DOMAIN
+BACKUP_STORAGE_KEY = f"{DOMAIN}_backup"
 STORAGE_VERSION = 1
 
 CARD_URL = "/hasos/hasos-pakete-card.js"

@@ -17,6 +17,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
 from .abfall import AbfallCoordinator
+from .backup import async_setup_backup
 from .card_install import BUNDLED_CARD, KARTEN, card_hash, card_url, remove_old_copy
 from .carriers import build_carriers
 from .carriers.base import AuthError, CarrierError
@@ -453,6 +454,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_register_websocket(hass)
     async_register_spotify_websocket(hass)
     async_register_proxmox_websocket(hass)
+    await async_setup_backup(hass)
     return True
 
 

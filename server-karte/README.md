@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für einen Serverraum. Die Kachel zeigt den Zustand und den aktuellen Verbrauch aller Server. Ein Klick darauf öffnet ein Pop-up, in dem du die Server schaltest und den Verbrauchsverlauf siehst.
 
-**Aktuelle Version:** 1.11.0
+**Aktuelle Version:** 1.13.0
 
 ## Schnellstart
 
@@ -40,6 +40,11 @@ server:
   - Verbrauch im Zeitraum als kWh bzw. Wh
   - Zeitraum umschaltbar: 6 Std. / 24 Std. / 7 Tage
   - Link zum normalen Verlaufsfenster von Home Assistant
+- **Backup-Status (optional, Veeam)**
+  - Kachel: Pille mit Status und Zeit des letzten Backups („Backup OK · vor 2 Tagen“), antippbar
+  - Pop-up: Knopf **Backup** öffnet ein Fenster mit allen Fehler-, Warn- und Erfolgsmeldungen, den gesicherten Ordnern (und welche fehlschlugen), freiem Speicher, gesicherter Datenmenge und den letzten Läufen
+  - Zeigt den **zuletzt gespeicherten Stand**, auch wenn der Backup-Rechner aus ist (siehe [Backup-Status](#backup-status-veeam))
+  - Alles einzeln im Editor ein- und ausschaltbar
 - **Visueller Editor** mit Entitätsauswahl, Server hinzufügen, entfernen und sortieren
 - Sensoren in kW werden automatisch in W umgerechnet
 
@@ -49,7 +54,7 @@ server:
 2. Kopiere die Datei nach **`/config/www/`** (z. B. mit dem File-Editor- oder Samba-Add-on). Im Dashboard ist sie dann unter `/local/server-karte.js` erreichbar.
 3. Binde die Ressource ein:
    **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/server-karte.js?v=1.12.2`
+   - URL: `/local/server-karte.js?v=1.13.0`
    - Ressourcentyp: **JavaScript-Modul**
 4. Leere den Browser-Cache:
    - am PC: **Strg + F5** (Mac: Cmd + Shift + R)
@@ -58,7 +63,7 @@ server:
 
 > **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` in der Ressource erhöhen (z. B. `?v=1.3.1`) und den Cache leeren. Sonst lädt der Browser die alte Version.
 
-Kontrolle: In der Browser-Konsole (F12) erscheint beim Laden `SERVER-KARTE v1.7.0`.
+Kontrolle: In der Browser-Konsole (F12) erscheint beim Laden `SERVER-KARTE v1.13.0`.
 
 ## YAML-Beispiel (alle Optionen)
 
@@ -157,6 +162,63 @@ akzent_farbe: "#f1ede4"
 | `akzent` | `standard` / `farbe` | `standard` (Creme) | Akzentfarbe, färbt gewählten Zeitraum in den Verlaufs-Pop-ups |
 | `akzent_farbe` | Farbe | – | bei `farbe`, die Schrift darauf passt sich an |
 
+## Backup-Status (Veeam)
+
+Zeigt den Stand von **Veeam Backup & Replication** (auch die Community Edition) in der Karte. Der Backup-Rechner ist oft aus. Deshalb fragt Home Assistant ihn nicht ab: Ein kleines PowerShell-Skript auf dem Veeam-Rechner schickt den Stand an Home Assistant, HasOS speichert den letzten Bericht dauerhaft. Die Karte zeigt ihn weiter an, auch wenn der Rechner wieder aus ist. Die Adresse (Webhook) funktioniert nur im Heimnetz. Dafür braucht es HasOS ab 2.24.0.
+
+**Einrichten, Schritt für Schritt**
+
+1. **Karte einschalten:** Karte bearbeiten → Schalter **„Backup-Status anzeigen (Veeam)“** an. Beim Server, auf dem Veeam läuft, den Schalter **„Das ist der Backup-Rechner“** setzen (damit „Server aus“ erkannt wird).
+2. **Adresse holen:** Karte öffnen → Pop-up → Knopf **Backup** → **Einrichtung anzeigen** → **Adresse kopieren** (nur für Administratoren sichtbar). Sie sieht aus wie `http://HOME-ASSISTANT-IP:8123/api/webhook/…`. Auf dem Veeam-Rechner muss Home Assistant unter dieser Adresse erreichbar sein.
+3. **Skript auf den Veeam-Rechner:** [`veeam-backup-status.ps1`](veeam-backup-status.ps1) herunterladen und nach `C:\HasOS\` legen. Im Skript oben bei `$WebhookUrl` die kopierte Adresse einfügen.
+4. **Testen:** PowerShell **als Administrator** öffnen und ausführen:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File C:\HasOS\veeam-backup-status.ps1
+   ```
+   Am Ende muss „Bericht gesendet“ stehen. Danach zeigt die Karte den Stand. Fehler stehen in `C:\ProgramData\HasOS\veeam-status.log`.
+5. **Automatisch ausführen:** In derselben PowerShell (Administrator) einfügen. Das Skript läuft dann bei jedem Start des Rechners und danach alle 15 Minuten:
+   ```powershell
+   $aktion = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\HasOS\veeam-backup-status.ps1"'
+   $t1 = New-ScheduledTaskTrigger -AtStartup
+   $t2 = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 15) -RepetitionDuration (New-TimeSpan -Days 3650)
+   $einst = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -MultipleInstances IgnoreNew
+   Register-ScheduledTask -TaskName 'HasOS Veeam-Status' -Action $aktion -Trigger $t1,$t2 -Settings $einst -User 'SYSTEM' -RunLevel Highest
+   Start-ScheduledTask -TaskName 'HasOS Veeam-Status'
+   ```
+   Ob das geklappt hat, zeigt `Get-ScheduledTaskInfo -TaskName 'HasOS Veeam-Status'` (`LastTaskResult` muss `0` sein). Meldet das Skript als SYSTEM Fehler beim Lesen der Veeam-Daten, die Aufgabe stattdessen unter deinem Windows-Benutzer anlegen (`-User` und `-Password` statt `-User 'SYSTEM'`).
+6. **Browser-Cache leeren** (Strg + F5), Ressource `?v=1.13.0`.
+
+**Was angezeigt wird:** Gesamtstatus (Erfolgreich, Mit Warnungen, Fehlgeschlagen, Läuft, Unterbrochen, Veraltet), Zeit des letzten Laufs, gesicherte Datenmenge, freier und belegter Speicher im Repository, je Job Dauer, letzter Erfolg und letzte Läufe, gesicherte Ordner mit Status und Fehlertext sowie alle Meldungen des Protokolls (filterbar nach Fehlern, Warnungen, Erfolg). Ein Ordner, der nicht gesichert wurde, macht den Status rot, auch wenn Veeam den Job nur als Warnung meldet.
+
+```yaml
+type: custom:server-karte
+backup: true
+backup_kachel: true
+backup_popup: true
+backup_offline_hinweis: true
+backup_offline_ausblenden: false
+backup_veraltet_tage: 8
+server:
+  - name: Server 01 (Backup)
+    switch: switch.server_01
+    power: sensor.server_01_leistung
+    backup_server: true
+```
+
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `backup` | ja/nein | `false` | Backup-Status insgesamt ein- oder ausschalten |
+| `backup_kachel` | ja/nein | `true` | Statuspille auf der Kachel zeigen (nur wenn `backup` an ist) |
+| `backup_popup` | ja/nein | `true` | Knopf **Backup** im Pop-up zeigen (nur wenn `backup` an ist) |
+| `backup_offline_hinweis` | ja/nein | `true` | „Server aus“ zeigen, solange der Backup-Rechner nicht erreichbar ist. Der letzte Stand bleibt sichtbar |
+| `backup_offline_ausblenden` | ja/nein | `false` | Backup ganz ausblenden, solange der Backup-Rechner aus ist |
+| `backup_veraltet_tage` | Zahl (1–60) | `8` | Nach so vielen Tagen ohne Lauf wird ein „Erfolgreich“ als **Veraltet** markiert |
+| `backup_server` (unter `server`) | ja/nein | `false` | Dieser Server ist der Backup-Rechner. Ist er aus, gilt das Backup als „offline“. Ohne Markierung gilt der Rechner als offline, wenn seit 30 Minuten kein Bericht kam |
+
+**Für Automationen:** Bei jedem Bericht löst HasOS das Ereignis `hasos_backup_report` aus (`status`: `success`, `warning`, `error`, `running`, `unknown`; dazu `last_run` und `jobs`). Damit lässt sich zum Beispiel eine Handy-Mitteilung bei `error` bauen.
+
+**Hinweise:** Die Kennung in der Adresse ist zufällig und bleibt in Home Assistant. Der Webhook nimmt nur Anfragen aus dem Heimnetz an. Das Skript liest nur (Jobs, Protokoll, Speicher) und ändert nichts in Veeam.
+
 ## Pop-up als Karte
 
 Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
@@ -204,6 +266,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 *Bild folgt.*
 
 ## Changelog
+
+### 1.13.0
+- Neu: optionaler Backup-Status für Veeam Backup & Replication. Pille auf der Kachel, Knopf **Backup** im Pop-up mit allen Meldungen, gesicherten und fehlgeschlagenen Ordnern, freiem Speicher, gesicherter Datenmenge und letzten Läufen. Zeigt den letzten gespeicherten Stand, auch wenn der Backup-Rechner aus ist. Alles im Editor ein- und ausschaltbar (siehe [Backup-Status](#backup-status-veeam)). Braucht HasOS ab 2.24.0.
 
 ### 1.12.2
 - Design IOS: alle Pop-ups und Unter-Pop-ups (z. B. Wetter-Tag) haben jetzt dasselbe dichte, matte Glas wie die anderen Karten, Abdunkelung einheitlich mit Unschärfe.
