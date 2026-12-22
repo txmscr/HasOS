@@ -1,0 +1,62 @@
+# Universal-Karte (`custom:universal-karte`)
+
+Eine Titelkachel für beliebige Karten. Antippen öffnet ein Pop-up, in dem deine Karten im selben 12er-Raster wie auf dem Dashboard liegen. Jede Karte verhält sich wie gewohnt und öffnet ihre eigenen Pop-ups darüber.
+
+**Aktuelle Version:** 1.0.0
+
+## Schnellstart
+
+1. HasOS in HACS aktualisieren, Home Assistant neu starten, Strg+F5.
+2. Karte hinzufügen → **Universal-Karte**.
+3. Im Editor unten eine Karte auswählen. Über **▸** stellst du Breite, Höhe und die Karte selbst ein.
+
+Ohne HasOS-Paket: `universal-karte.js` nach `/config/www/` kopieren und als Ressource (JavaScript-Modul) `/local/universal-karte.js?v=1.0.0` eintragen.
+
+## Vorschau
+
+Test im Browser mit Beispielkarten und nachgebauten Home-Assistant-Elementen, nicht aus Home Assistant.
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300"> | <img src="images/popup.png" width="300"> |
+
+## Breite und Höhe
+
+Das Pop-up ist normal 540 px breit. Stellst du eine Karte auf mehr als 12 Spalten, wird es breiter (24 Spalten ≈ 1056 px), höchstens bildschirmbreit. 12er-Karten stehen dann nebeneinander. Ragt ein Inhalt mit fester Breite über seine Zelle hinaus, wächst das Pop-up ebenfalls. Am Handy bleibt alles bildschirmbreit. Die Höhe wächst mit den Karten, danach wird gescrollt.
+
+## YAML-Beispiel
+
+```yaml
+type: custom:universal-karte
+name: Wohnzimmer
+icon: mdi:sofa
+cards:
+  - type: weather-forecast
+    entity: weather.zuhause
+    grid_options:
+      columns: 12
+      rows: auto
+  - type: tile
+    entity: light.wohnzimmer
+    grid_options:
+      columns: 6
+      rows: 1
+```
+
+## Optionen
+
+| Option | Standard | Beschreibung |
+|---|---|---|
+| `name` | Meine Karten | Titel der Kachel und des Pop-ups |
+| `icon` | `mdi:view-dashboard-outline` | Icon der Kachel |
+| `cards` | `[]` | Beliebige Lovelace-Karten |
+| `cards[].grid_options.columns` | wie die Karte es vorgibt | Breite, 1–36 oder `full` (= 12) |
+| `cards[].grid_options.rows` | wie die Karte es vorgibt | Höhe in Rasterzeilen (56 px) oder `auto` |
+| `popup_width` | automatisch | Feste Breite des Pop-ups, z. B. `800px` (nur im Code-Editor) |
+| `design` | `global` | `modern`, `ios`, `tec`, `silence`, `signal` |
+
+Farben wie bei allen HasOS-Karten im Editor unter **Farben**.
+
+## Changelog
+
+- **1.0.0**: Erste Version.
