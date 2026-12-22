@@ -9,7 +9,7 @@
  * HasOS-Integration „Proxmox VE“ (API-Token bleibt in Home Assistant).
  */
 (() => {
-  const VERSION = '1.2.0';
+  const VERSION = '1.3.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -1321,6 +1321,7 @@ function hpAktivieren(Klasse, opt = {}) {
       display:grid; grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr)); grid-auto-flow:row dense; align-content:start; gap:12px 16px; color:#fff; -webkit-tap-highlight-color:transparent;
     }
     .tb { display:flex; flex-direction:column; gap:12px; min-width:0; }
+    ha-card.tile [hidden] { display:none !important; }
     .tb.voll { grid-column:1 / -1; }
     ${BAR_CSS}
     .kopf { display:flex; align-items:center; gap:12px; cursor:pointer; }
@@ -1555,8 +1556,15 @@ function hpAktivieren(Klasse, opt = {}) {
     }
     getCardSize() { return 6; }
     getGridOptions() { return { columns: 12, rows: 6, min_columns: 6, min_rows: 3 }; }
-    connectedCallback() { if (this._config) { if (this._hass) this._laden(); this._timerNeu(); } }
+    connectedCallback() {
+      if (window.ResizeObserver) {
+        if (!this._ro) this._ro = new ResizeObserver(() => requestAnimationFrame(() => this._anpassen()));
+        this._ro.observe(this);
+      }
+      if (this._config) { if (this._hass) this._laden(); this._timerNeu(); }
+    }
     disconnectedCallback() {
+      if (this._ro) this._ro.disconnect();
       clearInterval(this._timer);
       this._timer = null;
       this._closePopup();
@@ -1812,9 +1820,28 @@ function hpAktivieren(Klasse, opt = {}) {
       card.innerHTML = this._config.kachel.filter((b) => b.an !== false).map((b) => {
         const h = this._tileBlock(b);
         /* Kopf und Listen über die volle Breite, kleine Blöcke (Zähler, Auslastung, Hinweise) nebeneinander */
-        return h ? `<div class="tb ${b.typ === 'kopf' || b.typ === 'liste' ? 'voll' : ''}">${h}</div>` : '';
+        return h ? `<div class="tb tb-${b.typ} ${h.includes('class="h ok"') ? 'tb-ok' : ''} ${b.typ === 'kopf' || b.typ === 'liste' ? 'voll' : ''}">${h}</div>` : '';
       }).join('')
         || '<div class="leer">Keine Blöcke aktiv. Im Editor unter „Titel-Kachel“ hinzufügen.</div>';
+      this._anpassen();
+    }
+    /* Kleine Kachel: Inhalte weglassen statt verkleinern. Zuerst „Alles in Ordnung“ und Listenzeilen, dann Hinweise, Zähler, Auslastung. */
+    _anpassen() {
+      const card = this.shadowRoot && this.shadowRoot.querySelector('ha-card');
+      if (!card || this._heAn || !card.clientHeight) return;
+      card.querySelectorAll('[hidden]').forEach((e) => { e.hidden = false; });
+      const passt = () => card.scrollHeight <= card.clientHeight + 1;
+      const weg = [];
+      for (const sel of ['.tb-ok', '.liste .z', '.tb-liste', '.tb-hinweise', '.tb-zaehler', '.tb-auslastung']) {
+        for (const el of [...card.querySelectorAll(sel)].reverse()) {
+          if (passt()) break;
+          el.hidden = true;
+          weg.push(el);
+        }
+      }
+      /* Was neben einem höheren Block doch Platz hat, wieder einblenden */
+      for (const el of weg.reverse()) { if (el.classList.contains('tb-ok') && card.querySelector('.tb-zaehler[hidden]')) continue; el.hidden = false; if (!passt()) el.hidden = true; }
+      card.querySelectorAll('.tb-liste').forEach((b) => { if (b.querySelector('.z') && !b.querySelector('.z:not([hidden])')) b.hidden = true; });
     }
 
     /* ----- Pop-up: Rahmen, Navigation ----- */
@@ -2953,7 +2980,6 @@ function hpAktivieren(Klasse, opt = {}) {
   }
 
   /* ---------- Registrierung ---------- */
-  hpAktivieren(ProxmoxKarte);
   hfEinbetten(ProxmoxKarte, { open: (k) => k._openPopup('tab:uebersicht'), sperre: [[ProxmoxKarte.prototype, '_closePopup', (p) => p]], zu: (k) => k._closePopup(), css: HF_EINB_CSS.backdrop + '\n.dlg{height:auto!important}' });
   if (!customElements.get('proxmox-karte')) customElements.define('proxmox-karte', ProxmoxKarte);
   if (!customElements.get('proxmox-karte-editor')) customElements.define('proxmox-karte-editor', ProxmoxKarteEditor);

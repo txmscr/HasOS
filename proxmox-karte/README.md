@@ -84,6 +84,8 @@ Die genauen Werte setzt der Editor; im YAML erscheint nur, was vom Standard abwe
 
 <img src="images/kachel.png" width="320"> <img src="images/popup.png" width="420">
 
+Kachel je nach Größe: <img src="images/groessen.png" width="600">
+
 <img src="images/popup-vm.png" width="420"> <img src="images/popup-knoten.png" width="420">
 
 <img src="images/popup-storage.png" width="420"> <img src="images/graph-cluster.png" width="420">
@@ -92,6 +94,7 @@ Designs: <img src="images/kachel-tec.png" width="200"> <img src="images/kachel-i
 
 ## Changelog
 
+- **Karte 1.3.0 / HasOS 2.26.0:** Die Kachel verkleinert sich nicht mehr, sondern zeigt je nach Größe mehr oder weniger. Klein: Kopf und Auslastung. Mittel: dazu die Zähler (VMs, Container). Groß: dazu Listen und Hinweise.
 - **Karte 1.2.0 / HasOS 2.22.0:** Lange Listen im Pop-up werden gekürzt (Standard 6 Einträge) mit „Mehr anzeigen (N weitere)“ und „Weniger anzeigen“. Gilt für Netzwerkschnittstellen, Dateisysteme, Updates, Snapshots, Backups, Speicher-Inhalt, Aufgaben, Festplatten, Dienste und lange Hardware-Listen. Anzahl im Editor unter „Allgemein“ (`listen_max`, 0 = nie kürzen). Dadurch bleiben die Spalten ähnlich hoch.
 - **Karte 1.1.1 / HasOS 2.21.1:** Handyansicht: Zeilen in den Listen (VMs, Container, Knoten, Storages, Kachel) brechen auf schmaler Breite um. Name und ID stehen immer oben, die Werte (CPU, RAM, Disk, Netz, Laufzeit …) darunter in einem Raster; nichts wird mehr abgeschnitten. Kopfzeile des Pop-ups mit Icon-Knopf für die Konsole, Zeitraum- und Metrik-Knöpfe passen in die Breite.
 - **Karte 1.1.0 / HasOS 2.21.0:** Platzsparendere Anordnung: In allen Pop-ups (Übersicht, Host, VM, Container, Storage) stehen kleine Blöcke (Belegung, Eigenschaften, Leistung, Hardware …) nebeneinander und füllen die Breite, auf dem Handy untereinander. Große Blöcke (Verlauf, Listen, Aufgaben) gehen über die volle Breite. Die Reihenfolge im Editor bleibt verschiebbar. Auch die Kachel ordnet Zähler, Auslastung und Hinweise bei breiter Kachel nebeneinander an.
