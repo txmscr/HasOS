@@ -582,8 +582,8 @@ In derselben Reihenfolge wie oben. Mehr Bilder, alle Optionen und den Changelog 
 | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/abfallkalender/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/auto-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/saugroboter-karte/images/popup.png" width="260"> |
 | **Anwesenheits-Karte** | **Energie-Kosten-Karte** | **Haus-Status-Karte** |
 | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/anwesenheit-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/energie-kosten-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/haus-status-karte/images/popup.png" width="260"> |
-| **Medien-Karte** | **Spotify-Karte** | |
-| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/medien-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/spotify-karte/images/popup.png" width="260"> | |
+| **Medien-Karte** | **Spotify-Karte** | **Räume-Karte** |
+| <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/medien-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/spotify-karte/images/popup.png" width="260"> | <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/raeume-karte/images/liste.png" width="260"> |
 
 ## Manuelle Installation (ohne HACS)
 
