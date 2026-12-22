@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für Paketsendungen im Stil der anderen HasOS-Karten. Die Kachel zeigt nur zwei Zahlen: wie viele Pakete **versendet** und wie viele **in Zustellung** sind. Ein Klick öffnet ein Pop-up mit allen Paketen, und jedes Paket hat ein eigenes Detail-Pop-up mit Liefertag, Fortschritt und Sendungsverlauf. Im Tab **Bestellungen** stehen alle Bestellungen aus deinen Bestellbestätigungen mit ihren Paketen.
 
-**Aktuelle Version:** 1.17.0 (ab HasOS 2.23.0)
+**Aktuelle Version:** 1.17.1 (ab HasOS 2.23.0)
 
 > **Die Pakete liefert die HasOS-Integration selbst.** Sie liest Versand- und Zustellmails (Amazon, DHL, DPD, GLS, Hermes, UPS, eBay …) aus deinem Postfach und legt für jedes Paket einen Sensor `sensor.paket_…` an. Eine weitere Integration brauchst du nicht. Du musst nur einmal den E-Mail-Import einrichten, siehe [Gmail einrichten](#gmail-einrichten).
 
@@ -233,6 +233,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 Die Vorschaubilder sind mit Testpaketen erzeugt.
 
 ## Changelog
+
+### 1.17.1
+- Design **Silence** neu: neutrale, flache Kacheln, eckiger, leichtere Schrift, nur Fehler kräftig rot; Warnrahmen und Zusatzinfos wie bei Signal. Die anderen Designs sind unverändert.
 
 ### 1.17.0
 - Neues 5. Design **HasOS Signal** (schwarzer Grund, kräftige Farben) für Kachel, Pop-ups und Graphen. Nur in diesem Design: Roter Rahmen und Hinweis bei Paketen mit Problem.

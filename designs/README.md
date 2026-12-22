@@ -2,17 +2,17 @@
 
 Alle HasOS-Karten gibt es in **fünf Designs**. Das Design ändert Form und Farben von Kacheln, Pop-ups, Detail-Fenstern, Graphen und Knöpfen. Auch **fremde Karten** (z. B. die normalen Home-Assistant-Karten oder Karten anderer Entwickler) passen sich an, soweit sie die üblichen Home-Assistant-Theme-Werte nutzen (Kartenhintergrund, Ecken, Rahmen, Akzent- und Textfarben, Schrift).
 
-**Aktuelle Version:** 1.3.0
+**Aktuelle Version:** 1.4.0
 
 | Design | Aussehen |
 |---|---|
 | **HasOS Modern** | Standard. Genau wie bisher: dunkel, Akzent Creme. Fremde Karten bekommen nur die gleichen runden Ecken. |
 | **HasOS IOS** | Bunter Farbverlauf als Hintergrund, Karten aus dunklem Glas, sehr runde Formen, Akzent Orange |
 | **HasOS Tec** | Eckiges Terminal-Design: Cyan, dünne Rahmen, Terminal-Schrift |
-| **HasOS Silence** | Ganz ruhig: dunkles Blaugrau, fast einfarbig. Nur Fehler werden rot. |
+| **HasOS Silence** | Ruhig und neutral: dunkelgrau, flache Kacheln, leichtere Schrift. Nur Fehler sind kräftig rot, Warnungen dezent |
 | **HasOS Signal** | Schwarzer Grund, volle Kacheln, kräftige Farben. Warnungen als orangener oder roter Rahmen, dazu mehr Infos auf einigen Kacheln |
 
-Jedes Design hat feste Farben: Pop-ups, Blöcke, Graphen und Statusfarben werden an das Design angepasst (Tec: Cyan/Amber-Palette, IOS: Apple-Systemfarben, Silence: einfarbig). Das gilt unabhängig davon, welches Home-Assistant-Theme sonst aktiv ist.
+Jedes Design hat feste Farben: Pop-ups, Blöcke, Graphen und Statusfarben werden an das Design angepasst (Tec: Cyan/Amber-Palette, IOS: Apple-Systemfarben, Silence: gedeckt und neutral). Das gilt unabhängig davon, welches Home-Assistant-Theme sonst aktiv ist.
 
 ## Design wählen
 
@@ -77,6 +77,7 @@ Pop-ups im Vergleich (oben links Modern, oben rechts IOS, unten links Tec, unten
 
 | Version | Änderung |
 |---|---|
+| 1.4.0 | **HasOS Silence** neu gestaltet (neutral, flach, leichtere Schrift, Warnrahmen) |
 | 1.3.0 | Fünftes Design **HasOS Signal** |
 | 1.2.0 | Farben in allen Pop-ups und Graphen durchgehend angepasst, Pop-ups nicht mehr grau, eigene Farbpalette je Design |
 | 1.1.0 | Die Designs gibt es jetzt auch als Home-Assistant-Themes (Profil und pro Ansicht wählbar) |

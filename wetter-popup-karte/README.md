@@ -228,6 +228,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 
 ## Changelog
 
+### 1.10.1
+- Design **Silence** neu: neutrale, flache Kacheln, eckiger, leichtere Schrift, nur Fehler kräftig rot; Warnrahmen und Zusatzinfos wie bei Signal. Die anderen Designs sind unverändert.
+
 ### 1.10.0
 - Neues 5. Design **HasOS Signal** (schwarzer Grund, kräftige Farben) für Kachel, Pop-ups und Graphen. Nur in diesem Design: Stundenleiste auf der Kachel (wenn genug Platz ist).
 

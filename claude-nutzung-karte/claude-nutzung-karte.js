@@ -6,14 +6,14 @@
  * Version 1.3.0
  */
 
-const CNK_VERSION = '1.14.0';
+const CNK_VERSION = '1.14.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.5.0';
+const HF_VERSION = '1.6.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -261,15 +261,16 @@ if (!customElements.get('hasos-farben-editor')) customElements.define('hasos-far
  * Gewählt wird zentral über die Entität „HasOS Design“ (select) der Integration oder pro Karte (Option design). */
 const HD_DESIGNS = {
   modern: null,
+  /* Silence: ruhig und neutral, flache Kacheln, leichtere Schrift; nur Fehler sind kräftig rot */
   silence: {
     name: 'HasOS Silence',
-    seite: 'radial-gradient(90% 70% at 15% 0%, #141d2c 0%, transparent 60%), #0b111b',
-    seiteFarbe: '#0b111b', flaeche: '#111925', deck: '#111925', popup: '#0f1722',
-    tinte: [170, 188, 212], text: '#dfe5ee', text2: '#7c8799', akzent: '#c3cfe0', akzentText: '#111925',
-    rand: 'rgba(170,188,212,.09)', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
-    duenn: true, umranden: true, randBreite: '1px', schatten: '0 10px 30px rgba(0,0,0,.30)',
-    fehler: '#ff5a52',
-    palette: { rot: '#c99aa6', orange: '#cdb79a', gelb: '#cfc49a', gruen: '#98bfa9', cyan: '#94bccb', blau: '#8ea7cf', lila: '#a99ccb', pink: '#c99aa6' },
+    seite: '#151515', seiteFarbe: '#151515', flaeche: '#1d1d1d', deck: '#1d1d1d', popup: '#191919',
+    tinte: [230, 229, 227], text: '#e6e5e3', text2: '#8f8d89', akzent: '#e6e5e3', akzentText: '#151515',
+    rand: '#2a2a2a', radius: (n) => (n >= 999 ? n : n >= 20 ? 10 : Math.min(n, 6)), schrift: null,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', kartenRadius: 10, flach: true, maxGewicht: 500,
+    alarm: { warn: '1px solid #6b5d40', warnBg: '#2e2a20', warnText: '#d8c49a', err: '#e03131', errText: '#fff' },
+    fehler: '#e03131',
+    palette: { rot: '#b99a9a', orange: '#b9a27a', gelb: '#c8bfa4', gruen: '#8fae97', cyan: '#96aeb5', blau: '#9aa3b5', lila: '#a8a2b5', pink: '#b99a9a' },
   },
   tec: {
     name: 'HasOS Tec',
@@ -286,7 +287,8 @@ const HD_DESIGNS = {
     seite: '#000000', seiteFarbe: '#000000', flaeche: '#16181c', deck: '#16181c', popup: '#0e0f12',
     tinte: [255, 255, 255], text: '#ffffff', text2: '#9aa1ad', akzent: '#7b80ff', akzentText: '#ffffff',
     rand: '#2b2e35', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
-    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', kartenRadius: 20, flach: true, alarm: true, gelbAb: 38, /* Lampen-Gelb bleibt gelb, Orange heißt Warnung */
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', kartenRadius: 20, flach: true, gelbAb: 38, /* Lampen-Gelb bleibt gelb, Orange heißt Warnung */
+    alarm: { warn: '2px solid #ffa51f', warnBg: '#ffa51f', warnText: '#1a1000', err: '#ff4d5e', errText: '#1d0005' },
     palette: { rot: '#ff4d5e', orange: '#ffa51f', gelb: '#ffd45c', gruen: '#3ddc84', cyan: '#6fc3ff', blau: '#7b80ff', lila: '#b48cff', pink: '#ff7aa8' },
   },
   ios: {
@@ -407,6 +409,7 @@ const hdWert = (prop, wert, d) => {
   const p = prop.toLowerCase();
   if (/akzent-text|accent-text/.test(p)) return wert.replace(HD_FARB_RE, () => d.akzentText);
   let w = wert;
+  if (p === 'font-weight' && d.maxGewicht && parseInt(w, 10) > d.maxGewicht) w = w.replace(/\d+/, d.maxGewicht);
   if (/radius/.test(p)) w = w.replace(/(-?\d*\.?\d+)px/g, (_, n) => `${d.radius(parseFloat(n))}px`);
   if (p === 'font-family' && d.schrift) w = d.schrift + (/!important/.test(w) ? ' !important' : '');
   if (/(^|-)(color|background|fill|stroke|border|outline|shadow|bg|block|rand|text|akzent|accent|hintergrund|pop|kachel|track|inner|stop-color)|^--/.test(p)) {
@@ -458,16 +461,16 @@ const hdInline = (s, d) => hdDekl(';' + s, d).slice(1);
 /* Warnrahmen (data-alarm="err|warn" auf ha-card) und Zusatzzeilen (<hd-mehr>): nur Designs mit alarm zeigen sie */
 const hfAlarm = (card, stufe) => { if (stufe) card.setAttribute('data-alarm', stufe); else card.removeAttribute('data-alarm'); };
 const hfMehr = (html, art = '') => (html ? `<hd-mehr class="${art}" style="display:none">${html}</hd-mehr>` : '');
-const hdAlarmCss = () => `
-ha-card[data-alarm=err]{border:2px solid #ff4d5e!important}
-ha-card[data-alarm=warn]{border:2px solid #ffa51f!important}
+const hdAlarmCss = ({ alarm: a }) => `
+ha-card[data-alarm=err]{border:2px solid ${a.err}!important}
+ha-card[data-alarm=warn]{border:${a.warn}!important}
 hd-mehr[hidden]{display:none!important}
 hd-mehr:not([hidden]){display:flex!important}
 hd-mehr{flex:none;flex-wrap:wrap;gap:4px 6px;min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden;font-size:12px;font-weight:600;line-height:1.3;position:relative}
 hd-mehr>span{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:7px;background:rgba(255,255,255,.09);white-space:nowrap;--mdc-icon-size:14px}
 hd-mehr.err,hd-mehr.warn{padding:4px 8px;border-radius:8px;font-weight:700;align-items:center;--mdc-icon-size:15px}
-hd-mehr.err,hd-mehr>span.err{background:#ff4d5e;color:#1d0005}
-hd-mehr.warn,hd-mehr>span.warn{background:#ffa51f;color:#1a1000}
+hd-mehr.err,hd-mehr>span.err{background:${a.err};color:${a.errText}}
+hd-mehr.warn,hd-mehr>span.warn{background:${a.warnBg};color:${a.warnText}}
 .nochips hd-mehr.stunden,.nostunden hd-mehr.stunden{display:none!important}
 hd-mehr.stunden{flex-wrap:nowrap;width:100%;justify-content:space-between}
 hd-mehr.stunden>span{flex:1;flex-direction:column;gap:1px;padding:4px 0}

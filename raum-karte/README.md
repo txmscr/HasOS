@@ -2,7 +2,7 @@
 
 Eigene Home-Assistant-Karte (`custom:raum-karte`) für einen Raum: eine Kachel mit Status auf dem Dashboard und ein Pop-up mit Heizung, Rollos, Licht und Schaltern – alles in einem dunklen, ruhigen Design. Keine weiteren HACS-Karten nötig.
 
-**Aktuelle Version: 1.20.0**
+**Aktuelle Version: 1.20.1**
 
 ## Schnellstart
 
@@ -230,6 +230,7 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 
 | Version | Änderungen |
 |---|---|
+| 1.20.1 | Design **Silence** neu: neutrale, flache Kacheln, eckiger, leichtere Schrift, nur Fehler kräftig rot; Warnrahmen und Zusatzinfos wie bei Signal. Die anderen Designs sind unverändert. |
 | 1.20.0 | Neues 5. Design **HasOS Signal** (schwarzer Grund, kräftige Farben) für Kachel, Pop-ups und Graphen. Nur in diesem Design: Ist-Temperatur und „Heizt“ auf der Kachel, Warnung bei nicht erreichbaren Lampen/Schaltern. |
 | 1.19.2 | Design IOS: alle Pop-ups und Unter-Pop-ups (z. B. Wetter-Tag) haben jetzt dasselbe dichte, matte Glas wie die anderen Karten, Abdunkelung einheitlich mit Unschärfe. |
 | 1.19.1 | Designs gelten jetzt auch, wenn das Pop-up als Karte im Dashboard liegt (Pop-up als Karte); vorher blieb es im Standard-Design. |

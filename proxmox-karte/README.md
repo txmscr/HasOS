@@ -2,7 +2,7 @@
 
 Eine Home-Assistant-Karte für **Proxmox VE**: Hosts, Cluster, VMs, Container und Storages mit Auslastung, Hardware, Snapshots, Backups, Aufgaben und Verlaufsgraphen. Läuft mit einem einzelnen Host, einem Cluster und optional mit Proxmox Backup Server als Backup-Speicher. Die Daten kommen aus der **eigenen Proxmox-Integration von HasOS** (kein HACS-Zusatz nötig).
 
-**Aktuelle Version:** 1.4.0 (benötigt HasOS 2.22.0)
+**Aktuelle Version:** 1.4.1 (benötigt HasOS 2.22.0)
 
 > **Teststand:** Die Karte und die Integration sind mit Mock-Daten im Browser und mit Python-Tests (4970 grün) geprüft, **noch nicht an einem echten Proxmox und in einem echten Home Assistant**. Bitte melde, was nicht passt.
 
@@ -94,6 +94,7 @@ Designs: <img src="images/kachel-tec.png" width="200"> <img src="images/kachel-i
 
 ## Changelog
 
+- **1.4.1:** Design **Silence** neu: neutrale, flache Kacheln, eckiger, leichtere Schrift, nur Fehler kräftig rot; Warnrahmen und Zusatzinfos wie bei Signal. Die anderen Designs sind unverändert.
 - **1.4.0:** Neues 5. Design **HasOS Signal** (schwarzer Grund, kräftige Farben) für Kachel, Pop-ups und Graphen. Nur in diesem Design: Rahmen in Rot/Orange bei Fehlern und Warnungen.
 - **Karte 1.3.0 / HasOS 2.26.0:** Die Kachel verkleinert sich nicht mehr, sondern zeigt je nach Größe mehr oder weniger. Klein: Kopf und Auslastung. Mittel: dazu die Zähler (VMs, Container). Groß: dazu Listen und Hinweise.
 - **Karte 1.2.0 / HasOS 2.22.0:** Lange Listen im Pop-up werden gekürzt (Standard 6 Einträge) mit „Mehr anzeigen (N weitere)“ und „Weniger anzeigen“. Gilt für Netzwerkschnittstellen, Dateisysteme, Updates, Snapshots, Backups, Speicher-Inhalt, Aufgaben, Festplatten, Dienste und lange Hardware-Listen. Anzahl im Editor unter „Allgemein“ (`listen_max`, 0 = nie kürzen). Dadurch bleiben die Spalten ähnlich hoch.
