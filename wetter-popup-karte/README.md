@@ -228,6 +228,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 
 ## Changelog
 
+### 1.10.0
+- Neues 5. Design **HasOS Signal** (schwarzer Grund, kräftige Farben) für Kachel, Pop-ups und Graphen. Nur in diesem Design: Stundenleiste auf der Kachel (wenn genug Platz ist).
+
 ### 1.9.3
 - Design IOS: alle Pop-ups und Unter-Pop-ups (z. B. Wetter-Tag) haben jetzt dasselbe dichte, matte Glas wie die anderen Karten, Abdunkelung einheitlich mit Unschärfe.
 

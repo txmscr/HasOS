@@ -2,7 +2,7 @@
 
 Eigene Home-Assistant-Karte (`custom:claude-nutzung-karte`), die die Nutzung deines Claude-Abos anzeigt: das 5-Stunden-Session-Limit, das Wochenlimit und optional ein drittes Limit (z. B. Woche · Sonnet). Mit Fortschrittsbalken, Plan-Strich, Reset-Countdown, Prognose und einem Pop-up mit Details und Verlaufsgraphen.
 
-**Aktuelle Version:** 1.13.0
+**Aktuelle Version:** 1.14.0
 
 ## Schnellstart
 
@@ -241,6 +241,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 > Ein Bild vom Verlaufs-Pop-up (neu in v1.3.0) folgt noch.
 
 ## Changelog
+
+### 1.14.0
+- Neues 5. Design **HasOS Signal** (schwarzer Grund, kräftige Farben) für Kachel, Pop-ups und Graphen. Nur in diesem Design: Rahmen in Orange/Rot, wenn ein Limit knapp wird.
 
 ### 1.13.0
 - Tageslimit: Fehlt der Verlauf ab Tagesbeginn (z. B. nach dem Umstieg auf die HasOS-Integration, neuer Sensor), stand „Heute verbraucht 0,0 %“. Jetzt wird der Wert aus dem Verbrauch seit dem Reset geschätzt und mit „≈“ und „geschätzt“ gekennzeichnet, ohne rote/grüne Bewertung.

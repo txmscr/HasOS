@@ -9,7 +9,7 @@ Die Datei `kamera-karte.js` enthält **zwei Karten**:
 | `custom:kamera-karte` | Kachel mit Live-Kamera als Hintergrund. Ein Klick öffnet ein Pop-up mit allen Kameras. |
 | `custom:kamera-bewegung-karte` | Im Dashboard unsichtbar. Bei Bewegung öffnet sich ein Pop-up mit einer Kamera, das nach einer einstellbaren Zeit (Standard 20 s) von selbst schließt. |
 
-**Aktuelle Version:** 1.10.0
+**Aktuelle Version:** 1.12.0
 
 ## Schnellstart
 
@@ -259,6 +259,9 @@ _Bild folgt (Platzhalter)._
 _Bild folgt (Platzhalter)._
 
 ## Changelog
+
+### 1.12.0
+- Neues 5. Design **HasOS Signal** (schwarzer Grund, kräftige Farben) für Kachel, Pop-ups und Graphen. Nur in diesem Design: Kameraliste auf der Kachel, Warnung wenn eine Kamera offline ist.
 
 ### 1.11.2
 - Design IOS: alle Pop-ups und Unter-Pop-ups (z. B. Wetter-Tag) haben jetzt dasselbe dichte, matte Glas wie die anderen Karten, Abdunkelung einheitlich mit Unschärfe.

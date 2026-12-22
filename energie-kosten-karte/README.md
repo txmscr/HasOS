@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte, die zeigt, **was dein Strom kostet** und **was deine 
 
 Die Karte rechnet mit der **Langzeit-Statistik** von Home Assistant (wie das Energie-Dashboard). Du brauchst also nur Energie-Zähler in kWh oder Wh (`state_class: total_increasing` oder `total`), keinen extra Kosten-Sensor. Den Strompreis trägst du fest ein oder wählst einen Preis-Sensor (z. B. Tibber, Awattar).
 
-**Aktuelle Version:** 1.6.0
+**Aktuelle Version:** 1.8.0
 
 ## Schnellstart
 
@@ -179,6 +179,9 @@ Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
 Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](https://github.com/txmscr/HasOS#farben--bei-allen-karten-gleich)): `kachel_hintergrund`, `kachel_farbe`, `kachel_bild`, `kachel_abdunkeln`, `verlauf`, `verlauf_modus`, `verlauf_farbe`, `verlauf_staerke`, `verlauf_position`, `popup_hintergrund`, `popup_farbe`, `popup_bild`, `popup_abdunkeln`, `block_hintergrund`, `block_farbe`, `block_deckkraft`, `akzent`, `akzent_farbe`. Die Akzentfarbe (Standard Creme) färbt die Netz-Balken, den gewählten Zeitraum und die Balken der Verbraucher.
 
 ## Changelog
+
+### 1.8.0
+- Neues 5. Design **HasOS Signal** (schwarzer Grund, kräftige Farben) für Kachel, Pop-ups und Graphen.
 
 ### 1.7.2
 - Design IOS: alle Pop-ups und Unter-Pop-ups (z. B. Wetter-Tag) haben jetzt dasselbe dichte, matte Glas wie die anderen Karten, Abdunkelung einheitlich mit Unschärfe.

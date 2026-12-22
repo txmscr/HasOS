@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte für dein Auto, gemacht für E-Autos (z. B. Tesla, VW,
 
 Die Karte ist an keinen Hersteller gebunden: Du ordnest jede Entität frei zu. **„Automatisch suchen“** im Editor füllt die Felder aus den Entitäten deines Autos.
 
-**Aktuelle Version:** 1.5.0
+**Aktuelle Version:** 1.7.0
 
 ## Schnellstart
 
@@ -359,6 +359,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 *Vorschaubilder mit Beispieldaten im Browser erzeugt, ohne Bild des Autos (eingebaute Zeichnung).*
 
 ## Changelog
+
+### 1.7.0
+- Neues 5. Design **HasOS Signal** (schwarzer Grund, kräftige Farben) für Kachel, Pop-ups und Graphen.
 
 ### 1.6.2
 - Design IOS: alle Pop-ups und Unter-Pop-ups (z. B. Wetter-Tag) haben jetzt dasselbe dichte, matte Glas wie die anderen Karten, Abdunkelung einheitlich mit Unschärfe.

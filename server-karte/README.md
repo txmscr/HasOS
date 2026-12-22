@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für einen Serverraum. Die Kachel zeigt den Zustand und den aktuellen Verbrauch aller Server. Ein Klick darauf öffnet ein Pop-up, in dem du die Server schaltest und den Verbrauchsverlauf siehst.
 
-**Aktuelle Version:** 1.14.0
+**Aktuelle Version:** 1.15.0
 
 ## Schnellstart
 
@@ -266,6 +266,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 *Bild folgt.*
 
 ## Changelog
+
+### 1.15.0
+- Neues 5. Design **HasOS Signal** (schwarzer Grund, kräftige Farben) für Kachel, Pop-ups und Graphen. Nur in diesem Design: Warnrahmen und Hinweis, wenn ein Server nicht erreichbar ist.
 
 ### 1.14.0
 - Backup-Pop-up: die **letzten 10 Läufe** (Berichte) lassen sich ansehen. Ein Tipp auf einen Eintrag unter „Letzte Läufe“ zeigt den ganzen Lauf wie den aktuellen: Zeiten, Dauer, gesicherte Ordner mit Status, alle Meldungen. Dafür schickt das Skript jetzt je Lauf das Protokoll mit (Skript neu holen und ersetzen, HasOS ab 2.25.0). Ältere Läufe aus früheren Berichten zeigen so lange nur Zeit und Ergebnis, bis das neue Skript einmal gelaufen ist.

@@ -18,14 +18,14 @@
  *                Ressource: /local/anwesenheit-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AW_VERSION = "1.6.2";
+const AW_VERSION = "1.7.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.4.3';
+const HF_VERSION = '1.5.0';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -231,7 +231,7 @@ class HasosFarbenEditor extends HTMLElement {
     if (d.akzent === 'farbe') akzent.push(farbe('akzent_farbe'));
     teile.push(teil('Akzentfarbe', 'mdi:palette-outline', akzent));
     if (o.popup !== false) teile.unshift({ name: 'popup_als_karte', selector: { boolean: {} } });
-    teile.unshift(wahl('design', [['global', 'Wie in HasOS eingestellt (global)'], ['modern', 'HasOS Modern'], ['ios', 'HasOS IOS'], ['tec', 'HasOS Tec'], ['silence', 'HasOS Silence']]));
+    teile.unshift(wahl('design', [['global', 'Wie in HasOS eingestellt (global)'], ['modern', 'HasOS Modern'], ['ios', 'HasOS IOS'], ['tec', 'HasOS Tec'], ['silence', 'HasOS Silence'], ['signal', 'HasOS Signal']]));
     return [{ type: 'expandable', name: '', flatten: true, title: 'Farben', icon: 'mdi:palette', schema: teile }];
   }
 
@@ -265,7 +265,7 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) customElements.define('hasos-farben-editor', HasosFarbenEditor);
-/* ===== Designs (HasOS Modern, IOS, Tec, Silence) =====
+/* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
  * (Ecken, Farben, Schrift, Rahmen) und setzen die Home-Assistant-Theme-Variablen, damit sich auch
@@ -292,6 +292,15 @@ const HD_DESIGNS = {
     duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
+  /* Signal: schwarzer Grund, volle Kacheln ohne Verlauf, kräftige Signalfarben, Warnungen als Rahmen (alarm) */
+  signal: {
+    name: 'HasOS Signal',
+    seite: '#000000', seiteFarbe: '#000000', flaeche: '#16181c', deck: '#16181c', popup: '#0e0f12',
+    tinte: [255, 255, 255], text: '#ffffff', text2: '#9aa1ad', akzent: '#7b80ff', akzentText: '#ffffff',
+    rand: '#2b2e35', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
+    duenn: false, umranden: true, randBreite: '1px', schatten: 'none', kartenRadius: 20, flach: true, alarm: true, gelbAb: 38, /* Lampen-Gelb bleibt gelb, Orange heißt Warnung */
+    palette: { rot: '#ff4d5e', orange: '#ffa51f', gelb: '#ffd45c', gruen: '#3ddc84', cyan: '#6fc3ff', blau: '#7b80ff', lila: '#b48cff', pink: '#ff7aa8' },
+  },
   ios: {
     name: 'HasOS IOS',
     seite: 'radial-gradient(55% 65% at 8% 85%, rgba(110,50,170,.95) 0%, transparent 70%), radial-gradient(50% 60% at 88% 15%, rgba(200,70,50,.9) 0%, transparent 70%), radial-gradient(55% 60% at 70% 95%, rgba(170,40,90,.85) 0%, transparent 70%), radial-gradient(45% 50% at 35% 10%, rgba(60,70,170,.8) 0%, transparent 70%), linear-gradient(150deg, #2b2160, #4a2a72 40%, #6e2853 72%, #9c3b2c) fixed',
@@ -302,7 +311,7 @@ const HD_DESIGNS = {
     palette: { rot: '#ff453a', orange: '#ff9f0a', gelb: '#ffd60a', gruen: '#30d158', cyan: '#64d2ff', blau: '#0a84ff', lila: '#bf5af2', pink: '#ff375f' },
   },
 };
-const HD_NAMEN = { modern: 'HasOS Modern', ios: 'HasOS IOS', tec: 'HasOS Tec', silence: 'HasOS Silence' };
+const HD_NAMEN = { modern: 'HasOS Modern', ios: 'HasOS IOS', tec: 'HasOS Tec', silence: 'HasOS Silence', signal: 'HasOS Signal' };
 const hdSchluessel = (v) => {
   const s = String(v || '').toLowerCase().replace(/^hasos\s*/, '').trim();
   return Object.prototype.hasOwnProperty.call(HD_DESIGNS, s) ? s : null;
@@ -356,8 +365,9 @@ const hdFarbe = (s, d, prop) => {
       const rot = h < 16 || h >= 345;
       /* Silence: Rot nur für echte Fehler (kräftiges Rot), sonst gedeckte Töne */
       if (d.fehler && rot) return hdRgba(hfRgb(bunt > 0.45 && (h < 9 || h > 345) ? d.fehler : P.pink), a);
-      const f = rot ? P.rot : h < 48 ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
+      const f = rot ? P.rot : h < (d.gelbAb || 48) ? P.orange : h < 68 ? P.gelb : h < 165 ? P.gruen : h < 195 ? P.cyan : h < 245 ? P.blau : h < 290 ? P.lila : P.pink;
       const pr = hfRgb(f);
+      if (/-verlauf$/.test(prop) && d.flach) return d.deck;
       if (/-verlauf$/.test(prop)) return d.glas ? d.popup : hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.32, L * 0.6)), a); /* Farbverläufe als Fläche (z. B. Wetterfarbe) */
       if (bunt < 0.6 && L < 0.3) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(1, L * 2.4)), a); /* dunkle Tönung (z. B. Icon-Hintergrund) */
       if (bunt < 0.3 && /background|^--.*(bg|hintergrund|pop|kachel)/.test(prop)) return hdRgba(hdMisch(hfRgb(d.deck), pr, Math.min(0.35, L * 0.7)), a); /* gedeckte Flächen (z. B. Wetterfarbe) */
@@ -457,11 +467,29 @@ const hdCss = (css, key, d) => {
 };
 const hdInline = (s, d) => hdDekl(';' + s, d).slice(1);
 
+/* Warnrahmen (data-alarm="err|warn" auf ha-card) und Zusatzzeilen (<hd-mehr>): nur Designs mit alarm zeigen sie */
+const hfAlarm = (card, stufe) => { if (stufe) card.setAttribute('data-alarm', stufe); else card.removeAttribute('data-alarm'); };
+const hfMehr = (html, art = '') => (html ? `<hd-mehr class="${art}" style="display:none">${html}</hd-mehr>` : '');
+const hdAlarmCss = () => `
+ha-card[data-alarm=err]{border:2px solid #ff4d5e!important}
+ha-card[data-alarm=warn]{border:2px solid #ffa51f!important}
+hd-mehr[hidden]{display:none!important}
+hd-mehr:not([hidden]){display:flex!important}
+hd-mehr{flex:none;flex-wrap:wrap;gap:4px 6px;min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden;font-size:12px;font-weight:600;line-height:1.3;position:relative}
+hd-mehr>span{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:7px;background:rgba(255,255,255,.09);white-space:nowrap;--mdc-icon-size:14px}
+hd-mehr.err,hd-mehr.warn{padding:4px 8px;border-radius:8px;font-weight:700;align-items:center;--mdc-icon-size:15px}
+hd-mehr.err,hd-mehr>span.err{background:#ff4d5e;color:#1d0005}
+hd-mehr.warn,hd-mehr>span.warn{background:#ffa51f;color:#1a1000}
+.nochips hd-mehr.stunden,.nostunden hd-mehr.stunden{display:none!important}
+hd-mehr.stunden{flex-wrap:nowrap;width:100%;justify-content:space-between}
+hd-mehr.stunden>span{flex:1;flex-direction:column;gap:1px;padding:4px 0}
+`;
+
 /* Zusatz-Stil je Design für jede HasOS-Karte und jedes Pop-up */
 const hdKR = (d) => d.kartenRadius || d.radius(24);
 const hdZusatz = (d) => `:host{--ha-card-border-radius:${hdKR(d)}px;${d.schrift ? `font-family:${d.schrift};` : ''}}
 ha-card{border-radius:${hdKR(d)}px!important;${d.kartenRand ? 'border:none!important;' : d.umranden ? `border:${d.randBreite} solid ${d.rand}!important;` : 'border:none!important;'}box-shadow:${d.kartenRand ? d.kartenRand + ', ' : ''}${d.schatten}!important;${d.glas ? 'backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);' : ''}}
-${d.eckig ? 'svg text,.titel,.name,h1,h2,h3{letter-spacing:.04em}' : ''}`;
+${d.eckig ? 'svg text,.titel,.name,h1,h2,h3{letter-spacing:.04em}' : ''}${d.alarm ? hdAlarmCss(d) : ''}`;
 
 /* Gemeinsamer Zustand (eine Instanz pro Seite, auch wenn der Baustein mehrfach geladen ist) */
 const HD = (window.__hasosDesign = window.__hasosDesign || { dateien: new Set(), roots: new Set(), global: 'modern', letzte: null, vars: null, blaetter: {}, an: false });
@@ -623,7 +651,7 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die vier Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
+/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
 const hdThemaWerte = (key) => {
   const d = HD_DESIGNS[key];
   const out = { 'hasos-design': key };

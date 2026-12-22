@@ -2,7 +2,7 @@
 
 from custom_components.hasos.themes import install_themes, load_themes
 
-NAMES = {"HasOS Modern", "HasOS IOS", "HasOS Tec", "HasOS Silence"}
+NAMES = {"HasOS Modern", "HasOS IOS", "HasOS Tec", "HasOS Silence", "HasOS Signal"}
 
 
 def test_themes_file_has_the_four_designs():

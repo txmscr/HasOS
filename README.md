@@ -79,11 +79,11 @@ Jede Karte kann ihr Pop-up auch **direkt im Dashboard** zeigen: Im Editor ganz o
 
 <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/raum-karte/images/popup-als-karte.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/server-karte/images/popup-als-karte.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/energie-fluss-karte/images/popup-als-karte.png" width="260">
 
-## Designs – HasOS Modern, IOS, Tec, Silence
+## Designs – HasOS Modern, IOS, Tec, Silence, Signal
 
-Alle Karten (Kacheln, Pop-ups, Detail-Fenster, Graphen) gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler rot). Gewählt wird als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht im Feld „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`), pro Karte abweichend im Editor unter **Farben → Design** (YAML: `design: tec`). Fremde Karten passen Ecken, Farben und Schrift mit an. [Anleitung](https://github.com/txmscr/HasOS/tree/main/designs)
+Alle Karten (Kacheln, Pop-ups, Detail-Fenster, Graphen) gibt es in fünf Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Signal** (schwarz, kräftige Farben, Warnrahmen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler rot). Gewählt wird als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence / Signal“** (Profil → Theme, oder pro Ansicht im Feld „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`), pro Karte abweichend im Editor unter **Farben → Design** (YAML: `design: tec`). Fremde Karten passen Ecken, Farben und Schrift mit an. [Anleitung](https://github.com/txmscr/HasOS/tree/main/designs)
 
-<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/designs/images/modern.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/designs/images/ios.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/designs/images/tec.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/designs/images/silence.png" width="260">
+<img src="https://raw.githubusercontent.com/txmscr/HasOS/main/designs/images/modern.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/designs/images/ios.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/designs/images/tec.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/designs/images/silence.png" width="260"> <img src="https://raw.githubusercontent.com/txmscr/HasOS/main/designs/images/signal.png" width="260">
 
 ## Einbinden im Dashboard (Basis-Code)
 

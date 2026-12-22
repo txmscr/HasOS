@@ -10,7 +10,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import ParcelConfigEntry
 
-DESIGNS = ["HasOS Modern", "HasOS IOS", "HasOS Tec", "HasOS Silence"]
+DESIGNS = ["HasOS Modern", "HasOS IOS", "HasOS Tec", "HasOS Silence", "HasOS Signal"]
 
 
 async def async_setup_entry(
