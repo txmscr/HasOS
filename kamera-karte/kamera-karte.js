@@ -4,7 +4,7 @@
  * Stil passend zu raum-karte / server-karte / energie-fluss-karte.
  * Version 1.3.0
  */
-const KK_VERSION = '1.12.1';
+const KK_VERSION = '1.12.2';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -1749,7 +1749,6 @@ class KameraKarte extends HTMLElement {
               <span class="pille live" hidden><span class="punkt"></span>LIVE</span>
             </div>
           </div>
-          <hd-mehr class="kameras" style="display:none"></hd-mehr>
           <div class="unten">
             <div class="texte"><div class="titel"></div><div class="sub"></div></div>
             <button class="knopf" title="Alle Kameras öffnen"><ha-icon icon="mdi:arrow-expand-all"></ha-icon></button>
@@ -1805,15 +1804,6 @@ class KameraKarte extends HTMLElement {
     const sub = r.querySelector('.sub');
     if (!sub) return;
     hfAlarm(r.querySelector('ha-card'), online < n ? 'warn' : '');
-    const liste = r.querySelector('hd-mehr.kameras');
-    const chips = this._kameras.map((k) => {
-      const ok = kkOnline(this._hass, k.entity);
-      const el = document.createElement('span');
-      el.className = ok ? '' : 'warn';
-      el.textContent = `${ok ? '●' : '⚠'} ${kkName(this._hass, k)}${ok ? '' : ' offline'}`;
-      return el.outerHTML;
-    }).join('');
-    if (liste.dataset.k !== chips) { liste.dataset.k = chips; liste.innerHTML = chips; }
     sub.textContent = n ? `${online} von ${n} online` : 'Keine Kameras';
     sub.classList.toggle('aktiv', online > 0);
     r.querySelector('.icon').classList.toggle('aktiv', online > 0);
