@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.26.3)
+/*! HasOS – Home Assistant Karten (Paket v2.26.4)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, proxmox-karte, raeume-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -25148,7 +25148,7 @@ label.cb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin
   console.error("HasOS: kalender-karte konnte nicht geladen werden", e);
 }
 
-/* ===== kamera-karte v1.12.1 ===== */
+/* ===== kamera-karte v1.12.2 ===== */
 try {
 /*
  * kamera-karte.js – Home Assistant Custom Card
@@ -25156,7 +25156,7 @@ try {
  * Stil passend zu raum-karte / server-karte / energie-fluss-karte.
  * Version 1.3.0
  */
-const KK_VERSION = '1.12.1';
+const KK_VERSION = '1.12.2';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -26901,7 +26901,6 @@ class KameraKarte extends HTMLElement {
               <span class="pille live" hidden><span class="punkt"></span>LIVE</span>
             </div>
           </div>
-          <hd-mehr class="kameras" style="display:none"></hd-mehr>
           <div class="unten">
             <div class="texte"><div class="titel"></div><div class="sub"></div></div>
             <button class="knopf" title="Alle Kameras öffnen"><ha-icon icon="mdi:arrow-expand-all"></ha-icon></button>
@@ -26957,15 +26956,6 @@ class KameraKarte extends HTMLElement {
     const sub = r.querySelector('.sub');
     if (!sub) return;
     hfAlarm(r.querySelector('ha-card'), online < n ? 'warn' : '');
-    const liste = r.querySelector('hd-mehr.kameras');
-    const chips = this._kameras.map((k) => {
-      const ok = kkOnline(this._hass, k.entity);
-      const el = document.createElement('span');
-      el.className = ok ? '' : 'warn';
-      el.textContent = `${ok ? '●' : '⚠'} ${kkName(this._hass, k)}${ok ? '' : ' offline'}`;
-      return el.outerHTML;
-    }).join('');
-    if (liste.dataset.k !== chips) { liste.dataset.k = chips; liste.innerHTML = chips; }
     sub.textContent = n ? `${online} von ${n} online` : 'Keine Kameras';
     sub.classList.toggle('aktiv', online > 0);
     r.querySelector('.icon').classList.toggle('aktiv', online > 0);
@@ -27875,7 +27865,7 @@ if (!window.customCards.some((c) => c.type === 'kamera-karte')) {
 
 console.info(`%c KAMERA-KARTE %c v${KK_VERSION} `, 'background:#e6c463;color:#3b3220;font-weight:700', 'background:#333;color:#fff');
 
-  __hasosKarten.push("kamera-karte 1.12.1");
+  __hasosKarten.push("kamera-karte 1.12.2");
 } catch (e) {
   console.error("HasOS: kamera-karte konnte nicht geladen werden", e);
 }
@@ -53495,7 +53485,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.26.3 ",
+  "%c HasOS %c v2.26.4 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
