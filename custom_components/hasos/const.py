@@ -5,7 +5,7 @@ from datetime import timedelta
 from typing import Any, Protocol
 
 DOMAIN = "hasos"
-VERSION = "2.26.8"
+VERSION = "2.26.9"
 
 # Art eines Eintrags: ohne Angabe die Paketverfolgung (wie vor v2.1.0), sonst "abfall".
 CONF_TYP = "typ"
