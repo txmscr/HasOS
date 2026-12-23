@@ -2,7 +2,7 @@
 
 Eine Home-Assistant-Karte für **Spotify**: Die Kachel zeigt **Cover, Titel, Fortschritt, Steuerung, Lautstärke, das aktuelle Gerät** und deine **Playlists zum direkten Antippen**. Ein Tipp öffnet ein Pop-up mit frei anordnenbaren Blöcken: große Wiedergabe, **alle Spotify-Connect-Geräte** (antippen = dort weiterspielen), **Playlists**, **Bibliothek** (Lieblingssongs, Alben, Künstler, Podcasts, Zuletzt gehört, Top-Titel), **Suche**, **Warteschlange**, Favoriten und ein **Einschlaf-Timer**. Playlists, Alben und Künstler öffnen sich mit allen Titeln: einen Titel antippen spielt die Playlist ab dort, das Plus hängt ihn an die Warteschlange.
 
-**Aktuelle Version:** 1.6.3
+**Aktuelle Version:** 1.6.4
 
 ## Voraussetzungen
 
@@ -202,6 +202,9 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 - Lieblingssongs speichern („Herz“) geht nicht, weil die Spotify-Integration von Home Assistant dafür keine Berechtigung anfragt.
 
 ## Changelog
+
+### 1.6.4
+- Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
 
 ### 1.6.3
 - Design **Signal**: Hintergründe wie bei Modern, kein blauer Verlauf mehr auf den Kacheln.

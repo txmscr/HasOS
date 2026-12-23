@@ -2,7 +2,7 @@
 
 Eine Kachel für alle Räume. Du siehst, wie viele Lichter und Schalter an sind und welche. Antippen öffnet die Raumliste, ein Raum öffnet das gewohnte Pop-up der [Raum-Karte](../raum-karte/README.md) mit Heizung, Rollos, Licht und Schaltern.
 
-**Aktuelle Version:** 1.1.3
+**Aktuelle Version:** 1.1.4
 
 ## Schnellstart
 
@@ -61,6 +61,7 @@ Der Power-Knopf auf der Kachel schaltet nach Rückfrage **alle Lichter** aus. Sc
 
 ## Changelog
 
+- **1.1.4**: Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
 - **1.1.3**: Design **Signal**: Hintergründe wie bei Modern, kein blauer Verlauf mehr auf den Kacheln.
 - **1.1.2**: Design **Signal**: Kartenhintergrund, Pop-ups und Ränder sind neutral grau statt leicht bläulich.
 | Version | Änderung |

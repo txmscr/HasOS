@@ -350,6 +350,7 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 
 ## Changelog
 
+- **2.16.4**: Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
 - **2.16.3**: Design **Signal**: Hintergründe wie bei Modern, kein blauer Verlauf mehr auf den Kacheln.
 - **2.16.2**: Design **Signal**: Kartenhintergrund, Pop-ups und Ränder sind neutral grau statt leicht bläulich.
 | Version | Änderungen |

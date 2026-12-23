@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für einen Serverraum. Die Kachel zeigt den Zustand und den aktuellen Verbrauch aller Server. Ein Klick darauf öffnet ein Pop-up, in dem du die Server schaltest und den Verbrauchsverlauf siehst.
 
-**Aktuelle Version:** 1.15.3
+**Aktuelle Version:** 1.15.4
 
 ## Schnellstart
 
@@ -266,6 +266,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 *Bild folgt.*
 
 ## Changelog
+
+### 1.15.4
+- Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
 
 ### 1.15.3
 - Design **Signal**: Hintergründe wie bei Modern, kein blauer Verlauf mehr auf den Kacheln.
