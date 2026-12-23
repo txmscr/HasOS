@@ -1,5 +1,5 @@
 /* Universal-Karte: eine Titelkachel, deren Pop-up beliebige Karten im Raster des Dashboards zeigt. */
-const UK_VERSION = "1.0.0";
+const UK_VERSION = "1.1.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -927,9 +927,86 @@ const ukGroesse = (eigen, karte) => {
 };
 const UK_HOEHE = 56, UK_ABSTAND = 8;
 
+/* ===== Status auf der Titelkachel: je Karte wählbar (kachel_status) ===== */
+const ukArt = (k) => String(k.type).replace(/^custom:/, "");
+const ukKartenName = (h, k) => k.name || k.title || h?.states[k.entity]?.attributes.friendly_name || ukArt(k).replace(/-karte$/, "");
+const ukWahl = (k) => {
+  if (ukArt(k) === "proxmox-karte") return [["cpu", "Host: CPU"], ["ram", "Host: RAM"], ["speicher", "Speicher belegt"], ["gaeste", "VMs und Container"]];
+  if (ukArt(k) === "server-karte") return [["server", "Server an/aus"], ["watt", "Verbrauch"], ...(k.backup ? [["backup", "Backup-Status"]] : [])];
+  return k.entity ? [["zustand", "Zustand"]] : [];
+};
+const ukStatus = (k) => {
+  const erlaubt = ukWahl(k).map(([w]) => w);
+  return (Array.isArray(k.kachel_status) ? k.kachel_status : []).filter((w) => erlaubt.includes(w));
+};
+/* Abfragen, die die gewählten Werte brauchen: [Schlüssel, Nachricht, Abstand in s] */
+const ukAbfrage = (k) => {
+  const w = ukStatus(k);
+  if (ukArt(k) === "proxmox-karte" && w.length) return [`pve:${k.entry_id || ""}`, { type: "hasos/proxmox_overview", ...(k.entry_id ? { entry_id: k.entry_id } : {}) }, 30];
+  if (w.includes("backup")) return ["backup", { type: "hasos/backup_overview" }, 60];
+  return null;
+};
+const ukProzent = (name, v, warn, rot) =>
+  v == null || isNaN(v) ? [`${name} –`] : [`${name} ${Math.round(v)} %`, v >= rot ? "rot" : v >= warn ? "gelb" : "gruen"];
+/* Liefert je gewähltem Wert [Text, Farbe]. Rechnet mit den Methoden der jeweiligen Karte, damit die Zahlen übereinstimmen. */
+const ukWerte = (h, k, daten) => {
+  const wahl = ukStatus(k);
+  const aus = [];
+  const Karte = customElements.get(ukArt(k));
+  const antwort = daten.get(ukAbfrage(k)?.[0]);
+  if (ukArt(k) === "proxmox-karte") {
+    if (antwort === null) return [["nicht erreichbar", "rot"]];
+    if (!antwort?.data || !Karte) return [["lädt …"]];
+    const px = Object.assign(Object.create(Karte.prototype), { _d: antwort.data, _config: k });
+    const sum = px._summe(), z = px._zaehler();
+    if (antwort.ok === false) aus.push(["nicht erreichbar", "rot"]);
+    if (z.knoten.bad) aus.push(["Knoten offline", "rot"]);
+    if (wahl.includes("cpu")) aus.push(ukProzent("CPU", sum.cpu, k.schwelle_cpu || 85, 97));
+    if (wahl.includes("ram")) aus.push(ukProzent("RAM", sum.ram, k.schwelle_ram || 90, 97));
+    if (wahl.includes("speicher")) aus.push(ukProzent("Speicher", sum.sp, k.schwelle_speicher || 85, k.kritisch_speicher || 95));
+    if (wahl.includes("gaeste")) aus.push([`${z.laufend.a}/${z.laufend.b} laufen`]);
+  } else if (ukArt(k) === "server-karte") {
+    const server = Array.isArray(k.server) ? k.server : [];
+    const schalter = server.filter((x) => x.switch);
+    if (wahl.includes("server") && schalter.length) {
+      const an = schalter.filter((x) => h.states[x.switch]?.state === "on").length;
+      aus.push(an === schalter.length ? [`alle ${an} an`, "gruen"] : an ? [`${an} von ${schalter.length} an`, "gelb"] : ["alle aus"]);
+    }
+    if (wahl.includes("watt")) {
+      const w = server.reduce((a, x) => {
+        const st = h.states[x.power];
+        const v = parseFloat(st?.state);
+        return a + (isNaN(v) ? 0 : st.attributes.unit_of_measurement === "kW" ? v * 1000 : v);
+      }, 0);
+      aus.push([`${Math.round(w)} W`]);
+    }
+    if (wahl.includes("backup")) {
+      if (antwort === null) aus.push(["Backup nicht abrufbar", "rot"]);
+      else if (!antwort || !Karte) aus.push(["Backup lädt …"]);
+      else {
+        const sk = Object.assign(Object.create(Karte.prototype), { _config: { ...k, server }, _bk: antwort, _hass: h });
+        const info = sk._bkInfo();
+        if (!info) aus.push(["noch kein Backup-Bericht"]);
+        else if (!info.hidden) aus.push([sk._bkText(info), { success: "gruen", running: "blau", error: "rot", unknown: "" }[info.st] ?? "gelb"]);
+      }
+    }
+  } else if (wahl.includes("zustand")) {
+    const st = h.states[k.entity];
+    aus.push([!st ? "nicht gefunden" : h.formatEntityState ? h.formatEntityState(st) : `${st.state} ${st.attributes.unit_of_measurement || ""}`.trim()]);
+  }
+  return aus;
+};
+
 const UK_TILE_CSS = `
 :host{display:block;height:100%;min-width:0}
-ha-card{height:100%;min-height:56px;overflow:hidden;box-sizing:border-box;padding:12px 18px;border-radius:26px;border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:12px;cursor:pointer;color:#f4f4f4;user-select:none;-webkit-tap-highlight-color:transparent}
+ha-card{height:100%;min-height:56px;overflow:hidden;box-sizing:border-box;padding:12px 18px;border-radius:26px;border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;justify-content:center;gap:8px;cursor:pointer;color:#f4f4f4;user-select:none;-webkit-tap-highlight-color:transparent}
+.top{display:flex;align-items:center;gap:12px;flex:none}
+.stat{min-height:0;overflow:hidden;font-size:12.5px;line-height:1.5}
+.stat:empty{display:none}
+.stat div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat b{font-weight:600}
+.stat .gruen{color:#4fae92}.stat .gelb{color:#e0a92e}.stat .rot{color:#ff6b6b}.stat .blau{color:#5aa9ff}
+ha-card.lightbg .stat span{color:inherit}
 .ico{width:42px;height:42px;flex:none;border-radius:50%;background:#f2cd55;color:#2b2b2b;display:flex;align-items:center;justify-content:center;--mdc-icon-size:22px}
 .txt{flex:1;min-width:0}
 .name{font-size:16px;font-weight:700}
@@ -975,24 +1052,60 @@ class UniversalKarte extends HTMLElement {
     }
     if (this._popup) this._popup.close();
     this._render();
+    this._daten = new Map();
+    this._geholt = new Map();
+    this._statusNeu();
   }
   set hass(h) {
     this._hass = h;
     if (this._popup) this._popup.hass = h;
+    this._statusNeu();
+  }
+  connectedCallback() {
+    this._timer = setInterval(() => this._statusNeu(), 10000);
+    this._statusNeu();
+  }
+  _statusNeu() {
+    const h = this._hass, c = this._config;
+    if (!h || !c) return;
+    const jetzt = Date.now();
+    c.cards.forEach((k) => {
+      const [key, msg, abstand] = ukAbfrage(k) || [];
+      if (!key || !this.isConnected || jetzt - (this._geholt.get(key) || 0) < abstand * 1000 - 500) return;
+      this._geholt.set(key, jetzt);
+      const daten = this._daten;
+      const fertig = (r) => { daten.set(key, r); if (daten === this._daten) this._zeigeStatus(); };
+      h.callWS(msg).then(fertig).catch(() => fertig(null));
+    });
+    this._zeigeStatus();
+  }
+  _zeigeStatus() {
+    const box = this.shadowRoot?.querySelector(".stat");
+    if (!box || !this._hass) return;
+    const html = this._config.cards.filter((k) => ukStatus(k).length).map((k) => {
+      let werte;
+      try { werte = ukWerte(this._hass, k, this._daten); }
+      catch (e) { console.error("Universal-Karte: Status", e); werte = [["Status nicht lesbar", "rot"]]; }
+      const t = werte.map(([text, farbe]) => `<span class="${farbe || ""}">${ukEsc(text)}</span>`).join(" · ");
+      return t ? `<div><b>${ukEsc(ukKartenName(this._hass, k))}:</b> ${t}</div>` : "";
+    }).join("");
+    if (box._html !== html) { box._html = html; box.innerHTML = html; }
   }
   getCardSize() {
     return 2;
   }
   getGridOptions() {
-    return { columns: 6, rows: 2, min_rows: 1, min_columns: 3 };
+    const zeilen = (this._config?.cards || []).filter((k) => ukStatus(k).length).length;
+    return { columns: zeilen ? 12 : 6, rows: zeilen > 2 ? 3 : 2, min_rows: 1, min_columns: 3 };
   }
   _render() {
     const c = this._config;
     const k = hfKachel(c);
     const n = c.cards.length;
     this.shadowRoot.querySelector(".kachel").innerHTML = `<ha-card class="${k.hell ? "lightbg" : k.art === "bild" ? "imgbg" : ""}" style="background:${k.bg}" role="button" tabindex="0">
-      <div class="ico"><ha-icon icon="${ukEsc(c.icon)}"></ha-icon></div>
-      <div class="txt"><div class="name">${ukEsc(c.name)}</div><div class="sub">${n === 1 ? "1 Karte" : `${n} Karten`}</div></div>
+      <div class="top"><div class="ico"><ha-icon icon="${ukEsc(c.icon)}"></ha-icon></div>
+      <div class="txt"><div class="name">${ukEsc(c.name)}</div><div class="sub">${n === 1 ? "1 Karte" : `${n} Karten`}</div></div></div>
+      <div class="stat"></div>
     </ha-card>`;
   }
   async _open() {
@@ -1010,6 +1123,8 @@ class UniversalKarte extends HTMLElement {
     }
   }
   disconnectedCallback() {
+    clearInterval(this._timer);
+    this._geholt?.clear();
     if (this._popup) this._popup.close();
   }
 }
@@ -1056,7 +1171,7 @@ class UniversalKartePopup extends HTMLElement {
       return;
     }
     const helfer = customElements.get("hui-card") ? null : await window.loadCardHelpers();
-    this._karten = c.cards.map((cfg) => {
+    this._karten = c.cards.map(({ kachel_status, ...cfg }) => {
       const zelle = document.createElement("div");
       zelle.className = "zelle";
       let el;
@@ -1212,7 +1327,7 @@ class UniversalKarteEditor extends HTMLElement {
       this._emit();
     });
     r.append(kopf, farben);
-    html(`<h3>Karten im Pop-up</h3><div class="hint">Breite in Spalten (12 = normale Pop-up-Breite, mehr macht das Pop-up breiter). Höhe in Rasterzeilen, 0 = automatisch.</div>`);
+    html(`<h3>Karten im Pop-up</h3><div class="hint">Breite in Spalten (12 = normale Pop-up-Breite, mehr macht das Pop-up breiter). Höhe in Rasterzeilen, 0 = automatisch. Unter ▸ wählst du auch, was die Titelkachel von der Karte anzeigt.</div>`);
     this._config.cards.forEach((karte, i) => this._zeile(karte, i));
     if (!customElements.get("hui-card-picker")) {
       html(`<div class="hint">Kartenauswahl wird geladen … Erscheint sie nicht, trag Karten im Code-Editor unter „cards“ ein.</div>`);
@@ -1264,6 +1379,20 @@ class UniversalKarteEditor extends HTMLElement {
     if (this._offen !== i) return;
     const box = document.createElement("div");
     box.className = "karte";
+    const wahl = ukWahl(karte);
+    if (wahl.length) {
+      box.appendChild(
+        this._form(
+          [{ name: "kachel_status", label: "Auf der Titelkachel anzeigen", selector: { select: { multiple: true, mode: "list", options: wahl.map(([value, label]) => ({ value, label })) } } }],
+          { kachel_status: ukStatus(karte) },
+          (v, f) => {
+            f.data = v;
+            const { kachel_status, ...rest } = this._config.cards[i];
+            this._ersetze(i, v.kachel_status?.length ? { ...rest, kachel_status: v.kachel_status } : rest);
+          }
+        )
+      );
+    }
     const g = ukGroesse(karte.grid_options);
     box.appendChild(
       this._form(
@@ -1282,11 +1411,12 @@ class UniversalKarteEditor extends HTMLElement {
       const ed = document.createElement("hui-card-element-editor");
       ed.hass = this._hass;
       ed.lovelace = this._lovelace;
-      ed.value = karte;
+      const { kachel_status, ...ohne } = karte;
+      ed.value = ohne;
       ed.addEventListener("config-changed", (e) => {
         e.stopPropagation();
-        const alt = this._config.cards[i].grid_options;
-        this._ersetze(i, alt ? { ...e.detail.config, grid_options: alt } : e.detail.config);
+        const { grid_options, kachel_status } = this._config.cards[i];
+        this._ersetze(i, { ...e.detail.config, ...(grid_options && { grid_options }), ...(kachel_status && { kachel_status }) });
       });
       ed.addEventListener("GUImode-changed", (e) => e.stopPropagation());
       box.appendChild(ed);

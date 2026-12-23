@@ -2,7 +2,7 @@
 
 Eine Titelkachel für beliebige Karten. Antippen öffnet ein Pop-up, in dem deine Karten im selben 12er-Raster wie auf dem Dashboard liegen. Jede Karte verhält sich wie gewohnt und öffnet ihre eigenen Pop-ups darüber.
 
-**Aktuelle Version:** 1.0.0
+**Aktuelle Version:** 1.1.0
 
 ## Schnellstart
 
@@ -10,7 +10,7 @@ Eine Titelkachel für beliebige Karten. Antippen öffnet ein Pop-up, in dem dein
 2. Karte hinzufügen → **Universal-Karte**.
 3. Im Editor unten eine Karte auswählen. Über **▸** stellst du Breite, Höhe und die Karte selbst ein.
 
-Ohne HasOS-Paket: `universal-karte.js` nach `/config/www/` kopieren und als Ressource (JavaScript-Modul) `/local/universal-karte.js?v=1.0.0` eintragen.
+Ohne HasOS-Paket: `universal-karte.js` nach `/config/www/` kopieren und als Ressource (JavaScript-Modul) `/local/universal-karte.js?v=1.1.0` eintragen.
 
 ## Vorschau
 
@@ -19,6 +19,18 @@ Test im Browser mit Beispielkarten und nachgebauten Home-Assistant-Elementen, ni
 | Kachel | Pop-up |
 |:---:|:---:|
 | <img src="images/kachel.png" width="300"> | <img src="images/popup.png" width="300"> |
+
+## Status auf der Titelkachel
+
+Im Editor bei der Karte auf **▸** und unter **Auf der Titelkachel anzeigen** ankreuzen. Jede Karte bekommt eine Zeile.
+
+| Karte | Wählbar |
+|---|---|
+| Proxmox-Karte | `cpu`, `ram`, `speicher`, `gaeste` |
+| Server-Karte | `server`, `watt`, `backup` (nur wenn in der Server-Karte der Backup-Status an ist) |
+| Jede Karte mit `entity` | `zustand` |
+
+In YAML steht die Auswahl bei der Karte: `kachel_status: [cpu, ram]`. Ab der dritten Zeile die Kachel im Dashboard höher ziehen.
 
 ## Breite und Höhe
 
@@ -59,4 +71,5 @@ Farben wie bei allen HasOS-Karten im Editor unter **Farben**.
 
 ## Changelog
 
+- **1.1.0**: Status der enthaltenen Karten auf der Titelkachel, je Karte wählbar.
 - **1.0.0**: Erste Version.
