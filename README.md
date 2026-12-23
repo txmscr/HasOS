@@ -54,7 +54,7 @@ Für die **Paket-Karte** richtest du zusätzlich den E-Mail-Import ein, siehe [p
 | abfallkalender | Abfuhrtermine als Kalender `calendar.abfall` und Sensoren (nächste Abholung, je Tonne), eingerichtet in der HasOS-Integration: 22 Entsorger direkt (z. B. ZAW Darmstadt-Dieburg, MyMüll.de), alle anderen per iCal-Adresse; Anzeige mit der Kalender-Karte | 1.1.0 | [abfallkalender/](https://github.com/txmscr/HasOS/tree/main/abfallkalender) |
 | claude-nutzung-integration | Verbrauch deines Claude-Abos (Session, Woche, Modelle, Zusatznutzung) als Sensoren, eingerichtet in der HasOS-Integration per Anmeldung bei Claude; ersetzt die HACS-Integration „Claude Usage“, gleiche Entitäts-IDs, Übernahme der alten Anmeldung | 2.19.0 | [claude-nutzung-integration/](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-integration) |
 | proxmox-karte | Proxmox-VE-Karte (Host, Cluster, VMs, Container, Storages) mit Auslastung, Hardware, Snapshots, Backups, Aufgaben und Graphen zu jedem Wert; frei einstellbare Kachel und Ansichten, schaltbare Aktionen, Konsolen-Knopf; Daten aus der eigenen Proxmox-Integration von HasOS per API-Token | 1.2.0 | [proxmox-karte/](https://github.com/txmscr/HasOS/tree/main/proxmox-karte) |
-| universal-karte | Titelkachel mit Pop-up, in dem beliebige Karten im Dashboard-Raster liegen, Breite und Höhe je Karte einstellbar | 1.1.0 | [universal-karte/](https://github.com/txmscr/HasOS/tree/main/universal-karte) |
+| universal-karte | Titelkachel mit Pop-up, in dem beliebige Karten im Dashboard-Raster liegen, Breite und Höhe je Karte einstellbar | 1.2.0 | [universal-karte/](https://github.com/txmscr/HasOS/tree/main/universal-karte) |
 
 ## Farben – bei allen Karten gleich
 

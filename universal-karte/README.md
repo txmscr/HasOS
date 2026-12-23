@@ -2,7 +2,7 @@
 
 Eine Titelkachel für beliebige Karten. Antippen öffnet ein Pop-up, in dem deine Karten im selben 12er-Raster wie auf dem Dashboard liegen. Jede Karte verhält sich wie gewohnt und öffnet ihre eigenen Pop-ups darüber.
 
-**Aktuelle Version:** 1.1.0
+**Aktuelle Version:** 1.2.0
 
 ## Schnellstart
 
@@ -10,7 +10,7 @@ Eine Titelkachel für beliebige Karten. Antippen öffnet ein Pop-up, in dem dein
 2. Karte hinzufügen → **Universal-Karte**.
 3. Im Editor unten eine Karte auswählen. Über **▸** stellst du Breite, Höhe und die Karte selbst ein.
 
-Ohne HasOS-Paket: `universal-karte.js` nach `/config/www/` kopieren und als Ressource (JavaScript-Modul) `/local/universal-karte.js?v=1.1.0` eintragen.
+Ohne HasOS-Paket: `universal-karte.js` nach `/config/www/` kopieren und als Ressource (JavaScript-Modul) `/local/universal-karte.js?v=1.2.0` eintragen.
 
 ## Vorschau
 
@@ -26,9 +26,25 @@ Im Editor bei der Karte auf **▸** und unter **Auf der Titelkachel anzeigen** a
 
 | Karte | Wählbar |
 |---|---|
-| Proxmox-Karte | `cpu`, `ram`, `speicher`, `gaeste` |
-| Server-Karte | `server`, `watt`, `backup` (nur wenn in der Server-Karte der Backup-Status an ist) |
-| Jede Karte mit `entity` | `zustand` |
+| Proxmox | `cpu`, `ram`, `speicher`, `gaeste` |
+| Server | `server`, `watt`, `backup` |
+| Raum, Räume | `licht`, `schalter`, `rollos`, Raum auch `temperatur` |
+| Haus-Status | `fenster`, `tuer`, `rollladen`, `licht`, `heizung`, `geraet` |
+| Anwesenheit | `wo` |
+| Energie-Fluss | `netz`, `erzeugung`, `verbrauch` |
+| Energie-Kosten | `heute`, `monat`, `pv` |
+| Claude-Nutzung | `session_entity`, `week_entity`, `extra_entity` |
+| Drucker | `status`, `fortschritt`, `restzeit` |
+| Auto | `akku`, `reichweite`, `laden`, `schloss`, `standort` |
+| Saugroboter | `entity`, `akku` |
+| Wetter | `wetter`, `luftfeuchte_sensor`, `wind_sensor` |
+| Kalender | `termin` |
+| Kamera | `online` |
+| Medien, Spotify | `spielt`, Spotify auch `geraet` |
+| Paket | `heute`, `unterwegs`, `problem` |
+| Andere Karten mit `entity` | `zustand` |
+
+Angeboten wird nur, was in der jeweiligen Karte eingerichtet ist.
 
 In YAML steht die Auswahl bei der Karte: `kachel_status: [cpu, ram]`. Ab der dritten Zeile die Kachel im Dashboard höher ziehen.
 
@@ -71,5 +87,6 @@ Farben wie bei allen HasOS-Karten im Editor unter **Farben**.
 
 ## Changelog
 
+- **1.2.0**: Statuswerte für alle HasOS-Karten.
 - **1.1.0**: Status der enthaltenen Karten auf der Titelkachel, je Karte wählbar.
 - **1.0.0**: Erste Version.
