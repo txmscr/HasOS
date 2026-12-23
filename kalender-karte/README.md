@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für deine Termine, z. B. aus dem **Google Kalender**. Die Kachel zeigt die nächsten Termine, nach Tag gruppiert. Ein Klick öffnet ein Pop-up mit der Monatsansicht, der Tagesliste und den Details jedes Termins. Neue Termine legst du direkt im Pop-up an.
 
-**Aktuelle Version:** 1.8.1
+**Aktuelle Version:** 1.8.2
 
 ## Schnellstart
 
@@ -215,6 +215,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 *Vorschaubilder mit Beispieldaten im Browser erzeugt.*
 
 ## Changelog
+
+### 1.8.2
+- Design **Signal**: Kartenhintergrund, Pop-ups und Ränder sind neutral grau statt leicht bläulich.
 
 ### 1.8.1
 - Design **Silence** neu: neutrale, flache Kacheln, eckiger, leichtere Schrift, nur Fehler kräftig rot; Warnrahmen und Zusatzinfos wie bei Signal. Die anderen Designs sind unverändert.

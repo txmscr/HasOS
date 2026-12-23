@@ -9,7 +9,7 @@ Die Datei `kamera-karte.js` enthält **zwei Karten**:
 | `custom:kamera-karte` | Kachel mit Live-Kamera als Hintergrund. Ein Klick öffnet ein Pop-up mit allen Kameras. |
 | `custom:kamera-bewegung-karte` | Im Dashboard unsichtbar. Bei Bewegung öffnet sich ein Pop-up mit einer Kamera, das nach einer einstellbaren Zeit (Standard 20 s) von selbst schließt. |
 
-**Aktuelle Version:** 1.12.2
+**Aktuelle Version:** 1.12.3
 
 ## Schnellstart
 
@@ -259,6 +259,9 @@ _Bild folgt (Platzhalter)._
 _Bild folgt (Platzhalter)._
 
 ## Changelog
+
+### 1.12.3
+- Design **Signal**: Kartenhintergrund, Pop-ups und Ränder sind neutral grau statt leicht bläulich.
 
 ### 1.12.2
 - Signal und Silence: Die Kameranamen liegen nicht mehr über dem Bild. „x von y online“ und der Warnrahmen bleiben.

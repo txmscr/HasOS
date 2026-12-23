@@ -228,6 +228,7 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 
 ## Changelog
 
+- **1.20.2**: Design **Signal**: Kartenhintergrund, Pop-ups und Ränder sind neutral grau statt leicht bläulich.
 | Version | Änderungen |
 |---|---|
 | 1.20.1 | Design **Silence** neu: neutrale, flache Kacheln, eckiger, leichtere Schrift, nur Fehler kräftig rot; Warnrahmen und Zusatzinfos wie bei Signal. Die anderen Designs sind unverändert. |
