@@ -4,14 +4,14 @@
  * Einbinden: /config/www/raum-karte.js  ->  Ressource: /local/raum-karte.js?v=16 (JavaScript-Modul)
  */
 
-const RK_VERSION = "1.20.2";
+const RK_VERSION = "1.20.3";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.1';
+const HF_VERSION = '1.6.2';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -279,10 +279,10 @@ const HD_DESIGNS = {
     duenn: false, umranden: true, randBreite: '1px', schatten: 'none', eckig: true, pastell: true,
     palette: { rot: '#ff6a5f', orange: '#ffa43a', gelb: '#ffd54a', gruen: '#42e0a0', cyan: '#4fc3f7', blau: '#4fc3f7', lila: '#8ea8ff', pink: '#ff7aa8' },
   },
-  /* Signal: schwarzer Grund, volle Kacheln ohne Verlauf, kräftige Signalfarben, Warnungen als Rahmen (alarm) */
+  /* Signal: Hintergründe und Kachel-Verlauf wie Modern, volle Kacheln ohne Verlauf, kräftige Signalfarben, Warnungen als Rahmen (alarm) */
   signal: {
     name: 'HasOS Signal',
-    seite: '#000000', seiteFarbe: '#000000', flaeche: '#171717', deck: '#171717', popup: '#0f0f0f',
+    seite: '#111111', seiteFarbe: '#111111', flaeche: '#1c1c1c', deck: '#1c1c1c', popup: '#1c1c1c', glowWieModern: true,
     tinte: [255, 255, 255], text: '#ffffff', text2: '#9aa1ad', akzent: '#7b80ff', akzentText: '#ffffff',
     rand: '#2d2d2d', radius: (n) => (n >= 999 ? n : n >= 20 ? 20 : n), schrift: null,
     duenn: false, umranden: true, randBreite: '1px', schatten: 'none', kartenRadius: 20, flach: true, gelbAb: 38, /* Lampen-Gelb bleibt gelb, Orange heißt Warnung */
@@ -426,7 +426,9 @@ const hdDekl = (body, d) => {
     if (p === 'border' || p === 'border-width' || p === 'outline') hatRand = true;
     if (p === 'font-size') { const n = parseFloat(wert); if (/px/.test(wert)) gross = n; }
     if (p === 'font-weight' && parseInt(wert, 10) >= 500) schwer = true;
-    return vor + ws + prop + sep + hdWert(p, wert, d);
+    /* der Kachel-Verlauf aus hfGlow bleibt, sonst wird sein Creme zum blauen Akzent */
+    const glow = d.glowWieModern ? (wert.match(/^\s*radial-gradient\(120% 90% at .*?transparent 60%\)/) || [''])[0] : '';
+    return vor + ws + prop + sep + glow + hdWert(p, wert.slice(glow.length), d);
   });
   let extra = '';
   if (istBlock && !hatRand && d.umranden) extra += `;box-shadow:${d.blockRand || `inset 0 0 0 ${d.randBreite} ${d.rand}`}`;

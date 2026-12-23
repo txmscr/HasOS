@@ -228,6 +228,9 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 
 ## Changelog
 
+### 1.10.3
+- Design **Signal**: Hintergründe wie bei Modern, kein blauer Verlauf mehr auf den Kacheln.
+
 ### 1.10.2
 - Design **Signal**: Kartenhintergrund, Pop-ups und Ränder sind neutral grau statt leicht bläulich.
 

@@ -2,7 +2,7 @@
 
 Eine Titelkachel für beliebige Karten. Antippen öffnet ein Pop-up, in dem deine Karten im selben 12er-Raster wie auf dem Dashboard liegen. Jede Karte verhält sich wie gewohnt und öffnet ihre eigenen Pop-ups darüber.
 
-**Aktuelle Version:** 1.2.1
+**Aktuelle Version:** 1.2.2
 
 ## Schnellstart
 
@@ -87,6 +87,7 @@ Farben wie bei allen HasOS-Karten im Editor unter **Farben**.
 
 ## Changelog
 
+- **1.2.2**: Design **Signal**: Hintergründe wie bei Modern, kein blauer Verlauf mehr auf den Kacheln.
 - **1.2.1**: Design **Signal**: Kartenhintergrund, Pop-ups und Ränder sind neutral grau statt leicht bläulich.
 - **1.2.0**: Statuswerte für alle HasOS-Karten.
 - **1.1.0**: Status der enthaltenen Karten auf der Titelkachel, je Karte wählbar.
