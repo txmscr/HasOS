@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.26.6)
+/*! HasOS – Home Assistant Karten (Paket v2.26.7)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, proxmox-karte, raeume-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, universal-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -50577,10 +50577,10 @@ console.info(`%c SPOTIFY-KARTE %c v${SK_VERSION} `, "background:#1db954;color:#0
   console.error("HasOS: spotify-karte konnte nicht geladen werden", e);
 }
 
-/* ===== universal-karte v1.1.0 ===== */
+/* ===== universal-karte v1.2.0 ===== */
 try {
 /* Universal-Karte: eine Titelkachel, deren Pop-up beliebige Karten im Raster des Dashboards zeigt. */
-const UK_VERSION = "1.1.0";
+const UK_VERSION = "1.2.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -51510,8 +51510,165 @@ const UK_HOEHE = 56, UK_ABSTAND = 8;
 
 /* ===== Status auf der Titelkachel: je Karte wählbar (kachel_status) ===== */
 const ukArt = (k) => String(k.type).replace(/^custom:/, "");
-const ukKartenName = (h, k) => k.name || k.title || h?.states[k.entity]?.attributes.friendly_name || ukArt(k).replace(/-karte$/, "");
+const ukKartenName = (h, k) => k.name || k.title || k.titel || h?.states[k.entity]?.attributes.friendly_name || ukArt(k).replace(/-karte$/, "");
+/* Listen dürfen Entity-IDs oder { entity } enthalten */
+const ukIds = (l) => (Array.isArray(l) ? l : l ? [l] : []).map((x) => (typeof x === "string" ? x : x?.entity)).filter(Boolean);
+const ukZustand = (h, id) => {
+  const st = h.states[id];
+  if (!st) return "nicht gefunden";
+  return h.formatEntityState ? h.formatEntityState(st) : `${st.state} ${st.attributes.unit_of_measurement || ""}`.trim();
+};
+const ukZahl = (h, id) => parseFloat(h.states[id]?.state);
+const ukWatt = (h, ids) => ids.reduce((a, id) => {
+  const v = ukZahl(h, id);
+  return a + (isNaN(v) ? 0 : h.states[id].attributes.unit_of_measurement === "kW" ? v * 1000 : v);
+}, 0);
+const ukLeistung = (w) => (Math.abs(w) >= 1000 ? `${(w / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} kW` : `${Math.round(w)} W`);
+const ukAnzahl = (h, ids, aktiv, eins, mehr, aus) => {
+  const n = ids.filter((id) => aktiv(h.states[id]?.state)).length;
+  return n ? [`${n} ${n === 1 ? eins : mehr}`, "gelb"] : [aus, "gruen"];
+};
+const ukAn = (s) => s === "on";
+const ukOffen = (s) => s === "open" || s === "opening";
+/* Raum-Karte und Räume-Karte: dieselben Zähler, einmal über einen Raum, einmal über alle */
+const ukRaumWerte = (raeume) => {
+  const alle = (k, feld) => [...new Set(raeume(k).flatMap((x) => ukIds(x[feld])))];
+  const da = (feld) => (k) => alle(k, feld).length > 0;
+  return [
+    ["licht", "Lichter an", da("lights"), (k, h) => ukAnzahl(h, alle(k, "lights"), ukAn, "Licht an", "Lichter an", "Licht aus")],
+    ["schalter", "Schalter an", da("switches"), (k, h) => ukAnzahl(h, alle(k, "switches"), ukAn, "Schalter an", "Schalter an", "Schalter aus")],
+    ["rollos", "Rollos offen", da("covers"), (k, h) => ukAnzahl(h, alle(k, "covers"), ukOffen, "Rollo offen", "Rollos offen", "Rollos zu")],
+  ];
+};
+const ukEntity = (feld, label, f) => [feld, label, (k) => !!k[feld], f || ((k, h) => [ukZustand(h, k[feld])])];
+const ukClaude = (feld, label, kurz) => [feld, label, (k) => !!k[feld], (k, h) => ukProzent(kurz, ukZahl(h, k[feld]), k.warn_threshold || 70, k.bad_threshold || 90)];
+const ukSpielt = (h, ids) => {
+  const an = ids.map((id) => h.states[id]).filter((st) => st?.state === "playing");
+  if (!an.length) return ["alles still"];
+  const a = an[0].attributes;
+  return [`▶ ${a.media_title || a.friendly_name || "läuft"}${a.media_artist ? ` – ${a.media_artist}` : ""}${an.length > 1 ? ` (+${an.length - 1})` : ""}`, "gruen"];
+};
+const ukTermin = (h, k) => {
+  const naechste = ukIds(k.kalender || k.entity).map((id) => h.states[id]?.attributes).filter((a) => a?.start_time)
+    .map((a) => ({ t: new Date(a.start_time.replace(" ", "T")), text: a.message || "Termin", ganz: a.all_day }))
+    .sort((a, b) => a.t - b.t)[0];
+  if (!naechste) return ["keine Termine"];
+  const tage = Math.round((new Date(naechste.t).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+  const tag = tage <= 0 ? "Heute" : tage === 1 ? "Morgen" : naechste.t.toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
+  const uhr = naechste.ganz ? "" : ` ${naechste.t.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`;
+  return [`${tag}${uhr}: ${naechste.text}`, tage <= 0 ? "gelb" : ""];
+};
+const ukGruppe = (k, typ) => (k.gruppen || []).filter((g) => g.typ === typ).flatMap((g) => ukIds(g.entities));
+const ukHaus = (art, label, eins, mehr, aus) => [art, label, () => true, (k, h, el) => {
+  const z = el._zaehlen(el._alle())[art];
+  return !z ? null : z.an ? [`${z.an} ${z.an === 1 ? eins : mehr}`, art === "fenster" || art === "tuer" ? "rot" : "gelb"] : [aus, "gruen"];
+}];
+const ukEuro = (v) => (v == null ? "–" : `${v.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`);
+/* Kosten brauchen die Statistik: rechnet die (unsichtbare) Karte selbst aus */
+const ukKosten = (zeit, name) => (k, h, el) => (el._stat ? [`${name} ${ukEuro(el._zahlen(zeit).kosten)}`] : [`${name} lädt …`]);
+
+/* Karte -> [Schlüssel, Name im Editor, verfügbar?, Wert [Text, Farbe] oder null] */
+const UK_ANGEBOT = {
+  "raum-karte": [
+    ...ukRaumWerte((k) => [k]),
+    ["temperatur", "Temperatur", (k) => !!(k.temperature_sensor || k.climate), (k, h) => {
+      const v = parseFloat(k.temperature_sensor ? h.states[k.temperature_sensor]?.state : h.states[k.climate]?.attributes.current_temperature);
+      return [isNaN(v) ? "Temperatur –" : `${v.toLocaleString("de-DE", { maximumFractionDigits: 1 })} °C`];
+    }],
+  ],
+  "raeume-karte": ukRaumWerte((k) => k.rooms || []),
+  "wetter-popup-karte": [
+    ["wetter", "Wetter und Temperatur", (k) => !!k.entity, (k, h) => {
+      const st = h.states[k.entity];
+      const t = k.temperatur_sensor ? ukZahl(h, k.temperatur_sensor) : parseFloat(st?.attributes.temperature);
+      return [`${ukZustand(h, k.entity)}${isNaN(t) ? "" : ` · ${Math.round(t)} °C`}`];
+    }],
+    ukEntity("luftfeuchte_sensor", "Luftfeuchte"),
+    ukEntity("wind_sensor", "Wind"),
+  ],
+  "claude-nutzung-karte": [
+    ukClaude("session_entity", "Session-Limit", "Session"),
+    ukClaude("week_entity", "Wochen-Limit", "Woche"),
+    ukClaude("extra_entity", "Drittes Limit", "Extra"),
+  ],
+  "drucker-karte": [
+    ukEntity("status", "Druckstatus"),
+    ukEntity("fortschritt", "Fortschritt"),
+    ["restzeit", "Restzeit", (k) => !!(k.restzeit_text || k.restzeit), (k, h) => [`noch ${ukZustand(h, k.restzeit_text || k.restzeit)}`]],
+  ],
+  "auto-karte": [
+    ukEntity("akku", "Akku", (k, h) => ukZahl(h, k.akku) < 20 ? [`Akku ${ukZustand(h, k.akku)}`, "rot"] : [`Akku ${ukZustand(h, k.akku)}`, "gruen"]),
+    ukEntity("reichweite", "Reichweite"),
+    ukEntity("laden", "Ladestatus"),
+    ukEntity("schloss", "Schloss", (k, h) => h.states[k.schloss]?.state === "locked" ? ["abgeschlossen", "gruen"] : [ukZustand(h, k.schloss), "gelb"]),
+    ukEntity("standort", "Standort"),
+  ],
+  "saugroboter-karte": [
+    ukEntity("entity", "Status"),
+    ["akku", "Akku", (k) => !!(k.akku || k.entity), (k, h) => {
+      const v = parseFloat(k.akku ? h.states[k.akku]?.state : h.states[k.entity]?.attributes.battery_level);
+      return isNaN(v) ? null : [`Akku ${Math.round(v)} %`, v < 20 ? "rot" : ""];
+    }],
+  ],
+  "energie-fluss-karte": [
+    ["netz", "Netz (Bezug/Einspeisung)", (k) => !!k.netz?.entity, (k, h) => {
+      const w = ukWatt(h, [k.netz.entity]);
+      return w < 0 ? [`Einspeisung ${ukLeistung(-w)}`, "gruen"] : [`Bezug ${ukLeistung(w)}`, "gelb"];
+    }],
+    ["erzeugung", "Erzeugung (PV)", (k) => ukGruppe(k, "erzeugung").length > 0, (k, h) => [`PV ${ukLeistung(ukWatt(h, ukGruppe(k, "erzeugung")))}`, "gruen"]],
+    ["verbrauch", "Verbrauch", (k) => ukGruppe(k, "verbrauch").length > 0, (k, h) => [`Verbrauch ${ukLeistung(ukWatt(h, ukGruppe(k, "verbrauch")))}`]],
+  ],
+  "energie-kosten-karte": [
+    ["heute", "Kosten heute", (k) => !!k.bezug, ukKosten("heute", "heute")],
+    ["monat", "Kosten im Monat", (k) => !!k.bezug, ukKosten("monat", "Monat")],
+    ["pv", "PV-Leistung jetzt", (k) => ukIds(k.pv_leistung).length > 0, (k, h) => [`PV ${ukLeistung(ukWatt(h, ukIds(k.pv_leistung)))}`, "gruen"]],
+  ],
+  "haus-status-karte": [
+    ukHaus("fenster", "Offene Fenster", "Fenster offen", "Fenster offen", "Fenster zu"),
+    ukHaus("tuer", "Offene Türen", "Tür offen", "Türen offen", "Türen zu"),
+    ukHaus("rollladen", "Offene Rollläden", "Rollladen offen", "Rollläden offen", "Rollläden zu"),
+    ukHaus("licht", "Lichter an", "Licht an", "Lichter an", "Licht aus"),
+    ukHaus("heizung", "Heizungen an", "Heizung an", "Heizungen an", "Heizung aus"),
+    ukHaus("geraet", "Geräte an", "Gerät an", "Geräte an", "Geräte aus"),
+  ],
+  "anwesenheit-karte": [
+    ["wo", "Wo gerade jemand ist", () => true, (k, h, el) => {
+      const d = el._daten();
+      return d.belegt.length ? [d.belegt.map((x) => x.name).join(", "), "gruen"] : ["alles frei"];
+    }],
+  ],
+  "paket-karte": [
+    ["heute", "Kommt heute", () => true, (k, h, el) => {
+      const n = el._summary().counts.delivery || 0;
+      return n ? [`${n} ${n === 1 ? "kommt" : "kommen"} heute`, "gruen"] : ["heute nichts"];
+    }],
+    ["unterwegs", "Unterwegs", () => true, (k, h, el) => {
+      const c = el._summary().counts;
+      return [`${(c.shipped || 0) + (c.delivery || 0)} unterwegs`];
+    }],
+    ["problem", "Probleme und Abholungen", () => true, (k, h, el) => {
+      const c = el._summary().counts;
+      return c.problem ? [`${c.problem} mit Problem`, "rot"] : c.pickup ? [`${c.pickup} abholbereit`, "gelb"] : null;
+    }],
+  ],
+  "kalender-karte": [["termin", "Nächster Termin", (k) => ukIds(k.kalender || k.entity).length > 0, (k, h) => ukTermin(h, k)]],
+  "kamera-karte": [["online", "Kameras online", (k) => ukIds(k.kameras).length > 0, (k, h) => {
+    const ids = ukIds(k.kameras);
+    const an = ids.filter((id) => h.states[id] && h.states[id].state !== "unavailable").length;
+    return an === ids.length ? [`${an} Kameras online`, "gruen"] : [`${ids.length - an} von ${ids.length} Kameras offline`, "rot"];
+  }]],
+  "medien-karte": [["spielt", "Was gerade läuft", (k) => ukIds(k.player).length > 0, (k, h) => ukSpielt(h, ukIds(k.player))]],
+  "spotify-karte": [
+    ["spielt", "Was gerade läuft", (k) => !!k.entity, (k, h) => ukSpielt(h, [k.entity])],
+    ["geraet", "Gerät", (k) => !!k.entity, (k, h) => (h.states[k.entity]?.attributes.source ? [h.states[k.entity].attributes.source] : null)],
+  ],
+};
+/* Nur diese Werte rechnen mit den Methoden der Karte selbst: dafür läuft je Eintrag eine unsichtbare Instanz mit */
+const UK_MIT_KARTE = ["energie-kosten-karte", "haus-status-karte", "anwesenheit-karte", "paket-karte"];
+
 const ukWahl = (k) => {
+  const angebot = UK_ANGEBOT[ukArt(k)];
+  if (angebot) return angebot.filter(([, , da]) => da(k)).map(([w, label]) => [w, label]);
   if (ukArt(k) === "proxmox-karte") return [["cpu", "Host: CPU"], ["ram", "Host: RAM"], ["speicher", "Speicher belegt"], ["gaeste", "VMs und Container"]];
   if (ukArt(k) === "server-karte") return [["server", "Server an/aus"], ["watt", "Verbrauch"], ...(k.backup ? [["backup", "Backup-Status"]] : [])];
   return k.entity ? [["zustand", "Zustand"]] : [];
@@ -51530,12 +51687,22 @@ const ukAbfrage = (k) => {
 const ukProzent = (name, v, warn, rot) =>
   v == null || isNaN(v) ? [`${name} –`] : [`${name} ${Math.round(v)} %`, v >= rot ? "rot" : v >= warn ? "gelb" : "gruen"];
 /* Liefert je gewähltem Wert [Text, Farbe]. Rechnet mit den Methoden der jeweiligen Karte, damit die Zahlen übereinstimmen. */
-const ukWerte = (h, k, daten) => {
+const ukWerte = (h, k, daten, karte) => {
   const wahl = ukStatus(k);
   const aus = [];
   const Karte = customElements.get(ukArt(k));
   const antwort = daten.get(ukAbfrage(k)?.[0]);
-  if (ukArt(k) === "proxmox-karte") {
+  if (UK_ANGEBOT[ukArt(k)]) {
+    let el = null;
+    if (UK_MIT_KARTE.includes(ukArt(k))) {
+      el = karte(k, h);
+      if (!el) return [["lädt …"]];
+    }
+    UK_ANGEBOT[ukArt(k)].filter(([w]) => wahl.includes(w)).forEach(([, , , wert]) => {
+      const v = wert(k, h, el);
+      if (v) aus.push(v);
+    });
+  } else if (ukArt(k) === "proxmox-karte") {
     if (antwort === null) return [["nicht erreichbar", "rot"]];
     if (!antwort?.data || !Karte) return [["lädt …"]];
     const px = Object.assign(Object.create(Karte.prototype), { _d: antwort.data, _config: k });
@@ -51571,10 +51738,7 @@ const ukWerte = (h, k, daten) => {
         else if (!info.hidden) aus.push([sk._bkText(info), { success: "gruen", running: "blau", error: "rot", unknown: "" }[info.st] ?? "gelb"]);
       }
     }
-  } else if (wahl.includes("zustand")) {
-    const st = h.states[k.entity];
-    aus.push([!st ? "nicht gefunden" : h.formatEntityState ? h.formatEntityState(st) : `${st.state} ${st.attributes.unit_of_measurement || ""}`.trim()]);
-  }
+  } else if (wahl.includes("zustand")) aus.push([ukZustand(h, k.entity)]);
   return aus;
 };
 
@@ -51635,6 +51799,7 @@ class UniversalKarte extends HTMLElement {
     this._render();
     this._daten = new Map();
     this._geholt = new Map();
+    this._hilfe = new Map();
     this._statusNeu();
   }
   set hass(h) {
@@ -51660,12 +51825,24 @@ class UniversalKarte extends HTMLElement {
     });
     this._zeigeStatus();
   }
+  _hilfskarte({ kachel_status, popup_als_karte, grid_options, ...cfg }, h) {
+    const key = JSON.stringify(cfg);
+    let el = this._hilfe.get(key);
+    if (!el) {
+      if (!customElements.get(ukArt(cfg))) return null;
+      el = document.createElement(ukArt(cfg));
+      el.setConfig(cfg);
+      this._hilfe.set(key, el);
+    }
+    if (el._ukHass !== h) el.hass = el._ukHass = h;
+    return el;
+  }
   _zeigeStatus() {
     const box = this.shadowRoot?.querySelector(".stat");
     if (!box || !this._hass) return;
     const html = this._config.cards.filter((k) => ukStatus(k).length).map((k) => {
       let werte;
-      try { werte = ukWerte(this._hass, k, this._daten); }
+      try { werte = ukWerte(this._hass, k, this._daten, (x, h) => this._hilfskarte(x, h)); }
       catch (e) { console.error("Universal-Karte: Status", e); werte = [["Status nicht lesbar", "rot"]]; }
       const t = werte.map(([text, farbe]) => `<span class="${farbe || ""}">${ukEsc(text)}</span>`).join(" · ");
       return t ? `<div><b>${ukEsc(ukKartenName(this._hass, k))}:</b> ${t}</div>` : "";
@@ -51677,7 +51854,8 @@ class UniversalKarte extends HTMLElement {
   }
   getGridOptions() {
     const zeilen = (this._config?.cards || []).filter((k) => ukStatus(k).length).length;
-    return { columns: zeilen ? 12 : 6, rows: zeilen > 2 ? 3 : 2, min_rows: 1, min_columns: 3 };
+    /* Kopf 80 px + 19 px je Statuszeile, Rasterzeile 56 px + 8 px */
+    return { columns: zeilen ? 12 : 6, rows: Math.max(2, Math.ceil((80 + 19 * zeilen + UK_ABSTAND) / (UK_HOEHE + UK_ABSTAND))), min_rows: 1, min_columns: 3 };
   }
   _render() {
     const c = this._config;
@@ -52016,7 +52194,7 @@ if (!window.customCards.some((c) => c.type === "universal-karte"))
   window.customCards.push({ type: "universal-karte", name: "Universal-Karte", description: "Eine Titelkachel, deren Pop-up beliebige Karten zeigt", preview: false });
 console.info(`%c UNIVERSAL-KARTE %c v${UK_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
 
-  __hasosKarten.push("universal-karte 1.1.0");
+  __hasosKarten.push("universal-karte 1.2.0");
 } catch (e) {
   console.error("HasOS: universal-karte konnte nicht geladen werden", e);
 }
@@ -54929,7 +55107,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.26.6 ",
+  "%c HasOS %c v2.26.7 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
