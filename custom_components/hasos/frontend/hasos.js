@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.26.10)
+/*! HasOS – Home Assistant Karten (Paket v2.27.0)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, proxmox-karte, raeume-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, universal-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -8,7 +8,7 @@ const __hasosDefine = (name, klasse) => {
 };
 const __hasosKarten = [];
 
-/* ===== anwesenheit-karte v1.7.4 ===== */
+/* ===== anwesenheit-karte v1.7.5 ===== */
 try {
 /*
  * anwesenheit-karte.js  –  custom:anwesenheit-karte  v1.1.0
@@ -30,7 +30,7 @@ try {
  *                Ressource: /local/anwesenheit-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AW_VERSION = "1.7.4";
+const AW_VERSION = "1.7.5";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -277,6 +277,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -3826,12 +3877,12 @@ if (!window.customCards.some((c) => c.type === "anwesenheit-karte")) {
 
 console.info(`%c ANWESENHEIT-KARTE %c v${AW_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("anwesenheit-karte 1.7.4");
+  __hasosKarten.push("anwesenheit-karte 1.7.5");
 } catch (e) {
   console.error("HasOS: anwesenheit-karte konnte nicht geladen werden", e);
 }
 
-/* ===== auto-karte v1.7.4 ===== */
+/* ===== auto-karte v1.7.5 ===== */
 try {
 /*
  * auto-karte.js  –  custom:auto-karte  v1.1.0
@@ -3852,7 +3903,7 @@ try {
  *                Ressource: /local/auto-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AK_VERSION = "1.7.4";
+const AK_VERSION = "1.7.5";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -4099,6 +4150,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -6718,12 +6820,12 @@ if (!window.customCards.some((c) => c.type === "auto-karte")) {
 
 console.info(`%c AUTO-KARTE %c v${AK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("auto-karte 1.7.4");
+  __hasosKarten.push("auto-karte 1.7.5");
 } catch (e) {
   console.error("HasOS: auto-karte konnte nicht geladen werden", e);
 }
 
-/* ===== claude-nutzung-karte v1.14.4 ===== */
+/* ===== claude-nutzung-karte v1.14.5 ===== */
 try {
 /*
  * custom:claude-nutzung-karte
@@ -6733,7 +6835,7 @@ try {
  * Version 1.3.0
  */
 
-const CNK_VERSION = '1.14.4';
+const CNK_VERSION = '1.14.5';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -6980,6 +7082,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -9114,7 +9267,7 @@ class ClaudeNutzungKarteEditor extends HTMLElement {
   _render() {
     if (!this._hass || !this._config) return;
     if (!this._form) {
-      this._form = document.createElement('ha-form');
+      this._form = document.createElement('hasos-box-form');
       this._form.computeLabel = (s) => CNK_LABELS[s.name] || s.name;
       this._form.computeHelper = (s) =>
         s.name.endsWith('_reset_entity')
@@ -9149,7 +9302,7 @@ class ClaudeNutzungKarteEditor extends HTMLElement {
         this._config = hfUebernehmen(this._config, e.detail.werte, CNK_FARBEN_OPT);
         cnkFire(this, 'config-changed', { config: this._config });
       });
-      this.appendChild(this._farben);
+      this.appendChild(hfBox(null, this._farben));
     }
     this._form.hass = this._hass;
     this._form.data = { ...CNK_DEFAULTS, ...this._config };
@@ -9183,12 +9336,12 @@ if (!window.customCards.some((c) => c.type === 'claude-nutzung-karte')) {
 
 console.info(`%c CLAUDE-NUTZUNG-KARTE %c v${CNK_VERSION} `, 'background:#d97757;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 3px 3px 0;padding:2px 4px');
 
-  __hasosKarten.push("claude-nutzung-karte 1.14.4");
+  __hasosKarten.push("claude-nutzung-karte 1.14.5");
 } catch (e) {
   console.error("HasOS: claude-nutzung-karte konnte nicht geladen werden", e);
 }
 
-/* ===== drucker-karte v1.14.4 ===== */
+/* ===== drucker-karte v1.14.5 ===== */
 try {
 /*
  * drucker-karte.js  –  custom:drucker-karte  v1.5.0
@@ -9204,7 +9357,7 @@ try {
  *                Ressource: /local/drucker-karte.js?v=1   (Typ: JavaScript-Modul)
  */
 
-const DK_VERSION = "1.14.4";
+const DK_VERSION = "1.14.5";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -9451,6 +9604,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -12327,12 +12531,12 @@ if (!window.customCards.some((c) => c.type === "drucker-karte")) {
 
 console.info(`%c DRUCKER-KARTE %c v${DK_VERSION} `, "background:#ff8a3d;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("drucker-karte 1.14.4");
+  __hasosKarten.push("drucker-karte 1.14.5");
 } catch (e) {
   console.error("HasOS: drucker-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-fluss-karte v2.16.4 ===== */
+/* ===== energie-fluss-karte v2.16.5 ===== */
 try {
 /*
  * Energie-Fluss-Karte (custom:energie-fluss-karte)
@@ -12345,7 +12549,7 @@ try {
  *   3. Browser neu laden (Strg+F5), Karte "Energie-Fluss-Karte" hinzufügen
  */
 
-const EFK_VERSION = "2.16.4";
+const EFK_VERSION = "2.16.5";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -12592,6 +12796,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -15582,7 +15837,7 @@ class EnergieFlussKarteEditor extends HTMLElement {
     root.appendChild(ver);
 
     /* --- Allgemein --- */
-    const allg = this._section("Kachel");
+    const allg = this._section("Allgemein");
     if (c.titel && !c.name) {
       c.name = c.titel;
       delete c.titel;
@@ -15692,8 +15947,7 @@ class EnergieFlussKarteEditor extends HTMLElement {
     this._farben.optionen = EFK_FARBEN_OPT;
     if (this._hass) this._farben.hass = this._hass;
     this._farben.config = this._config;
-    root.appendChild(this._farben);
-
+    
     /* --- Netz --- */
     const n = c.netz;
     const netz = this._section("Netz");
@@ -15863,6 +16117,7 @@ class EnergieFlussKarteEditor extends HTMLElement {
     const btns = this._grid([addS, addR]);
     gs.appendChild(btns);
     root.appendChild(gs);
+    root.appendChild(hfBox(null, this._farben));
 
     if (this._again) {
       this._again = false;
@@ -16182,6 +16437,7 @@ class EnergieFlussKarteEditor extends HTMLElement {
   _section(title) {
     const s = document.createElement("div");
     s.className = "section";
+    s.style.cssText = hfBox(null).style.cssText;
     const h = document.createElement("div");
     h.className = "stitle";
     h.textContent = title;
@@ -16450,12 +16706,12 @@ console.info(
   "color:#ff5722;background:#1c1c1c;border-radius:0 4px 4px 0"
 );
 
-  __hasosKarten.push("energie-fluss-karte 2.16.4");
+  __hasosKarten.push("energie-fluss-karte 2.16.5");
 } catch (e) {
   console.error("HasOS: energie-fluss-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-kosten-karte v1.8.4 ===== */
+/* ===== energie-kosten-karte v1.8.5 ===== */
 try {
 /*
  * energie-kosten-karte.js  –  custom:energie-kosten-karte  v1.2.0
@@ -16477,7 +16733,7 @@ try {
  *                Ressource: /local/energie-kosten-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const EK_VERSION = "1.8.4";
+const EK_VERSION = "1.8.5";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -16724,6 +16980,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -19589,7 +19896,7 @@ if (!window.customCards.some((c) => c.type === "energie-kosten-karte")) {
 
 console.info(`%c ENERGIE-KOSTEN-KARTE %c v${EK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("energie-kosten-karte 1.8.4");
+  __hasosKarten.push("energie-kosten-karte 1.8.5");
 } catch (e) {
   console.error("HasOS: energie-kosten-karte konnte nicht geladen werden", e);
 }
@@ -20231,7 +20538,7 @@ console.info(
   console.error("HasOS: frei-raster-ansicht konnte nicht geladen werden", e);
 }
 
-/* ===== haus-status-karte v1.8.4 ===== */
+/* ===== haus-status-karte v1.8.5 ===== */
 try {
 /*
  * haus-status-karte.js  –  custom:haus-status-karte  v1.2.0
@@ -20250,7 +20557,7 @@ try {
  *                Ressource: /local/haus-status-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const HS_VERSION = "1.8.4";
+const HS_VERSION = "1.8.5";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -20497,6 +20804,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -23140,12 +23498,12 @@ if (!window.customCards.some((c) => c.type === "haus-status-karte")) {
 
 console.info(`%c HAUS-STATUS-KARTE %c v${HS_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("haus-status-karte 1.8.4");
+  __hasosKarten.push("haus-status-karte 1.8.5");
 } catch (e) {
   console.error("HasOS: haus-status-karte konnte nicht geladen werden", e);
 }
 
-/* ===== kalender-karte v1.8.4 ===== */
+/* ===== kalender-karte v1.8.5 ===== */
 try {
 /*
  * kalender-karte.js  –  v1.0.0
@@ -23163,7 +23521,7 @@ try {
  *                Ressource: /local/kalender-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
  */
 (() => {
-  const VERSION = '1.8.4';
+  const VERSION = '1.8.5';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -23410,6 +23768,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -25156,12 +25565,12 @@ label.cb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin
   console.info(`%c KALENDER-KARTE %c v${VERSION} `, 'background:#4f9dff;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 })();
 
-  __hasosKarten.push("kalender-karte 1.8.4");
+  __hasosKarten.push("kalender-karte 1.8.5");
 } catch (e) {
   console.error("HasOS: kalender-karte konnte nicht geladen werden", e);
 }
 
-/* ===== kamera-karte v1.12.5 ===== */
+/* ===== kamera-karte v1.12.6 ===== */
 try {
 /*
  * kamera-karte.js – Home Assistant Custom Card
@@ -25169,7 +25578,7 @@ try {
  * Stil passend zu raum-karte / server-karte / energie-fluss-karte.
  * Version 1.3.0
  */
-const KK_VERSION = '1.12.5';
+const KK_VERSION = '1.12.6';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -25416,6 +25825,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -27109,8 +27569,6 @@ class KameraKarteEditor extends HTMLElement {
     this._farben.optionen = KK_FARBEN_OPT;
     if (this._hass) this._farben.hass = this._hass;
     this._farben.config = this._config;
-    ed.appendChild(this._farben);
-
     // Kameras
     const a3 = abschnitt('Kameras', 'mdi:cctv');
     const tipp = document.createElement('div');
@@ -27161,6 +27619,7 @@ class KameraKarteEditor extends HTMLElement {
 
     this._aktualisiereTitel();
     this._aktualisiereVorschau();
+    ed.appendChild(hfBox(null, this._farben));
   }
 
   _feld(pfad, selector, label) {
@@ -27880,12 +28339,12 @@ if (!window.customCards.some((c) => c.type === 'kamera-karte')) {
 
 console.info(`%c KAMERA-KARTE %c v${KK_VERSION} `, 'background:#e6c463;color:#3b3220;font-weight:700', 'background:#333;color:#fff');
 
-  __hasosKarten.push("kamera-karte 1.12.5");
+  __hasosKarten.push("kamera-karte 1.12.6");
 } catch (e) {
   console.error("HasOS: kamera-karte konnte nicht geladen werden", e);
 }
 
-/* ===== medien-karte v1.7.4 ===== */
+/* ===== medien-karte v1.7.5 ===== */
 try {
 /*
  * medien-karte.js  –  custom:medien-karte  v1.1.0
@@ -27903,7 +28362,7 @@ try {
  *                Ressource: /local/medien-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const MK_VERSION = "1.7.4";
+const MK_VERSION = "1.7.5";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -28150,6 +28609,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -30826,12 +31336,12 @@ if (!window.customCards.some((c) => c.type === "medien-karte")) {
 
 console.info(`%c MEDIEN-KARTE %c v${MK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("medien-karte 1.7.4");
+  __hasosKarten.push("medien-karte 1.7.5");
 } catch (e) {
   console.error("HasOS: medien-karte konnte nicht geladen werden", e);
 }
 
-/* ===== paket-karte v1.17.4 ===== */
+/* ===== paket-karte v1.17.5 ===== */
 try {
 /*
  * paket-karte.js  –  v1.4.0
@@ -30853,7 +31363,7 @@ try {
  *          Bestellung abgeschlossen. Pakete zuweisen/entfernen, abschließen, entfernen.
  */
 (() => {
-  const VERSION = '1.17.4';
+  const VERSION = '1.17.5';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -31100,6 +31610,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -33702,7 +34263,7 @@ function hpAktivieren(Klasse, opt = {}) {
     _render() {
       if (!this._hass || !this._config) return;
       if (!this._form) {
-        this._form = document.createElement('ha-form');
+        this._form = document.createElement('hasos-box-form');
         this._form.computeLabel = (s) => LABELS[s.name] || s.name;
         this._form.computeHelper = (s) => HELPERS[s.name] || (s.name.endsWith('_color') ? 'leer = Standardfarbe' : undefined);
         this._form.addEventListener('value-changed', (e) => {
@@ -33728,7 +34289,7 @@ function hpAktivieren(Klasse, opt = {}) {
           this._config = hfUebernehmen(this._config, e.detail.werte, PK_FARBEN_OPT);
           fire(this, 'config-changed', { config: this._config });
         });
-        this.appendChild(this._farben);
+        this.appendChild(hfBox(null, this._farben));
       }
       this._form.hass = this._hass;
       this._form.data = { ...EDITOR_DEFAULTS, ...this._config };
@@ -33817,12 +34378,12 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c PAKET-KARTE %c v${VERSION} `, 'background:#e8a33d;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("paket-karte 1.17.4");
+  __hasosKarten.push("paket-karte 1.17.5");
 } catch (e) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
 
-/* ===== proxmox-karte v1.4.4 ===== */
+/* ===== proxmox-karte v1.4.5 ===== */
 try {
 /*
  * proxmox-karte.js  –  v1.0.1
@@ -33835,7 +34396,7 @@ try {
  * HasOS-Integration „Proxmox VE“ (API-Token bleibt in Home Assistant).
  */
 (() => {
-  const VERSION = '1.4.4';
+  const VERSION = '1.4.5';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -34082,6 +34643,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -36744,12 +37356,12 @@ function hpAktivieren(Klasse, opt = {}) {
           ${this._cb('vorlagen_zeigen', 'Vorlagen (Templates) zeigen', false)}
           <h4>Ab wann wird es orange oder rot (in %)</h4>
           <div class="reihe">${this._txt('schwelle_cpu', 'CPU orange ab', 'zahl')}${this._txt('schwelle_ram', 'RAM orange ab', 'zahl')}${this._txt('schwelle_speicher', 'Speicher orange ab', 'zahl')}${this._txt('kritisch_speicher', 'Speicher rot ab', 'zahl')}</div>`)}
-        <div id="farben"></div>
         ${this._ab('kachel', 'Titel-Kachel: was angezeigt wird', `<p class="hinweis">Jeder Block kann ein- oder ausgeschaltet, verschoben (Ziehen oder Pfeile), kopiert und eingestellt werden. Alles, was die Kachel zeigt, ist antippbar: Werte öffnen den Graph, Zeilen die Einzelheiten.</p>${kachel}
           <div class="neu"><select id="neuTyp">${Object.entries(PK_BLOCK_TYPEN).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select><button class="knopf" data-akt="bNeu">Block hinzufügen</button></div>`)}
         ${this._ab('reiter', 'Pop-up: Reiter', `<p class="hinweis">Welche Reiter das große Pop-up hat und in welcher Reihenfolge.</p>${this._reihenListe('reiter', PK_REITER)}`)}
         <h4>Pop-up: Abschnitte je Ansicht</h4><p class="hinweis" style="margin-top:-6px">Für jede Ansicht bestimmst du, welche Abschnitte erscheinen und in welcher Reihenfolge. Es werden nur die Daten abgefragt, die du anzeigst.</p>
         ${ansichten}
+        <div id="farben"></div>
       </div>`;
       this._binden();
     }
@@ -36858,15 +37470,15 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c PROXMOX-KARTE %c v${VERSION} `, 'background:#e8b04a;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("proxmox-karte 1.4.4");
+  __hasosKarten.push("proxmox-karte 1.4.5");
 } catch (e) {
   console.error("HasOS: proxmox-karte konnte nicht geladen werden", e);
 }
 
-/* ===== raeume-karte v1.1.4 ===== */
+/* ===== raeume-karte v1.1.5 ===== */
 try {
 /* Räume-Karte: eine Kachel für alle Räume. Antippen zeigt die Raumliste, ein Raum öffnet das Pop-up der Raum-Karte. */
-const RS_VERSION = "1.1.4";
+const RS_VERSION = "1.1.5";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -37113,6 +37725,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -38059,7 +38722,7 @@ class RaeumeKarteEditor extends HTMLElement {
     if (!this._config || !this._hass) return;
     const r = this.shadowRoot;
     r.innerHTML = `<style>${RS_EDITOR_CSS}</style>`;
-    const kopf = document.createElement("ha-form");
+    const kopf = document.createElement("hasos-box-form");
     kopf.hass = this._hass;
     kopf.schema = [
       { name: "name", label: "Titel", selector: { text: {} } },
@@ -38082,7 +38745,7 @@ class RaeumeKarteEditor extends HTMLElement {
       this._config = hfUebernehmen(this._config, e.detail.werte);
       this._emit();
     });
-    r.append(kopf, farben);
+    r.append(kopf);
     const titel = document.createElement("div");
     titel.innerHTML = `<h3>Räume</h3><div class="hint">Jeder Raum hat dieselben Einstellungen wie die Raum-Karte. Vorhandene Raum-Karten kannst du im Code-Editor unter „rooms“ einfügen (ohne die Zeile „type“).</div>`;
     r.appendChild(titel);
@@ -38096,6 +38759,7 @@ class RaeumeKarteEditor extends HTMLElement {
       this._render();
     };
     r.appendChild(neu);
+    r.append(hfBox(null, ...[...r.children].slice([...r.children].indexOf(titel))), hfBox(null, farben));
   }
   _zeile(room, i) {
     const z = document.createElement("div");
@@ -38154,12 +38818,12 @@ if (!window.customCards.some((c) => c.type === "raeume-karte"))
   window.customCards.push({ type: "raeume-karte", name: "Räume-Karte", description: "Eine Kachel für alle Räume, mit Anzeige was an ist", preview: false });
 console.info(`%c RÄUME-KARTE %c v${RS_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
 
-  __hasosKarten.push("raeume-karte 1.1.4");
+  __hasosKarten.push("raeume-karte 1.1.5");
 } catch (e) {
   console.error("HasOS: raeume-karte konnte nicht geladen werden", e);
 }
 
-/* ===== raum-karte v1.20.4 ===== */
+/* ===== raum-karte v1.20.5 ===== */
 try {
 /*
  * Raum-Karte für Home Assistant – v1.9.1
@@ -38167,7 +38831,7 @@ try {
  * Einbinden: /config/www/raum-karte.js  ->  Ressource: /local/raum-karte.js?v=16 (JavaScript-Modul)
  */
 
-const RK_VERSION = "1.20.4";
+const RK_VERSION = "1.20.5";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -38414,6 +39078,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -40844,8 +41559,8 @@ class RaumKarteEditor extends HTMLElement {
     this.dispatchEvent(ev);
   }
 
-  _form(schema, data, onChange) {
-    const f = document.createElement("ha-form");
+  _form(schema, data, onChange, tag = "ha-form") {
+    const f = document.createElement(tag);
     f.hass = this._hass;
     f.schema = schema;
     f.data = data;
@@ -40887,7 +41602,7 @@ class RaumKarteEditor extends HTMLElement {
           else this._config[s.name] = v[s.name];
         });
         this._emit();
-      })
+      }, "hasos-box-form")
     );
 
     /* Farben (einheitlich für alle HasOS-Karten) */
@@ -40901,8 +41616,6 @@ class RaumKarteEditor extends HTMLElement {
     this._farben.optionen = RK_FARBEN_OPT;
     this._farben.hass = this._hass;
     this._farben.config = this._config;
-    r.querySelector(".base").appendChild(this._farben);
-
     this._tpSection(r);
 
     const sections = [
@@ -40932,6 +41645,8 @@ class RaumKarteEditor extends HTMLElement {
       wrap.appendChild(add);
       r.appendChild(wrap);
     }
+    r.querySelectorAll(".sec").forEach((x) => { const m = document.createComment(''); x.replaceWith(m); m.replaceWith(hfBox(null, x)); });
+    r.querySelector(".base").parentNode.appendChild(hfBox(null, this._farben));
   }
 
   _fillList(list, k) {
@@ -41161,12 +41876,12 @@ if (!window.customCards.some((c) => c.type === "raum-karte"))
 
 console.info(`%c RAUM-KARTE %c v${RK_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
 
-  __hasosKarten.push("raum-karte 1.20.4");
+  __hasosKarten.push("raum-karte 1.20.5");
 } catch (e) {
   console.error("HasOS: raum-karte konnte nicht geladen werden", e);
 }
 
-/* ===== saugroboter-karte v1.7.4 ===== */
+/* ===== saugroboter-karte v1.7.5 ===== */
 try {
 /*
  * saugroboter-karte.js  –  custom:saugroboter-karte  v1.1.0
@@ -41188,7 +41903,7 @@ try {
  *                Ressource: /local/saugroboter-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.7.4";
+const SK_VERSION = "1.7.5";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -41435,6 +42150,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -44443,12 +45209,12 @@ if (!window.customCards.some((c) => c.type === "saugroboter-karte")) {
 
 console.info(`%c SAUGROBOTER-KARTE %c v${SK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("saugroboter-karte 1.7.4");
+  __hasosKarten.push("saugroboter-karte 1.7.5");
 } catch (e) {
   console.error("HasOS: saugroboter-karte konnte nicht geladen werden", e);
 }
 
-/* ===== server-karte v1.15.4 ===== */
+/* ===== server-karte v1.15.5 ===== */
 try {
 /*
  * server-karte.js  –  v1.3.0
@@ -44460,7 +45226,7 @@ try {
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.15.4';
+  const VERSION = '1.15.5';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -44707,6 +45473,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -46926,8 +47743,8 @@ function hpAktivieren(Klasse, opt = {}) {
       return rest;
     }
 
-    _form(cls, schema, data, onChange) {
-      const f = document.createElement('ha-form');
+    _form(cls, schema, data, onChange, tag = 'ha-form') {
+      const f = document.createElement(tag);
       f.className = cls;
       f.hass = this._hass;
       f.schema = schema;
@@ -46950,7 +47767,7 @@ function hpAktivieren(Klasse, opt = {}) {
         mainSchema({ backup: true }).forEach((s) => { if (v[s.name] === undefined || v[s.name] === '') delete neu[s.name]; else neu[s.name] = v[s.name]; });
         this._config = neu;
         this._emit();
-      });
+      }, 'hasos-box-form');
       wrap.appendChild(mainForm);
 
       /* Farben (einheitlich für alle HasOS-Karten) */
@@ -46964,8 +47781,6 @@ function hpAktivieren(Klasse, opt = {}) {
       this._farben.optionen = SK_FARBEN_OPT;
       if (this._hass) this._farben.hass = this._hass;
       this._farben.config = this._config;
-      wrap.appendChild(this._farben);
-
       const h = document.createElement('h3');
       h.textContent = 'Server';
       wrap.appendChild(h);
@@ -47023,6 +47838,7 @@ function hpAktivieren(Klasse, opt = {}) {
         this._emit();
       });
       wrap.appendChild(add);
+      wrap.append(hfBox(null, ...[...wrap.children].slice([...wrap.children].indexOf(h))), hfBox(null, this._farben));
       this._built = true;
     }
   }
@@ -47046,12 +47862,12 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c SERVER-KARTE %c v${VERSION} `, 'background:#6dbf94;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("server-karte 1.15.4");
+  __hasosKarten.push("server-karte 1.15.5");
 } catch (e) {
   console.error("HasOS: server-karte konnte nicht geladen werden", e);
 }
 
-/* ===== spotify-karte v1.6.4 ===== */
+/* ===== spotify-karte v1.6.5 ===== */
 try {
 /*
  * spotify-karte.js  –  custom:spotify-karte  v1.0.1
@@ -47072,7 +47888,7 @@ try {
  *                Ressource: /local/spotify-karte.js?v=1.0.1   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.6.4";
+const SK_VERSION = "1.6.5";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -47319,6 +48135,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -50603,15 +51470,15 @@ if (!window.customCards.some((c) => c.type === "spotify-karte")) {
 
 console.info(`%c SPOTIFY-KARTE %c v${SK_VERSION} `, "background:#1db954;color:#0b0b0b;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("spotify-karte 1.6.4");
+  __hasosKarten.push("spotify-karte 1.6.5");
 } catch (e) {
   console.error("HasOS: spotify-karte konnte nicht geladen werden", e);
 }
 
-/* ===== universal-karte v1.2.3 ===== */
+/* ===== universal-karte v1.2.4 ===== */
 try {
 /* Universal-Karte: eine Titelkachel, deren Pop-up beliebige Karten im Raster des Dashboards zeigt. */
-const UK_VERSION = "1.2.3";
+const UK_VERSION = "1.2.4";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -50858,6 +51725,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -51989,7 +52907,8 @@ class UniversalKartePopup extends HTMLElement {
       grid.appendChild(zelle);
       zelle.hidden = !!el.hidden;
       groesse();
-      customElements.whenDefined(String(cfg.type).replace(/^custom:/, "")).then(() => setTimeout(groesse));
+      /* eingebaute Karten (z. B. „tile“) haben keinen Elementnamen, whenDefined würde dort scheitern */
+      if (String(cfg.type).startsWith("custom:")) customElements.whenDefined(cfg.type.slice(7)).then(() => setTimeout(groesse));
       return el;
     });
     this._breite();
@@ -52081,8 +53000,8 @@ class UniversalKarteEditor extends HTMLElement {
   _ersetze(i, karte) {
     this._setze(this._config.cards.map((x, j) => (j === i ? karte : x)));
   }
-  _form(schema, data, aendern) {
-    const f = document.createElement("ha-form");
+  _form(schema, data, aendern, tag = "ha-form") {
+    const f = document.createElement(tag);
     f.hass = this._hass;
     f.schema = schema;
     f.data = data;
@@ -52108,7 +53027,8 @@ class UniversalKarteEditor extends HTMLElement {
       ({ name, icon }) => {
         this._config = { ...this._config, name, icon };
         this._emit();
-      }
+      },
+      "hasos-box-form"
     );
     const farben = document.createElement("hasos-farben-editor");
     farben.optionen = { popup: false };
@@ -52118,12 +53038,14 @@ class UniversalKarteEditor extends HTMLElement {
       this._config = hfUebernehmen(this._config, e.detail.werte);
       this._emit();
     });
-    r.append(kopf, farben);
+    r.append(kopf);
+    const ab = r.children.length;
+    const fertig = () => r.append(hfBox(null, ...[...r.children].slice(ab)), hfBox(null, farben));
     html(`<h3>Karten im Pop-up</h3><div class="hint">Breite in Spalten (12 = normale Pop-up-Breite, mehr macht das Pop-up breiter). Höhe in Rasterzeilen, 0 = automatisch. Unter ▸ wählst du auch, was die Titelkachel von der Karte anzeigt.</div>`);
     this._config.cards.forEach((karte, i) => this._zeile(karte, i));
     if (!customElements.get("hui-card-picker")) {
       html(`<div class="hint">Kartenauswahl wird geladen … Erscheint sie nicht, trag Karten im Code-Editor unter „cards“ ein.</div>`);
-      return;
+      return fertig();
     }
     html(`<h3>Karte hinzufügen</h3>`);
     const wahl = document.createElement("hui-card-picker");
@@ -52136,6 +53058,7 @@ class UniversalKarteEditor extends HTMLElement {
       this._render();
     });
     r.appendChild(wahl);
+    fertig();
   }
   _zeile(karte, i) {
     const r = this.shadowRoot;
@@ -52227,12 +53150,12 @@ if (!window.customCards.some((c) => c.type === "universal-karte"))
   window.customCards.push({ type: "universal-karte", name: "Universal-Karte", description: "Eine Titelkachel, deren Pop-up beliebige Karten zeigt", preview: false });
 console.info(`%c UNIVERSAL-KARTE %c v${UK_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
 
-  __hasosKarten.push("universal-karte 1.2.3");
+  __hasosKarten.push("universal-karte 1.2.4");
 } catch (e) {
   console.error("HasOS: universal-karte konnte nicht geladen werden", e);
 }
 
-/* ===== wetter-popup-karte v1.10.4 ===== */
+/* ===== wetter-popup-karte v1.10.5 ===== */
 try {
 /*
  * Wetter Pop-up Karte – custom:wetter-popup-karte
@@ -52242,7 +53165,7 @@ try {
  *         alles anklickbar: Verlaufsgraphen, Stunden-Details, Tages-Details
  * Alles über den visuellen Editor anpassbar.
  */
-const WPK_VERSION = '1.10.4';
+const WPK_VERSION = '1.10.5';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -52489,6 +53412,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) __hasosDefine('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) __hasosDefine('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -55071,7 +56045,7 @@ class WetterPopupKarteEditor extends HTMLElement {
   _render() {
     if (!this._hass || !this._config) return;
     if (!this._form) {
-      this._form = document.createElement('ha-form');
+      this._form = document.createElement('hasos-box-form');
       this._form.computeLabel = (s) => WPK_LABELS[s.name] ?? s.title ?? s.name;
       this._form.addEventListener('value-changed', (e) => this._changed(e));
       this.appendChild(this._form);
@@ -55083,7 +56057,7 @@ class WetterPopupKarteEditor extends HTMLElement {
         this._config = c;
         this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: c }, bubbles: true, composed: true }));
       });
-      this.appendChild(this._farben);
+      this.appendChild(hfBox(null, this._farben));
     }
     this._form.hass = this._hass;
     this._form.schema = wpkSchemaFuer(this._config);
@@ -55136,13 +56110,13 @@ if (!window.customCards.some((c) => c.type === WPK_TAG)) {
 
 console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#5089a6;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 
-  __hasosKarten.push("wetter-popup-karte 1.10.4");
+  __hasosKarten.push("wetter-popup-karte 1.10.5");
 } catch (e) {
   console.error("HasOS: wetter-popup-karte konnte nicht geladen werden", e);
 }
 
 console.info(
-  "%c HasOS %c v2.26.10 ",
+  "%c HasOS %c v2.27.0 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
