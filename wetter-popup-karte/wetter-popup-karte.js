@@ -6,7 +6,7 @@
  *         alles anklickbar: Verlaufsgraphen, Stunden-Details, Tages-Details
  * Alles über den visuellen Editor anpassbar.
  */
-const WPK_VERSION = '1.10.5';
+const WPK_VERSION = '1.10.6';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -2613,9 +2613,6 @@ class WetterPopupKarte extends HTMLElement {
       chips = ch.length ? `<div class="chips">${ch.join('')}</div>` : '';
     }
 
-    const stunden = c.kachel_infos ? this._hourly().filter((f) => new Date(f.datetime).getTime() > now).slice(0, 7).map((f) =>
-      `<span>${new Date(f.datetime).getHours()} Uhr<b>${isNum(f.temperature) ? fmtNum(f.temperature, 0) + '°' : '–'}</b>${isNum(f.precipitation_probability) ? Math.round(f.precipitation_probability) + ' %' : ''}</span>`).join('') : '';
-
     this.shadowRoot.innerHTML = `<style>${WPK_ICON_CSS}${WPK_TILE_CSS}</style>
       <ha-card class="tile bg-${kachel.art === 'transparent' ? 'transparent' : 'hasos'}${kachel.hell ? ' hell' : ''} lay-${esc(c.kachel_layout)}" role="button" tabindex="0" aria-label="Wetter-Details öffnen"
         style="--tile-h:${Number(c.kachel_hoehe) || 180}px;--clock:${Number(c.uhr_groesse) || 64}px;--icon:${Number(c.icon_groesse) || 84}px;--wkbg:${kachel.bg};">
@@ -2632,7 +2629,6 @@ class WetterPopupKarte extends HTMLElement {
           </div>
         </div>
         ${chips}
-        ${hfMehr(stunden, 'stunden')}
       </ha-card>`;
 
     const card = this.shadowRoot.querySelector('ha-card');
@@ -2719,10 +2715,6 @@ class WetterPopupKarte extends HTMLElement {
       card.classList.toggle('nochips', lvl >= 1);
       card.classList.toggle('nodate', lvl >= 2);
     };
-    // Stundenleiste (Design Signal) weicht zuerst, bevor etwas kleiner wird
-    card.classList.remove('nostunden');
-    set(1, 0);
-    if (!fits()) card.classList.add('nostunden');
     const plan = [[0, 0.8], [1, 0.6], [2, 0.3]];
     let done = false;
     for (const [lvl, minS] of plan) {

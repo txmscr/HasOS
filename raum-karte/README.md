@@ -231,6 +231,7 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 <details>
 <summary><b>Alle Versionen</b></summary>
 
+- **1.20.6**: Design **Signal** und **Silence**: Ist-Temperatur und „Heizt“ erscheinen nicht mehr auf der Kachel. Die Warnung bei nicht erreichbaren Geräten bleibt.
 - **1.20.5**: Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 - **1.20.4**: Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
 - **1.20.3**: Design **Signal**: Hintergründe wie bei Modern, kein blauer Verlauf mehr auf den Kacheln.

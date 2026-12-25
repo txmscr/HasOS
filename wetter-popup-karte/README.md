@@ -228,6 +228,9 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 <details>
 <summary><b>Alle Versionen</b></summary>
 
+### 1.10.6
+- Design **Signal** und **Silence**: keine Stundenleiste mehr auf der Kachel, sie sieht jetzt aus wie in den anderen Designs.
+
 ### 1.10.5
 - Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 

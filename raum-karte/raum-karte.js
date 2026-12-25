@@ -4,7 +4,7 @@
  * Einbinden: /config/www/raum-karte.js  ->  Ressource: /local/raum-karte.js?v=16 (JavaScript-Modul)
  */
 
-const RK_VERSION = "1.20.5";
+const RK_VERSION = "1.20.6";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -1549,10 +1549,7 @@ class RaumKarte extends HTMLElement {
     if (ci && ci.target != null) meta.push(`<span>${fmtShort(ci.target)}°</span>`);
 
     const weg = [...c.lights, ...c.switches].filter((id) => !h.states[id] || UNAVAIL.includes(h.states[id].state)).length;
-    const heizt = ci?.a?.hvac_action === "heating";
-    const mehr = weg
-      ? hfMehr(`<ha-icon icon="mdi:alert"></ha-icon>${weg} nicht erreichbar`, "warn")
-      : hfMehr((ci?.current != null ? `<span>${fmtShort(ci.current)}° jetzt</span>` : "") + (heizt ? `<span class="warn">Heizt</span>` : ""));
+    const mehr = weg ? hfMehr(`<ha-icon icon="mdi:alert"></ha-icon>${weg} nicht erreichbar`, "warn") : "";
 
     this.shadowRoot.innerHTML = `
       <style>${TILE_CSS}</style>
