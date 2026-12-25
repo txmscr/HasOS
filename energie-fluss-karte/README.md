@@ -1,10 +1,47 @@
-# Energie-Fluss-Karte (`custom:energie-fluss-karte`)
+# Energie-Fluss-Karte
 
 **Version 2.10.1**
 
 Eine eigene Home-Assistant-Karte für den Stromfluss im Haus. Auf dem Dashboard zeigt eine Kachel nur das Wichtigste, zum Beispiel was aus dem Netz kommt, was die PV liefert und was ein Stockwerk verbraucht. Ein Klick öffnet ein großes Pop-up mit einer Übersicht aller Stockwerke, Räume und Geräte. Jeder Wert lässt sich anklicken und öffnet einen Verlaufsgraphen.
 
 Der Stil passt zu den anderen HasOS-Karten (z. B. `raum-karte`, `server-karte`): runde Kachel mit Farbverlauf und dunkle Pop-ups mit unscharfem Hintergrund. Alles ist im visuellen Karten-Editor einstellbar.
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Energie-Fluss-Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Energie-Fluss-Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:energie-fluss-karte
+name: Energie
+icon: mdi:lightning-bolt
+netz:
+  name: Netz
+  entity: sensor.netz_leistung        # + Bezug / − Einspeisung
+zuhause:
+  name: Zuhause
+gruppen:
+  - id: pv
+    name: PV
+    typ: erzeugung
+    position: oben
+    icon: mdi:solar-power-variant
+    entities:
+      - entity: sensor.wechselrichter_leistung
+        name: Wechselrichter
+  - id: haus
+    name: Haus
+    typ: verbrauch
+    position: oben
+    icon: mdi:flash
+    entities:
+      - entity: sensor.kuehlschrank_leistung
+        name: Kühlschrank
+```
+
+</details>
 
 ## Schnellstart
 
@@ -37,6 +74,30 @@ gruppen:
       - entity: sensor.kuehlschrank_leistung
         name: Kühlschrank
 ```
+
+## Installation
+
+1. **Datei kopieren:** Lade `energie-fluss-karte.js` herunter und kopiere sie nach `/config/www/energie-fluss-karte.js`, z. B. mit dem File Editor oder Samba.
+2. **Ressource einbinden:** Öffne **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
+   - URL: `/local/energie-fluss-karte.js?v=2.16.5`
+   - Ressourcentyp: **JavaScript-Modul**
+3. **Browser-Cache leeren:** Am PC drückst du **Strg+F5**. In der Companion-App gehst du auf **Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen**.
+4. **Karte hinzufügen:** Öffne das Dashboard → Bearbeiten → Karte hinzufügen und wähle **„Energie-Fluss-Karte“**. Oben rechts im Karten-Editor muss die aktuelle Version stehen.
+
+> **Update:** Neue Datei unter gleichem Namen hochladen und die Zahl hinter `?v=` in der Ressource erhöhen (z. B. `?v=2.7.1`). Sonst lädt der Browser die alte Version aus dem Cache.
+
+> **Fehler „Custom element doesn't exist“:** Ruf `http://DEINE-HA-ADRESSE:8123/local/energie-fluss-karte.js` im Browser auf. Kommt dort „404“, liegt die Datei nicht direkt in `/config/www/` oder heißt anders, z. B. `energie-fluss-karte (1).js`. Ein Neustart von Home Assistant hilft, wenn die Datei gerade erst hochgeladen wurde.
+
+## Einstellungen
+
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
+
+<details>
+<summary><b>Bild vom Editor</b></summary>
+
+<img src="images/editor.png" width="420" alt="Energie-Fluss-Karte: Einstellungen">
+
+</details>
 
 ## Funktionen
 
@@ -73,20 +134,72 @@ gruppen:
 - Werte in kW werden automatisch umgerechnet, ab 1000 W zeigt die Karte kW an
 - Die Versionsnummer steht oben im Karten-Editor
 
-## Installation
+## Optionen
 
-1. **Datei kopieren:** Lade `energie-fluss-karte.js` herunter und kopiere sie nach `/config/www/energie-fluss-karte.js`, z. B. mit dem File Editor oder Samba.
-2. **Ressource einbinden:** Öffne **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
-   - URL: `/local/energie-fluss-karte.js?v=2.15.2`
-   - Ressourcentyp: **JavaScript-Modul**
-3. **Browser-Cache leeren:** Am PC drückst du **Strg+F5**. In der Companion-App gehst du auf **Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen**.
-4. **Karte hinzufügen:** Öffne das Dashboard → Bearbeiten → Karte hinzufügen und wähle **„Energie-Fluss-Karte“**. Oben rechts im Karten-Editor muss die aktuelle Version stehen.
+### Karte
 
-> **Update:** Neue Datei unter gleichem Namen hochladen und die Zahl hinter `?v=` in der Ressource erhöhen (z. B. `?v=2.7.1`). Sonst lädt der Browser die alte Version aus dem Cache.
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `type` | string | – | `custom:energie-fluss-karte` |
+| `name` | string | `Energie` | Name auf der Kachel und im Pop-up-Titel |
+| `icon` | string | `mdi:lightning-bolt` | Icon der Kachel |
+| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
+| `kachel` | Liste | Netz, erste Erzeugung, erster Verbrauch | Werte auf der Dashboard-Kachel: `netz`, `zuhause` oder Gruppen-`id` |
+| `popup_leiste` | Liste | wie `kachel` | Kacheln oben im Pop-up: `netz`, `zuhause`, `autarkie` oder Gruppen-`id` |
+| `popup_ansicht` | string | `uebersicht` | Ansicht beim Öffnen: `uebersicht` oder `fluss` |
+| `popup_breite` | string | `940px` | Breite des Pop-ups |
+| `graph_breite` | string | `560px` | Breite der Verlaufs-Pop-ups |
+| `direkt_anzeigen` | boolean | `false` | Fluss-Diagramm direkt im Dashboard statt Kachel + Pop-up |
 
-> **Fehler „Custom element doesn't exist“:** Ruf `http://DEINE-HA-ADRESSE:8123/local/energie-fluss-karte.js` im Browser auf. Kommt dort „404“, liegt die Datei nicht direkt in `/config/www/` oder heißt anders, z. B. `energie-fluss-karte (1).js`. Ein Neustart von Home Assistant hilft, wenn die Datei gerade erst hochgeladen wurde.
+### `netz`
+
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `name` | string | `Netz` | Anzeigename |
+| `icon` | string | `mdi:transmission-tower` | Icon |
+| `entity` | string | – | kombinierter Sensor: + = Bezug, − = Einspeisung |
+| `invertieren` | boolean | `false` | Vorzeichen des kombinierten Sensors umkehren |
+| `bezug_entities` | Liste | – | getrennte Bezugs-Sensoren (werden addiert), Einträge: `entity`, `invertieren` |
+| `einspeisung_entities` | Liste | – | getrennte Einspeisungs-Sensoren (werden addiert), Einträge: `entity`, `invertieren` |
+| `farbe_bezug` | Farbe | `#ff5722` | Farbe bei Bezug |
+| `farbe_einspeisung` | Farbe | `#a78bfa` | Farbe bei Einspeisung |
+
+### `zuhause`
+
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `name` | string | `Zuhause` | Anzeigename |
+| `icon` | string | `mdi:home` | Icon |
+| `entity` | string | – | Sensor für den Hausverbrauch, ohne Sensor gilt: Bezug − Einspeisung + Erzeugung |
+
+### `gruppen` (Stockwerke und Räume)
+
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `id` | string | automatisch | eindeutige ID, wird für `kachel`, `popup_leiste` und `verbunden_mit` genutzt |
+| `art` | string | `stockwerk` | `stockwerk` (rund) oder `raum` (eckig mit runden Ecken) |
+| `verbunden_mit` | string | – | nur bei `raum`: `id` des Stockwerks, leer = direkt mit Zuhause |
+| `name` | string | – | Anzeigename |
+| `typ` | string | `verbrauch` | `erzeugung` (fließt zum Haus) oder `verbrauch` (fließt vom Haus), verbundene Räume übernehmen den Typ des Stockwerks |
+| `position` | string | `oben` | `oben`, `unten`, `links` oder `rechts`, bei verbundenen Räumen die Position am Stockwerk (leer = vom Haus weg) |
+| `icon` | string | je nach Art/Typ | Icon |
+| `farbe` | Farbe | grün/blau | Farbe, Räume übernehmen sonst die Farbe des Stockwerks |
+| `einzel_anzeige` | string | `neben` (Raum: `klick`) | Einzelwerte im Fluss-Diagramm: `neben`, `oben`, `klick` oder `aus` |
+| `entities` | Liste | `[]` | Sensoren der Gruppe, sie werden zusammengerechnet |
+
+### Einträge in `entities`
+
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `entity` | string | – | Leistungssensor (W oder kW) |
+| `name` | string | Anzeigename der Entität | eigener Anzeigename |
+| `invertieren` | boolean | `false` | Vorzeichen umkehren |
+| `unter` | Liste | – | Unterpunkte (`entity`, `name`, `invertieren`), werden nur angezeigt, **nicht** mitgerechnet |
 
 ## YAML-Beispiel (alle Optionen)
+
+<details>
+<summary><b>Beispiel anzeigen</b></summary>
 
 ```yaml
 type: custom:energie-fluss-karte
@@ -111,7 +224,6 @@ popup_ansicht: uebersicht   # uebersicht | fluss
 popup_breite: 940px
 graph_breite: 560px
 direkt_anzeigen: false      # true = Fluss-Diagramm direkt im Dashboard statt Kachel
-
 
 netz:
   name: Netz
@@ -200,67 +312,7 @@ gruppen:
         invertieren: false
 ```
 
-## Optionen
-
-### Karte
-
-| Name | Typ | Standard | Beschreibung |
-|---|---|---|---|
-| `type` | string | – | `custom:energie-fluss-karte` |
-| `name` | string | `Energie` | Name auf der Kachel und im Pop-up-Titel |
-| `icon` | string | `mdi:lightning-bolt` | Icon der Kachel |
-| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
-| `kachel` | Liste | Netz, erste Erzeugung, erster Verbrauch | Werte auf der Dashboard-Kachel: `netz`, `zuhause` oder Gruppen-`id` |
-| `popup_leiste` | Liste | wie `kachel` | Kacheln oben im Pop-up: `netz`, `zuhause`, `autarkie` oder Gruppen-`id` |
-| `popup_ansicht` | string | `uebersicht` | Ansicht beim Öffnen: `uebersicht` oder `fluss` |
-| `popup_breite` | string | `940px` | Breite des Pop-ups |
-| `graph_breite` | string | `560px` | Breite der Verlaufs-Pop-ups |
-| `direkt_anzeigen` | boolean | `false` | Fluss-Diagramm direkt im Dashboard statt Kachel + Pop-up |
-
-### `netz`
-
-| Name | Typ | Standard | Beschreibung |
-|---|---|---|---|
-| `name` | string | `Netz` | Anzeigename |
-| `icon` | string | `mdi:transmission-tower` | Icon |
-| `entity` | string | – | kombinierter Sensor: + = Bezug, − = Einspeisung |
-| `invertieren` | boolean | `false` | Vorzeichen des kombinierten Sensors umkehren |
-| `bezug_entities` | Liste | – | getrennte Bezugs-Sensoren (werden addiert), Einträge: `entity`, `invertieren` |
-| `einspeisung_entities` | Liste | – | getrennte Einspeisungs-Sensoren (werden addiert), Einträge: `entity`, `invertieren` |
-| `farbe_bezug` | Farbe | `#ff5722` | Farbe bei Bezug |
-| `farbe_einspeisung` | Farbe | `#a78bfa` | Farbe bei Einspeisung |
-
-### `zuhause`
-
-| Name | Typ | Standard | Beschreibung |
-|---|---|---|---|
-| `name` | string | `Zuhause` | Anzeigename |
-| `icon` | string | `mdi:home` | Icon |
-| `entity` | string | – | Sensor für den Hausverbrauch, ohne Sensor gilt: Bezug − Einspeisung + Erzeugung |
-
-### `gruppen` (Stockwerke und Räume)
-
-| Name | Typ | Standard | Beschreibung |
-|---|---|---|---|
-| `id` | string | automatisch | eindeutige ID, wird für `kachel`, `popup_leiste` und `verbunden_mit` genutzt |
-| `art` | string | `stockwerk` | `stockwerk` (rund) oder `raum` (eckig mit runden Ecken) |
-| `verbunden_mit` | string | – | nur bei `raum`: `id` des Stockwerks, leer = direkt mit Zuhause |
-| `name` | string | – | Anzeigename |
-| `typ` | string | `verbrauch` | `erzeugung` (fließt zum Haus) oder `verbrauch` (fließt vom Haus), verbundene Räume übernehmen den Typ des Stockwerks |
-| `position` | string | `oben` | `oben`, `unten`, `links` oder `rechts`, bei verbundenen Räumen die Position am Stockwerk (leer = vom Haus weg) |
-| `icon` | string | je nach Art/Typ | Icon |
-| `farbe` | Farbe | grün/blau | Farbe, Räume übernehmen sonst die Farbe des Stockwerks |
-| `einzel_anzeige` | string | `neben` (Raum: `klick`) | Einzelwerte im Fluss-Diagramm: `neben`, `oben`, `klick` oder `aus` |
-| `entities` | Liste | `[]` | Sensoren der Gruppe, sie werden zusammengerechnet |
-
-### Einträge in `entities`
-
-| Name | Typ | Standard | Beschreibung |
-|---|---|---|---|
-| `entity` | string | – | Leistungssensor (W oder kW) |
-| `name` | string | Anzeigename der Entität | eigener Anzeigename |
-| `invertieren` | boolean | `false` | Vorzeichen umkehren |
-| `unter` | Liste | – | Unterpunkte (`entity`, `name`, `invertieren`), werden nur angezeigt, **nicht** mitgerechnet |
+</details>
 
 ## Farben
 
@@ -304,52 +356,18 @@ akzent_farbe: "#f1ede4"
 
 ## Pop-up als Karte
 
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
-
-```yaml
-type: custom:energie-fluss-karte
-popup_als_karte: true
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
-
-![Pop-up als Karte](images/popup-als-karte.png)
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
-
-```yaml
-type: custom:energie-fluss-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
-
-## Vorschau
-
-**Dashboard-Kachel**
-
-![Kachel](images/kachel.png)
-
-**Pop-up: Übersicht**
-
-![Pop-up Übersicht](images/popup-uebersicht.png)
-
-**Verlaufs-Pop-up**
-
-![Verlauf](images/popup-verlauf.png)
-
-**Pop-up: Fluss-Diagramm**
-
-![Fluss-Diagramm](images/popup-fluss.png)
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
 
 ## Changelog
 
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+- **2.16.5**: Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 - **2.16.4**: Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
 - **2.16.3**: Design **Signal**: Hintergründe wie bei Modern, kein blauer Verlauf mehr auf den Kacheln.
 - **2.16.2**: Design **Signal**: Kartenhintergrund, Pop-ups und Ränder sind neutral grau statt leicht bläulich.
@@ -390,3 +408,5 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 | 1.1.1 | Versionsanzeige im Editor |
 | 1.1.0 | Mehrere Sensoren für Bezug und Einspeisung, breitere Auswahlfelder im Editor |
 | 1.0.0 | Erste Version: Netz, Zuhause, frei wählbare Gruppen, animierte Flusslinien, visueller Editor |
+
+</details>

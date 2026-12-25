@@ -1,10 +1,51 @@
-# Saugroboter-Karte (`custom:saugroboter-karte`)
+# Saugroboter-Karte
 
 Eine Home-Assistant-Karte für **Saugroboter** und **Saug-Wisch-Roboter** (z. B. Roborock, Dreame, Ecovacs, Xiaomi/Mi, Eufy, iRobot, Neato). Die Kachel zeigt ein **Bild des Roboters**, den **Status**, den **Akku**, Schnelltasten für **Start/Pause** und **Zur Station** und die Infos, die **du im Editor auswählst**. Ein Tipp öffnet ein großes Pop-up mit frei anordnenbaren Blöcken: Roboter, Steuerung, Akku, Karte, Saugstufe, Wischen, Räume reinigen, Station, Wartung und Statistik. **Alles im Pop-up ist antippbar** und öffnet ein Detail mit Steuerung, Verlauf und Attributen.
 
 Die Karte ist an keinen Hersteller gebunden: Sie nutzt die normale `vacuum`-Entität von Home Assistant, alle weiteren Entitäten ordnest du frei zu. **„Automatisch suchen“** im Editor füllt die Felder aus den Entitäten deines Roboters.
 
-**Aktuelle Version:** 1.7.4
+**Aktuelle Version:** 1.7.5
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Saugroboter-Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Saugroboter-Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:saugroboter-karte
+name: Saugroboter
+entity: vacuum.saugroboter
+roboter_art: saug_wisch
+karte: image.saugroboter_karte
+kachel_infos: [saugstufe, wasserstufe, raum, flaeche]
+bloecke:
+  - typ: roboter
+    breite: 2
+    hoehe: 2
+  - typ: karte
+    hoehe: 2
+  - typ: saugstufe
+  - typ: raeume
+    breite: 2
+    eintraege:
+      - name: Wohnzimmer
+        icon: mdi:sofa-outline
+        bereich: wohnzimmer
+      - name: Küche
+        icon: mdi:countertop-outline
+        bereich: kueche
+  - typ: wartung
+    breite: 2
+    hoehe: 2
+    eintraege:
+      - entity: sensor.saugroboter_hauptbuerste
+        name: Hauptbürste
+        max: 300
+```
+
+</details>
 
 ## Schnellstart
 
@@ -23,82 +64,6 @@ kachel_infos: [saugstufe, wasserstufe, raum, flaeche]
 
 Ohne `bloecke` ist das Pop-up leer. Am einfachsten fügst du die Karte über **+ Karte hinzufügen** ein: Dann ist ein Pop-up wie im Bild unten schon fertig angelegt.
 
-## Pop-up als Karte
-
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
-
-```yaml
-type: custom:saugroboter-karte
-popup_als_karte: true
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
-
-![Pop-up als Karte](images/popup-als-karte.png)
-
-## Designs
-
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
-
-```yaml
-type: custom:saugroboter-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
-
-## Vorschau
-
-| Kachel (Bereit, Reinigt, Fehler, Fährt zur Station) |
-|:---:|
-| <img src="images/kachel.png" width="720"> |
-
-| Pop-up |
-|:---:|
-| <img src="images/popup.png" width="720"> |
-
-| Detail Roboter | Detail Verbrauchsteil | Handy |
-|:---:|:---:|:---:|
-| <img src="images/detail-roboter.png" width="260"> | <img src="images/detail-wartung.png" width="300"> | <img src="images/handy.png" width="300"> |
-
-| Eigene Farben (Akzent, Kachel, Roboterfarbe) |
-|:---:|
-| <img src="images/farben.png" width="720"> |
-
-| Editor | Editor: Blöcke und Räume |
-|:---:|:---:|
-| <img src="images/editor.png" width="340"> | <img src="images/editor-bloecke.png" width="340"> |
-
-## Funktionen
-
-- **Kachel**
-  - Bild des Roboters: eigenes Bild (am besten PNG mit transparentem Hintergrund), Bild einer Entität oder eine eingebaute Zeichnung in deiner Farbe; beim Saug-Wisch-Roboter mit Wischmopps; beim Reinigen dreht sich die Seitenbürste
-  - Status mit farbigem Punkt (Reinigt grün, Fährt zur Station blau, Pausiert orange, Fehler rot), dazu genauer Status (z. B. „Wird geladen“) und beim Reinigen der aktuelle Raum
-  - Akku groß mit Balken, beim Laden grün mit Glanz
-  - Schnelltasten **Start/Pause** und **Zur Station** (abschaltbar)
-  - **Frei wählbare Infos** als Chips: Saugstufe, Reinigungsmodus, Wischmodus, Wasserstufe, Raum, Fläche, Dauer, letzte Reinigung, Akku, Status, Station, Trocknen, Gesamtwerte und beliebige eigene Entitäten; optional mit Beschriftung
-  - Fehler erscheinen als roter Chip
-- **Pop-up** (wie bei der Drucker- und Auto-Karte)
-  - Blöcke frei anordnen (im Editor ziehen oder mit Pfeilen), Größe je Block 1–4 Spalten × 1–3 Reihen, Lücken füllen sich automatisch
-  - **Roboter** mit Bild, Status und Schnelltasten, **Steuerung** (Start/Weiter, Pause, Stopp, Zur Station, Spot, Orten – je nachdem, was dein Roboter kann)
-  - **Akku** als Halbkreis, **Karte** (image- oder camera-Entität der Integration)
-  - **Saugstufe** mit allen Stufen des Roboters (oder einer select-Entität)
-  - **Wischen**: Reinigungsmodus (Saugen/Wischen/beides), Wischmodus/Route und Wasserstufe als Knöpfe
-  - **Räume reinigen**: Räume antippen, Anzahl Durchgänge (1×–3×) wählen, „Räume reinigen“
-  - **Station**: Status, Trocknen-Restzeit und Tasten wie Absaugen, Mopp waschen, Trocknen
-  - **Wartung**: Verbrauchsteile (Haupt-/Seitenbürste, Filter, Sensoren, Wischtuch …) mit Restzeit, Balken in Ampelfarben und Zurücksetzen-Knopf (mit Rückfrage)
-  - **Statistik**: Fläche, Dauer, letzte Reinigung, Fläche und Dauer gesamt, Anzahl Reinigungen
-  - **Große Werte**, **Schalter**, **Tasten** (mit Rückfrage), **Listen** und **Halbkreis-Anzeige** für alles andere
-  - Fehler-Hinweis oben im Pop-up
-- **Detail-Pop-ups** für jedes Element: Roboter mit allen Werten und Steuerung, Karte groß, Auswahlen, Schalter, Tasten, Verlauf als Graph (Zahlen) oder Zeitleiste (Zustände) für 6 h, 1, 3 oder 7 Tage, Attribute, „In Home Assistant öffnen“
-- **Farben** wie bei allen HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzentfarbe); Farbverlauf optional in der Farbe des Status
-- **Visueller Editor** mit Entitätsauswahl, „Automatisch suchen“, Kachel-Infos per Haken und Block-Verwaltung; Wartung, Station und Räume mit „Automatisch füllen“
-- Handy: Pop-up kommt von unten, Blöcke untereinander
-
 ## Installation
 
 Die Karte ist Teil der **HasOS-Integration** (HACS), siehe [Haupt-README](https://github.com/txmscr/HasOS). Nach einem Update: Home Assistant neu starten und **Strg + F5**.
@@ -107,7 +72,7 @@ Ohne HACS:
 
 1. [`saugroboter-karte.js`](saugroboter-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/saugroboter-karte.js?v=1.6.2`
+   - URL: `/local/saugroboter-karte.js?v=1.7.5`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Saugroboter Karte“**.
@@ -145,7 +110,113 @@ Für `segment` erkennt die Karte die Integration selbst, du kannst sie aber mit 
 
 Bei Dreame und Ecovacs füllt **Automatisch füllen** die Räume aus dem Attribut `rooms` des Roboters. Bei Roborock findest du die Segment-IDs z. B. mit der Aktion `roborock.get_maps`.
 
+## Einstellungen
+
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
+
+<details>
+<summary><b>Bild vom Editor</b></summary>
+
+<img src="images/editor.png" width="420" alt="Saugroboter-Karte: Einstellungen">
+
+</details>
+
+## Funktionen
+
+- **Kachel**
+  - Bild des Roboters: eigenes Bild (am besten PNG mit transparentem Hintergrund), Bild einer Entität oder eine eingebaute Zeichnung in deiner Farbe; beim Saug-Wisch-Roboter mit Wischmopps; beim Reinigen dreht sich die Seitenbürste
+  - Status mit farbigem Punkt (Reinigt grün, Fährt zur Station blau, Pausiert orange, Fehler rot), dazu genauer Status (z. B. „Wird geladen“) und beim Reinigen der aktuelle Raum
+  - Akku groß mit Balken, beim Laden grün mit Glanz
+  - Schnelltasten **Start/Pause** und **Zur Station** (abschaltbar)
+  - **Frei wählbare Infos** als Chips: Saugstufe, Reinigungsmodus, Wischmodus, Wasserstufe, Raum, Fläche, Dauer, letzte Reinigung, Akku, Status, Station, Trocknen, Gesamtwerte und beliebige eigene Entitäten; optional mit Beschriftung
+  - Fehler erscheinen als roter Chip
+- **Pop-up** (wie bei der Drucker- und Auto-Karte)
+  - Blöcke frei anordnen (im Editor ziehen oder mit Pfeilen), Größe je Block 1–4 Spalten × 1–3 Reihen, Lücken füllen sich automatisch
+  - **Roboter** mit Bild, Status und Schnelltasten, **Steuerung** (Start/Weiter, Pause, Stopp, Zur Station, Spot, Orten – je nachdem, was dein Roboter kann)
+  - **Akku** als Halbkreis, **Karte** (image- oder camera-Entität der Integration)
+  - **Saugstufe** mit allen Stufen des Roboters (oder einer select-Entität)
+  - **Wischen**: Reinigungsmodus (Saugen/Wischen/beides), Wischmodus/Route und Wasserstufe als Knöpfe
+  - **Räume reinigen**: Räume antippen, Anzahl Durchgänge (1×–3×) wählen, „Räume reinigen“
+  - **Station**: Status, Trocknen-Restzeit und Tasten wie Absaugen, Mopp waschen, Trocknen
+  - **Wartung**: Verbrauchsteile (Haupt-/Seitenbürste, Filter, Sensoren, Wischtuch …) mit Restzeit, Balken in Ampelfarben und Zurücksetzen-Knopf (mit Rückfrage)
+  - **Statistik**: Fläche, Dauer, letzte Reinigung, Fläche und Dauer gesamt, Anzahl Reinigungen
+  - **Große Werte**, **Schalter**, **Tasten** (mit Rückfrage), **Listen** und **Halbkreis-Anzeige** für alles andere
+  - Fehler-Hinweis oben im Pop-up
+- **Detail-Pop-ups** für jedes Element: Roboter mit allen Werten und Steuerung, Karte groß, Auswahlen, Schalter, Tasten, Verlauf als Graph (Zahlen) oder Zeitleiste (Zustände) für 6 h, 1, 3 oder 7 Tage, Attribute, „In Home Assistant öffnen“
+- **Farben** wie bei allen HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzentfarbe); Farbverlauf optional in der Farbe des Status
+- **Visueller Editor** mit Entitätsauswahl, „Automatisch suchen“, Kachel-Infos per Haken und Block-Verwaltung; Wartung, Station und Räume mit „Automatisch füllen“
+- Handy: Pop-up kommt von unten, Blöcke untereinander
+
+## Optionen
+
+### Allgemein
+
+| Option | Standard | Beschreibung |
+|---|---|---|
+| `entity` | – | **Pflicht.** Die `vacuum`-Entität des Roboters |
+| `name` | `Saugroboter` | Name auf Kachel und Pop-up |
+| `icon` | `mdi:robot-vacuum` | Icon neben dem Namen |
+| `roboter_art` | `saug` | `saug` oder `saug_wisch` – Zeichnung mit oder ohne Wischmopps |
+| `roboter_farbe` | `#eceef2` | Farbe der eingebauten Zeichnung |
+| `bild` | – | Eigenes Bild (URL, z. B. `/local/saugroboter.png`) |
+| `bild_entity` | – | Bild einer Entität (`image`, `camera` oder mit `entity_picture`) |
+| `popup_breite` | `1300` | Breite des Pop-ups in Pixeln |
+| `stopp_rueckfrage` | `false` | Rückfrage vor „Stopp“ |
+
+### Roboter-Entitäten (alle optional)
+
+| Option | Beschreibung |
+|---|---|
+| `akku` | Akkustand in %. Ohne Angabe nutzt die Karte das Attribut `battery_level` des Roboters |
+| `status` | Genauer Status (z. B. „Wird geladen“, „Staubbehälter wird geleert“) |
+| `fehler` | Fehler-Sensor. „none“, „ok“, „0“ usw. gelten als kein Fehler |
+| `raum` | Aktueller Raum |
+| `karte` | Karte als `image`- oder `camera`-Entität |
+| `saugstufe` | Saugstufe als `select`. Ohne Angabe die Stufen des Roboters (`fan_speed_list`) |
+| `reinigungsmodus`, `wischmodus`, `wasserstufe` | Auswahlen für den Block „Wischen“ |
+| `flaeche`, `dauer`, `letzte` | Fläche, Dauer und Zeitpunkt der aktuellen/letzten Reinigung |
+| `gesamt_flaeche`, `gesamt_dauer`, `anzahl` | Gesamtwerte |
+| `station_status`, `trocknen` | Status der Station und Trocknen (Restzeit-Sensor oder binary_sensor) |
+
+### Kachel
+
+| Option | Standard | Beschreibung |
+|---|---|---|
+| `kachel_bild_zeigen` | `true` | Bild des Roboters anzeigen |
+| `kachel_tasten` | `true` | Schnelltasten Start/Pause und Zur Station |
+| `kachel_akku` | `true` | Akku groß mit Balken |
+| `kachel_fehler` | `true` | Fehler als roten Chip |
+| `kachel_beschriftung` | `false` | Infos mit Beschriftung („Saugstufe Turbo“) |
+| `kachel_infos` | `[saugstufe, raum, flaeche, dauer]` | Infos als Chips: `saugstufe`, `reinigungsmodus`, `wischmodus`, `wasserstufe`, `raum`, `flaeche`, `dauer`, `letzte`, `akku`, `status`, `station_status`, `trocknen`, `gesamt_flaeche`, `anzahl` |
+| `kachel_extra` | – | Weitere Entitäten als Chips |
+
+### Blöcke (`bloecke`)
+
+Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
+
+| `typ` | Inhalt | Eigene Optionen |
+|---|---|---|
+| `roboter` | Bild, Status, Schnelltasten | `steuerung: false` blendet die Tasten aus; `eintraege` für weitere Zeilen |
+| `steuerung` | Start/Weiter, Pause, Stopp, Zur Station, Spot, Orten | – |
+| `akku` | Akku als Halbkreis | `entity` (optional) |
+| `karte` | Karte des Roboters | `entity` (optional) |
+| `saugstufe` | Alle Saugstufen als Knöpfe | – |
+| `wischen` | Reinigungsmodus, Wischmodus, Wasserstufe | `eintraege` für weitere Auswahlen |
+| `raeume` | Räume wählen und reinigen | `eintraege` mit `name`, `icon` und `bereich`, `segment` oder `entity`; `methode`; `wiederholen: false` |
+| `station` | Status, Trocknen, Tasten und Schalter der Station | `eintraege` mit `entity`, `name`, `icon`, `bestaetigen` |
+| `wartung` | Verbrauchsteile | `eintraege` mit `entity`, `name`, `icon`, `reset` (Taste), `max` (Lebensdauer in Stunden, wenn der Sensor keine % liefert) |
+| `statistik` | Fläche, Dauer, letzte Reinigung, Gesamtwerte | `felder` (Liste der Schlüssel), `eintraege` |
+| `werte`, `schalter`, `tasten`, `liste` | Beliebige Entitäten | `eintraege` |
+| `anzeige` | Halbkreis für eine Zahl | `entity`, `min`, `max`, `farbe`, `icon` |
+
+### Farben
+
+Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](https://github.com/txmscr/HasOS#farben--bei-allen-karten-gleich)): `kachel_hintergrund`, `kachel_farbe`, `kachel_bild`, `kachel_abdunkeln`, `verlauf`, `verlauf_modus` (`standard`, `status`, `eigene`), `verlauf_farbe`, `verlauf_staerke`, `verlauf_position`, `popup_hintergrund`, `popup_farbe`, `popup_bild`, `popup_abdunkeln`, `block_hintergrund`, `block_farbe`, `block_deckkraft`, `akzent`, `akzent_farbe`. Die Akzentfarbe (Standard Creme) färbt die Start-Taste, die gewählte Saugstufe, gewählte Räume und aktive Knöpfe.
+
 ## YAML-Beispiel (alle Optionen)
+
+<details>
+<summary><b>Beispiel anzeigen</b></summary>
 
 ```yaml
 type: custom:saugroboter-karte
@@ -249,73 +320,23 @@ bloecke:
     breite: 2
 ```
 
-## Optionen
+</details>
 
-### Allgemein
+## Pop-up als Karte
 
-| Option | Standard | Beschreibung |
-|---|---|---|
-| `entity` | – | **Pflicht.** Die `vacuum`-Entität des Roboters |
-| `name` | `Saugroboter` | Name auf Kachel und Pop-up |
-| `icon` | `mdi:robot-vacuum` | Icon neben dem Namen |
-| `roboter_art` | `saug` | `saug` oder `saug_wisch` – Zeichnung mit oder ohne Wischmopps |
-| `roboter_farbe` | `#eceef2` | Farbe der eingebauten Zeichnung |
-| `bild` | – | Eigenes Bild (URL, z. B. `/local/saugroboter.png`) |
-| `bild_entity` | – | Bild einer Entität (`image`, `camera` oder mit `entity_picture`) |
-| `popup_breite` | `1300` | Breite des Pop-ups in Pixeln |
-| `stopp_rueckfrage` | `false` | Rückfrage vor „Stopp“ |
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
 
-### Roboter-Entitäten (alle optional)
+## Designs
 
-| Option | Beschreibung |
-|---|---|
-| `akku` | Akkustand in %. Ohne Angabe nutzt die Karte das Attribut `battery_level` des Roboters |
-| `status` | Genauer Status (z. B. „Wird geladen“, „Staubbehälter wird geleert“) |
-| `fehler` | Fehler-Sensor. „none“, „ok“, „0“ usw. gelten als kein Fehler |
-| `raum` | Aktueller Raum |
-| `karte` | Karte als `image`- oder `camera`-Entität |
-| `saugstufe` | Saugstufe als `select`. Ohne Angabe die Stufen des Roboters (`fan_speed_list`) |
-| `reinigungsmodus`, `wischmodus`, `wasserstufe` | Auswahlen für den Block „Wischen“ |
-| `flaeche`, `dauer`, `letzte` | Fläche, Dauer und Zeitpunkt der aktuellen/letzten Reinigung |
-| `gesamt_flaeche`, `gesamt_dauer`, `anzahl` | Gesamtwerte |
-| `station_status`, `trocknen` | Status der Station und Trocknen (Restzeit-Sensor oder binary_sensor) |
-
-### Kachel
-
-| Option | Standard | Beschreibung |
-|---|---|---|
-| `kachel_bild_zeigen` | `true` | Bild des Roboters anzeigen |
-| `kachel_tasten` | `true` | Schnelltasten Start/Pause und Zur Station |
-| `kachel_akku` | `true` | Akku groß mit Balken |
-| `kachel_fehler` | `true` | Fehler als roten Chip |
-| `kachel_beschriftung` | `false` | Infos mit Beschriftung („Saugstufe Turbo“) |
-| `kachel_infos` | `[saugstufe, raum, flaeche, dauer]` | Infos als Chips: `saugstufe`, `reinigungsmodus`, `wischmodus`, `wasserstufe`, `raum`, `flaeche`, `dauer`, `letzte`, `akku`, `status`, `station_status`, `trocknen`, `gesamt_flaeche`, `anzahl` |
-| `kachel_extra` | – | Weitere Entitäten als Chips |
-
-### Blöcke (`bloecke`)
-
-Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
-
-| `typ` | Inhalt | Eigene Optionen |
-|---|---|---|
-| `roboter` | Bild, Status, Schnelltasten | `steuerung: false` blendet die Tasten aus; `eintraege` für weitere Zeilen |
-| `steuerung` | Start/Weiter, Pause, Stopp, Zur Station, Spot, Orten | – |
-| `akku` | Akku als Halbkreis | `entity` (optional) |
-| `karte` | Karte des Roboters | `entity` (optional) |
-| `saugstufe` | Alle Saugstufen als Knöpfe | – |
-| `wischen` | Reinigungsmodus, Wischmodus, Wasserstufe | `eintraege` für weitere Auswahlen |
-| `raeume` | Räume wählen und reinigen | `eintraege` mit `name`, `icon` und `bereich`, `segment` oder `entity`; `methode`; `wiederholen: false` |
-| `station` | Status, Trocknen, Tasten und Schalter der Station | `eintraege` mit `entity`, `name`, `icon`, `bestaetigen` |
-| `wartung` | Verbrauchsteile | `eintraege` mit `entity`, `name`, `icon`, `reset` (Taste), `max` (Lebensdauer in Stunden, wenn der Sensor keine % liefert) |
-| `statistik` | Fläche, Dauer, letzte Reinigung, Gesamtwerte | `felder` (Liste der Schlüssel), `eintraege` |
-| `werte`, `schalter`, `tasten`, `liste` | Beliebige Entitäten | `eintraege` |
-| `anzeige` | Halbkreis für eine Zahl | `entity`, `min`, `max`, `farbe`, `icon` |
-
-### Farben
-
-Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](https://github.com/txmscr/HasOS#farben--bei-allen-karten-gleich)): `kachel_hintergrund`, `kachel_farbe`, `kachel_bild`, `kachel_abdunkeln`, `verlauf`, `verlauf_modus` (`standard`, `status`, `eigene`), `verlauf_farbe`, `verlauf_staerke`, `verlauf_position`, `popup_hintergrund`, `popup_farbe`, `popup_bild`, `popup_abdunkeln`, `block_hintergrund`, `block_farbe`, `block_deckkraft`, `akzent`, `akzent_farbe`. Die Akzentfarbe (Standard Creme) färbt die Start-Taste, die gewählte Saugstufe, gewählte Räume und aktive Knöpfe.
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
 
 ## Changelog
+
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+### 1.7.5
+- Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 
 ### 1.7.4
 - Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
@@ -358,3 +379,5 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 | 1.1.1 | Fehler behoben: Kachel wurde mit der Zeit immer runder (Eckenradius wuchs beim automatischen Anpassen der Größe) |
 | 1.1.0 | Kachel passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert (nichts läuft mehr über den Rand), größer gezogen wächst er mit |
 | 1.0.0 | Erste Version: Kachel mit Bild, Status, Akku, Schnelltasten und wählbaren Infos; Pop-up mit Roboter, Steuerung, Akku, Karte, Saugstufe, Wischen, Räumen, Station, Wartung und Statistik; Detail-Pop-ups mit Verlauf; „Automatisch suchen“ |
+
+</details>

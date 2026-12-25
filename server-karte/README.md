@@ -1,8 +1,30 @@
-# Server-Karte (`custom:server-karte`)
+# Server-Karte
 
 Eine eigene Home-Assistant-Karte für einen Serverraum. Die Kachel zeigt den Zustand und den aktuellen Verbrauch aller Server. Ein Klick darauf öffnet ein Pop-up, in dem du die Server schaltest und den Verbrauchsverlauf siehst.
 
-**Aktuelle Version:** 1.15.4
+**Aktuelle Version:** 1.15.5
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Server-Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Server-Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:server-karte
+name: Serverraum
+light: light.serverraum
+server:
+  - name: Server 01
+    switch: switch.server_01
+    power: sensor.server_01_leistung
+  - name: Server 02
+    switch: switch.server_02
+    power: sensor.server_02_leistung
+```
+
+</details>
 
 ## Schnellstart
 
@@ -20,6 +42,34 @@ server:
     switch: switch.server_02
     power: sensor.server_02_leistung
 ```
+
+## Installation
+
+1. Lade [`server-karte.js`](server-karte.js) herunter.
+2. Kopiere die Datei nach **`/config/www/`** (z. B. mit dem File-Editor- oder Samba-Add-on). Im Dashboard ist sie dann unter `/local/server-karte.js` erreichbar.
+3. Binde die Ressource ein:
+   **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**
+   - URL: `/local/server-karte.js?v=1.15.5`
+   - Ressourcentyp: **JavaScript-Modul**
+4. Leere den Browser-Cache:
+   - am PC: **Strg + F5** (Mac: Cmd + Shift + R)
+   - in der Companion-App: Einstellungen → Companion App → Fehlerbehebung → **Frontend-Cache zurücksetzen**, dann App neu starten
+5. Füge die Karte im Dashboard hinzu: **Karte hinzufügen → „Server-Karte“** oder per YAML (siehe unten).
+
+> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` in der Ressource erhöhen (z. B. `?v=1.3.1`) und den Cache leeren. Sonst lädt der Browser die alte Version.
+
+Kontrolle: In der Browser-Konsole (F12) erscheint beim Laden `SERVER-KARTE v1.14.0`.
+
+## Einstellungen
+
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
+
+<details>
+<summary><b>Bild vom Editor</b></summary>
+
+<img src="images/editor.png" width="420" alt="Server-Karte: Einstellungen">
+
+</details>
 
 ## Funktionen
 
@@ -48,57 +98,6 @@ server:
 - **Visueller Editor** mit Entitätsauswahl, Server hinzufügen, entfernen und sortieren
 - Sensoren in kW werden automatisch in W umgerechnet
 
-## Installation
-
-1. Lade [`server-karte.js`](server-karte.js) herunter.
-2. Kopiere die Datei nach **`/config/www/`** (z. B. mit dem File-Editor- oder Samba-Add-on). Im Dashboard ist sie dann unter `/local/server-karte.js` erreichbar.
-3. Binde die Ressource ein:
-   **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/server-karte.js?v=1.14.0`
-   - Ressourcentyp: **JavaScript-Modul**
-4. Leere den Browser-Cache:
-   - am PC: **Strg + F5** (Mac: Cmd + Shift + R)
-   - in der Companion-App: Einstellungen → Companion App → Fehlerbehebung → **Frontend-Cache zurücksetzen**, dann App neu starten
-5. Füge die Karte im Dashboard hinzu: **Karte hinzufügen → „Server-Karte“** oder per YAML (siehe unten).
-
-> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` in der Ressource erhöhen (z. B. `?v=1.3.1`) und den Cache leeren. Sonst lädt der Browser die alte Version.
-
-Kontrolle: In der Browser-Konsole (F12) erscheint beim Laden `SERVER-KARTE v1.14.0`.
-
-## YAML-Beispiel (alle Optionen)
-
-```yaml
-type: custom:server-karte
-name: Serverraum
-icon: mdi:server-network
-light: light.serverraum
-light_icon: mdi:lightbulb
-hours: 24
-server:
-  - name: Server 01
-    switch: switch.server_01
-    power: sensor.server_01_leistung
-    icon: mdi:server
-  - name: Server 02
-    switch: switch.server_02
-    power: sensor.server_02_leistung
-    icon: mdi:server
-  - name: Server 03
-    switch: switch.server_03
-    power: sensor.server_03_leistung
-    icon: mdi:server
-```
-
-Minimal reicht:
-
-```yaml
-type: custom:server-karte
-server:
-  - name: Server 01
-    switch: switch.server_01
-    power: sensor.server_01_leistung
-```
-
 ## Optionen
 
 ### Karte
@@ -121,46 +120,6 @@ server:
 | `switch` | Entität (`switch`, `input_boolean`) | – | Schalter des Servers |
 | `power` | Entität (`sensor`) | – | Leistungssensor in W oder kW, für Wattanzeige und Graphen |
 | `icon` | Symbol | `mdi:server` | Symbol im Pop-up |
-
-## Farben
-
-Im Editor unter **Farben**, bei allen HasOS-Karten gleich aufgebaut: Kachel, Farbverlauf, Pop-up, Blöcke im Pop-up, Akzentfarbe. Farben gehen als `#hex`, `rgb(…)` oder `[r, g, b]`. Alte Schlüssel (`bg_*`, `background_*`, `gradient_*`, `hintergrund`) funktionieren weiter und werden beim Speichern im Editor umgestellt.
-
-```yaml
-kachel_hintergrund: standard   # standard | farbe | bild
-kachel_farbe: "#1c1c1e"        # nur bei farbe
-kachel_bild: /local/bild.jpg   # nur bei bild
-kachel_abdunkeln: 40
-verlauf: true
-verlauf_modus: standard        # standard | eigene
-verlauf_farbe: "#f1ede4"       # nur bei eigene
-verlauf_staerke: 30            # 30 = wie alle HasOS-Karten
-verlauf_position: oben_rechts
-popup_hintergrund: standard    # standard | farbe | bild
-block_hintergrund: standard    # standard | farbe
-block_farbe: "#2c2c2e"
-block_deckkraft: 100
-akzent: standard               # standard | farbe
-akzent_farbe: "#f1ede4"
-```
-
-| Name | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `kachel_hintergrund` | `standard` / `farbe` / `bild` | `standard` | Hintergrund der Kachel. `standard` = dunkel mit weichem Schein |
-| `kachel_farbe` | Farbe | – | bei `farbe`, bei hellen Farben wird die Schrift dunkel |
-| `kachel_bild` | URL | – | bei `bild`, z. B. `/local/bild.jpg` (Datei in `/config/www/`) |
-| `kachel_abdunkeln` | 0–95 % | `40` | Abdunkeln des Kachel-Bildes |
-| `verlauf` | ja/nein | `true` | Schein auf der Kachel anzeigen |
-| `verlauf_modus` | `standard` (Akzentfarbe) / `eigene` | `standard` | Farbe des Scheins |
-| `verlauf_farbe` | Farbe | – | bei `eigene` |
-| `verlauf_staerke` | 0–100 % | `30` | Stärke, 30 = wie alle HasOS-Karten |
-| `verlauf_position` | `oben_rechts` / `oben_links` / `oben` / `mitte` / `unten` / `unten_rechts` / `unten_links` | `oben_rechts` | Ecke, aus der der Schein kommt |
-| `popup_hintergrund` | `standard` / `farbe` / `bild` | `standard` | Hintergrund des Pop-ups |
-| `popup_farbe` / `popup_bild` / `popup_abdunkeln` | wie bei der Kachel | `55` (Abdunkeln) | bei `farbe` bzw. `bild` |
-| `block_hintergrund` | `standard` / `farbe` | `standard` | Hintergrund der Blöcke: Server-Kästen und Graphen im Pop-up |
-| `block_farbe` / `block_deckkraft` | Farbe / 0–100 % | `100` (Deckkraft) | bei `farbe` |
-| `akzent` | `standard` / `farbe` | `standard` (Creme) | Akzentfarbe, färbt gewählten Zeitraum in den Verlaufs-Pop-ups |
-| `akzent_farbe` | Farbe | – | bei `farbe`, die Schrift darauf passt sich an |
 
 ## Backup-Status (Veeam)
 
@@ -219,53 +178,100 @@ server:
 
 **Hinweise:** Die Kennung in der Adresse ist zufällig und bleibt in Home Assistant. Der Webhook nimmt nur Anfragen aus dem Heimnetz an. Das Skript liest nur (Jobs, Protokoll, Speicher) und ändert nichts in Veeam.
 
-## Pop-up als Karte
+## YAML-Beispiel (alle Optionen)
 
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
+<details>
+<summary><b>Beispiel anzeigen</b></summary>
 
 ```yaml
 type: custom:server-karte
-popup_als_karte: true
+name: Serverraum
+icon: mdi:server-network
+light: light.serverraum
+light_icon: mdi:lightbulb
+hours: 24
+server:
+  - name: Server 01
+    switch: switch.server_01
+    power: sensor.server_01_leistung
+    icon: mdi:server
+  - name: Server 02
+    switch: switch.server_02
+    power: sensor.server_02_leistung
+    icon: mdi:server
+  - name: Server 03
+    switch: switch.server_03
+    power: sensor.server_03_leistung
+    icon: mdi:server
 ```
 
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+Minimal reicht:
 
-![Pop-up als Karte](images/popup-als-karte.png)
+```yaml
+type: custom:server-karte
+server:
+  - name: Server 01
+    switch: switch.server_01
+    power: sensor.server_01_leistung
+```
+
+</details>
+
+## Farben
+
+Im Editor unter **Farben**, bei allen HasOS-Karten gleich aufgebaut: Kachel, Farbverlauf, Pop-up, Blöcke im Pop-up, Akzentfarbe. Farben gehen als `#hex`, `rgb(…)` oder `[r, g, b]`. Alte Schlüssel (`bg_*`, `background_*`, `gradient_*`, `hintergrund`) funktionieren weiter und werden beim Speichern im Editor umgestellt.
+
+```yaml
+kachel_hintergrund: standard   # standard | farbe | bild
+kachel_farbe: "#1c1c1e"        # nur bei farbe
+kachel_bild: /local/bild.jpg   # nur bei bild
+kachel_abdunkeln: 40
+verlauf: true
+verlauf_modus: standard        # standard | eigene
+verlauf_farbe: "#f1ede4"       # nur bei eigene
+verlauf_staerke: 30            # 30 = wie alle HasOS-Karten
+verlauf_position: oben_rechts
+popup_hintergrund: standard    # standard | farbe | bild
+block_hintergrund: standard    # standard | farbe
+block_farbe: "#2c2c2e"
+block_deckkraft: 100
+akzent: standard               # standard | farbe
+akzent_farbe: "#f1ede4"
+```
+
+| Name | Werte | Standard | Beschreibung |
+|---|---|---|---|
+| `kachel_hintergrund` | `standard` / `farbe` / `bild` | `standard` | Hintergrund der Kachel. `standard` = dunkel mit weichem Schein |
+| `kachel_farbe` | Farbe | – | bei `farbe`, bei hellen Farben wird die Schrift dunkel |
+| `kachel_bild` | URL | – | bei `bild`, z. B. `/local/bild.jpg` (Datei in `/config/www/`) |
+| `kachel_abdunkeln` | 0–95 % | `40` | Abdunkeln des Kachel-Bildes |
+| `verlauf` | ja/nein | `true` | Schein auf der Kachel anzeigen |
+| `verlauf_modus` | `standard` (Akzentfarbe) / `eigene` | `standard` | Farbe des Scheins |
+| `verlauf_farbe` | Farbe | – | bei `eigene` |
+| `verlauf_staerke` | 0–100 % | `30` | Stärke, 30 = wie alle HasOS-Karten |
+| `verlauf_position` | `oben_rechts` / `oben_links` / `oben` / `mitte` / `unten` / `unten_rechts` / `unten_links` | `oben_rechts` | Ecke, aus der der Schein kommt |
+| `popup_hintergrund` | `standard` / `farbe` / `bild` | `standard` | Hintergrund des Pop-ups |
+| `popup_farbe` / `popup_bild` / `popup_abdunkeln` | wie bei der Kachel | `55` (Abdunkeln) | bei `farbe` bzw. `bild` |
+| `block_hintergrund` | `standard` / `farbe` | `standard` | Hintergrund der Blöcke: Server-Kästen und Graphen im Pop-up |
+| `block_farbe` / `block_deckkraft` | Farbe / 0–100 % | `100` (Deckkraft) | bei `farbe` |
+| `akzent` | `standard` / `farbe` | `standard` (Creme) | Akzentfarbe, färbt gewählten Zeitraum in den Verlaufs-Pop-ups |
+| `akzent_farbe` | Farbe | – | bei `farbe`, die Schrift darauf passt sich an |
+
+## Pop-up als Karte
+
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
-
-```yaml
-type: custom:server-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
-
-## Vorschau
-
-**Kachel**
-
-![Kachel](images/kachel.png)
-
-*Screenshot aus Version 1.1. Seit Version 1.2 steht kein „An/Aus“ mehr in den Server-Kästchen, laufende Server erkennt man am grünen Rahmen.*
-
-**Pop-up**
-
-![Pop-up](images/popup.png)
-
-*Screenshot aus Version 1.2. Seit Version 1.3 zeigt die Achse bei 0 W sauber 0–4 W.*
-
-**Verlaufs-Pop-up**
-
-*Bild folgt.*
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
 
 ## Changelog
+
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+### 1.15.5
+- Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 
 ### 1.15.4
 - Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
@@ -354,3 +360,5 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 
 ### 1.0.0
 - Erste Version: Kachel mit Serverstatus und Verbrauch, schaltbares Licht, Pop-up mit Schaltern, Ausschalt-Bestätigung und 24-h-Verbrauchsgraphen, visueller Editor
+
+</details>

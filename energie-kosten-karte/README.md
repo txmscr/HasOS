@@ -1,10 +1,45 @@
-# Energie-Kosten-Karte (`custom:energie-kosten-karte`)
+# Energie-Kosten-Karte
 
 Eine Home-Assistant-Karte, die zeigt, **was dein Strom kostet** und **was deine Solaranlage spart**. Die Kachel zeigt die Kosten von heute und diesem Monat (mit Prognose), den PV-Ertrag, den Eigenverbrauch und auf Wunsch das Laden des Autos. Ein Tipp öffnet ein Pop-up mit frei anordnenbaren Blöcken: Verlauf (Tag, Woche, Monat, Jahr in € oder kWh), Kennzahlen, größte Verbraucher, Auto laden und eigene Werte. **Alles im Pop-up ist antippbar** und öffnet ein Detail mit Heute/Monat/Jahr, Verlauf und Attributen.
 
 Die Karte rechnet mit der **Langzeit-Statistik** von Home Assistant (wie das Energie-Dashboard). Du brauchst also nur Energie-Zähler in kWh oder Wh (`state_class: total_increasing` oder `total`), keinen extra Kosten-Sensor. Den Strompreis trägst du fest ein oder wählst einen Preis-Sensor (z. B. Tibber, Awattar).
 
-**Aktuelle Version:** 1.8.4
+**Aktuelle Version:** 1.8.5
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Energie-Kosten-Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Energie-Kosten-Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:energie-kosten-karte
+name: Energie-Kosten
+preis: 0.32
+grundpreis: 12
+bezug: sensor.stromzaehler_energie
+einspeisung: sensor.stromzaehler_einspeisung
+pv: [sensor.wechselrichter_pv1_heute, sensor.wechselrichter_pv2_heute]
+pv_leistung: sensor.wechselrichter_leistung
+kachel_werte: [heute, monat, pv, eigen]
+bloecke:
+  - typ: verlauf
+    breite: 4
+    hoehe: 2
+  - typ: kennzahlen
+    breite: 4
+    werte: [pv_jetzt, einspeisung, autarkie, jahr]
+  - typ: verbraucher
+    titel: Größte Verbraucher heute
+    breite: 2
+    hoehe: 2
+    eintraege:
+      - entity: sensor.pc_energie
+        name: PC
+```
+
+</details>
 
 ## Schnellstart
 
@@ -38,49 +73,39 @@ bloecke:
         name: Server-Rack
 ```
 
-## Pop-up als Karte
+## Installation
 
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
+Die Karte ist Teil der **HasOS-Integration** (HACS), siehe [Haupt-README](https://github.com/txmscr/HasOS). Nach einem Update: Home Assistant neu starten und **Strg + F5**.
 
-```yaml
-type: custom:energie-kosten-karte
-popup_als_karte: true
-```
+Ohne HACS:
 
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+1. [`energie-kosten-karte.js`](energie-kosten-karte.js) herunterladen und nach **`/config/www/`** kopieren.
+2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
+   - URL: `/local/energie-kosten-karte.js?v=1.8.5`
+   - Ressourcentyp: **JavaScript-Modul**
+3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
+4. Karte hinzufügen: **+ Karte hinzufügen → „Energie-Kosten Karte“**.
 
-## Designs
+> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
+Kontrolle: In der Browser-Konsole (F12) erscheint `ENERGIE-KOSTEN-KARTE v1.2.0`.
 
-```yaml
-type: custom:energie-kosten-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
+### Welcher Zähler?
 
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
+- `bezug`: der Hauptzähler (Netzbezug gesamt, z. B. Shelly 3EM „Total active energy“). Nicht einen Unterzähler nehmen.
+- `pv`: ein oder mehrere PV-Zähler. Tageszähler (z. B. „PV1 heute“ in Wh) gehen auch, die Statistik rechnet die Tagessprünge heraus.
+- Ohne Statistik (neue Sensoren) zeigt die Karte erst ab der nächsten vollen Stunde Werte.
 
-## Vorschau
+## Einstellungen
 
-| Kachel | Pop-up |
-|:---:|:---:|
-| <img src="images/kachel.png" width="340"> | <img src="images/popup.png" width="560"> |
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
 
-| Balken angetippt: Werte des Tages | Stunden eines vergangenen Tages |
-|:---:|:---:|
-| <img src="images/verlauf-details.png" width="440"> | <img src="images/verlauf-stunden.png" width="440"> |
+<details>
+<summary><b>Bild vom Editor</b></summary>
 
-| Verschiedene Größen |
-|:---:|
-| <img src="images/groessen.png" width="720"> |
+<img src="images/editor.png" width="420" alt="Energie-Kosten-Karte: Einstellungen">
 
-| Detail eines Verbrauchers | Handy | Editor |
-|:---:|:---:|:---:|
-| <img src="images/detail.png" width="320"> | <img src="images/handy.png" width="220"> | <img src="images/editor.png" width="280"> |
+</details>
 
 ## Funktionen
 
@@ -100,29 +125,6 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 - **Detail-Pop-up** für jeden Zähler: Heute/Monat/Jahr in kWh und €, Verlauf 6 h bis 7 Tage, Attribute
 - **Preise**: fester Arbeitspreis oder Preis-Sensor (€ oder ct), Grundpreis pro Monat (wird anteilig eingerechnet), Einspeisevergütung
 - **„Automatisch suchen“** im Editor füllt Zähler und Verbraucher
-
-## Installation
-
-Die Karte ist Teil der **HasOS-Integration** (HACS), siehe [Haupt-README](https://github.com/txmscr/HasOS). Nach einem Update: Home Assistant neu starten und **Strg + F5**.
-
-Ohne HACS:
-
-1. [`energie-kosten-karte.js`](energie-kosten-karte.js) herunterladen und nach **`/config/www/`** kopieren.
-2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/energie-kosten-karte.js?v=1.7.2`
-   - Ressourcentyp: **JavaScript-Modul**
-3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
-4. Karte hinzufügen: **+ Karte hinzufügen → „Energie-Kosten Karte“**.
-
-> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
-
-Kontrolle: In der Browser-Konsole (F12) erscheint `ENERGIE-KOSTEN-KARTE v1.2.0`.
-
-### Welcher Zähler?
-
-- `bezug`: der Hauptzähler (Netzbezug gesamt, z. B. Shelly 3EM „Total active energy“). Nicht einen Unterzähler nehmen.
-- `pv`: ein oder mehrere PV-Zähler. Tageszähler (z. B. „PV1 heute“ in Wh) gehen auch, die Statistik rechnet die Tagessprünge heraus.
-- Ohne Statistik (neue Sensoren) zeigt die Karte erst ab der nächsten vollen Stunde Werte.
 
 ## Optionen
 
@@ -178,7 +180,21 @@ Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
 
 Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](https://github.com/txmscr/HasOS#farben--bei-allen-karten-gleich)): `kachel_hintergrund`, `kachel_farbe`, `kachel_bild`, `kachel_abdunkeln`, `verlauf`, `verlauf_modus`, `verlauf_farbe`, `verlauf_staerke`, `verlauf_position`, `popup_hintergrund`, `popup_farbe`, `popup_bild`, `popup_abdunkeln`, `block_hintergrund`, `block_farbe`, `block_deckkraft`, `akzent`, `akzent_farbe`. Die Akzentfarbe (Standard Creme) färbt die Netz-Balken, den gewählten Zeitraum und die Balken der Verbraucher.
 
+## Pop-up als Karte
+
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
+
+## Designs
+
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
+
 ## Changelog
+
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+### 1.8.5
+- Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 
 ### 1.8.4
 - Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
@@ -222,3 +238,5 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 | 1.2.0 | Kachel passt sich jeder Größe an: wird sie kleiner gezogen, blendet sie Unwichtiges aus und verkleinert den Rest, größer gezogen wächst sie mit; Statistik wird zwischengespeichert, „Lade Statistik …“ bleibt nicht mehr hängen |
 | 1.1.0 | Balken im Verlauf antippbar: Werte und größte Verbraucher des gewählten Tags, der Stunde oder des Monats; „Stunden ansehen“ für vergangene Tage |
 | 1.0.0 | Erste Version: Kachel mit Kosten heute/Monat, Prognose, PV-Ertrag und Eigenverbrauch; Pop-up mit Verlauf, Kennzahlen, Verbrauchern, Auto laden und eigenen Blöcken; Detail-Pop-ups; Preis fest oder als Sensor; „Automatisch suchen“ |
+
+</details>

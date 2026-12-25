@@ -2,7 +2,35 @@
 
 Eigene Home-Assistant-Karte (`custom:claude-nutzung-karte`), die die Nutzung deines Claude-Abos anzeigt: das 5-Stunden-Session-Limit, das Wochenlimit und optional ein drittes Limit (z. B. Woche · Sonnet). Mit Fortschrittsbalken, Plan-Strich, Reset-Countdown, Prognose und einem Pop-up mit Details und Verlaufsgraphen.
 
-**Aktuelle Version:** 1.14.4
+**Aktuelle Version:** 1.14.5
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Claude Nutzung Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Claude Nutzung Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:claude-nutzung-karte
+title: Claude Nutzung
+session_entity: sensor.claude_usage_session_usage
+session_reset_entity: sensor.claude_usage_session_reset_time
+week_entity: sensor.claude_usage_week_usage
+week_reset_entity: sensor.claude_usage_weekly_reset_time
+```
+
+</details>
+
+## Voraussetzungen
+
+Die Karte braucht Sensoren mit der Claude-Nutzung in Prozent. Am einfachsten geht das mit der **HasOS-Integration** (ab 2.19.0): **Einstellungen → Geräte & Dienste → Integration hinzufügen → HasOS → Claude-Nutzung**, siehe [Anleitung](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-integration) (auch zum Umstieg von der HACS-Integration „Claude Usage“). Sie liefert u. a.:
+
+- Session-Nutzung in % und den Reset-Zeitpunkt der Session
+- Wochennutzung (alle Modelle) in % und den Reset-Zeitpunkt der Woche
+- Wochennutzung Sonnet in % und deren Reset-Zeitpunkt
+
+Andere Quellen gehen auch, z. B. ccusage-mqtt. Als Reset-Sensor nimmt die Karte einen Zeitstempel oder eine Restzeit in Minuten.
 
 ## Schnellstart
 
@@ -16,6 +44,34 @@ session_reset_entity: sensor.claude_usage_session_reset_time
 week_entity: sensor.claude_usage_week_usage
 week_reset_entity: sensor.claude_usage_weekly_reset_time
 ```
+
+## Installation
+
+1. Kopiere `claude-nutzung-karte.js` nach `/config/www/claude-nutzung-karte.js`, z. B. mit dem File Editor oder über Samba.
+   Wenn du den Ordner `www` neu angelegt hast, starte Home Assistant einmal neu.
+2. Gehe zu **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
+3. Trage ein:
+   - URL: `/local/claude-nutzung-karte.js?v=1.14.5`
+   - Ressourcen-Typ: **JavaScript-Modul**
+4. Leere den Browser-Cache:
+   - am PC mit **Strg + F5**
+   - in der App unter Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen
+5. Füge im Dashboard über **+ Karte hinzufügen** die Karte **„Claude Nutzung“** hinzu.
+
+> Erhöhe bei jedem Update die Zahl hinter `?v=` in der Ressource, z. B. auf `?v=1.3.1`. Dann lädt der Browser die neue Datei.
+>
+> Wichtig: Die URL beginnt mit `/local/`, nicht mit `/config/www/`. Sonst kommt „Custom element doesn't exist“.
+
+## Einstellungen
+
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
+
+<details>
+<summary><b>Bild vom Editor</b></summary>
+
+<img src="images/editor.png" width="420" alt="Claude Nutzung Karte: Einstellungen">
+
+</details>
 
 ## Funktionen
 
@@ -36,34 +92,45 @@ week_reset_entity: sensor.claude_usage_weekly_reset_time
 - **Verlaufs-Pop-up** mit den Zeiträumen Fenster, 24 Std, 7 Tage und 30 Tage sowie Minimum, Maximum, Durchschnitt und Anzahl der Resets
 - Visueller Editor: Beim Hinzufügen werden die Claude-Sensoren automatisch gesucht
 
-## Voraussetzungen
+## Optionen
 
-Die Karte braucht Sensoren mit der Claude-Nutzung in Prozent. Am einfachsten geht das mit der **HasOS-Integration** (ab 2.19.0): **Einstellungen → Geräte & Dienste → Integration hinzufügen → HasOS → Claude-Nutzung**, siehe [Anleitung](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-integration) (auch zum Umstieg von der HACS-Integration „Claude Usage“). Sie liefert u. a.:
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `type` | string | – | `custom:claude-nutzung-karte` |
+| `title` | string | `Claude Nutzung` | Titel der Karte |
+| `icon` | string | leer | MDI-Symbol, z. B. `mdi:robot`; leer = Claude-Funken |
+| `popup` | boolean | `true` | Klick öffnet das Pop-up; `false` = Details der Session-Entität |
+| `session_name` | string | `Session (5 h)` | Name von Limit 1 |
+| `session_entity` | entity | – | Sensor mit der Session-Nutzung in % |
+| `session_reset_entity` | entity | – | Reset-Zeitpunkt (Zeitstempel oder Restzeit in Minuten) |
+| `session_window` | number (h) | `5` | Länge des Zeitfensters in Stunden |
+| `week_name` | string | `Woche · alle Modelle` | Name von Limit 2 |
+| `week_entity` | entity | – | Sensor mit der Wochennutzung in % |
+| `week_reset_entity` | entity | – | Reset-Zeitpunkt der Woche |
+| `week_window` | number (h) | `168` | Länge des Zeitfensters in Stunden |
+| `extra_name` | string | `Woche · Sonnet` | Name von Limit 3 |
+| `extra_entity` | entity | – | Sensor in %; leer = Limit 3 ausgeblendet |
+| `extra_reset_entity` | entity | – | Reset-Zeitpunkt von Limit 3 |
+| `extra_window` | number (h) | `168` | Länge des Zeitfensters in Stunden |
+| `extra_entities` | Liste | `[]` | Zusätzliche Werte im Pop-up, z. B. Extra-Credits |
+| `warn_threshold` | number (%) | `70` | Ab diesem Wert wird der Balken orange |
+| `bad_threshold` | number (%) | `90` | Ab diesem Wert wird der Balken rot |
+| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
+| `accent_color` | Farbe | `#d97757` | Farbe des Symbols |
+| `ok_color` | Farbe | `#5fa35a` | Farbe „reicht“ |
+| `warn_color` | Farbe | `#e0a63a` | Farbe „Warnung“ |
+| `bad_color` | Farbe | `#e0584f` | Farbe „kritisch“ |
+| `track_color` | Farbe | grau, halbtransparent | Hintergrund der Balken |
+| `marker_color` | Farbe | Theme-Textfarbe | Farbe des Plan-Strichs |
+| `text_color` | Farbe | Theme-Textfarbe | Haupttext |
+| `secondary_text_color` | Farbe | Theme-Nebentextfarbe | Kleiner Text |
 
-- Session-Nutzung in % und den Reset-Zeitpunkt der Session
-- Wochennutzung (alle Modelle) in % und den Reset-Zeitpunkt der Woche
-- Wochennutzung Sonnet in % und deren Reset-Zeitpunkt
-
-Andere Quellen gehen auch, z. B. ccusage-mqtt. Als Reset-Sensor nimmt die Karte einen Zeitstempel oder eine Restzeit in Minuten.
-
-## Installation
-
-1. Kopiere `claude-nutzung-karte.js` nach `/config/www/claude-nutzung-karte.js`, z. B. mit dem File Editor oder über Samba.
-   Wenn du den Ordner `www` neu angelegt hast, starte Home Assistant einmal neu.
-2. Gehe zu **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
-3. Trage ein:
-   - URL: `/local/claude-nutzung-karte.js?v=1.12.2`
-   - Ressourcen-Typ: **JavaScript-Modul**
-4. Leere den Browser-Cache:
-   - am PC mit **Strg + F5**
-   - in der App unter Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen
-5. Füge im Dashboard über **+ Karte hinzufügen** die Karte **„Claude Nutzung“** hinzu.
-
-> Erhöhe bei jedem Update die Zahl hinter `?v=` in der Ressource, z. B. auf `?v=1.3.1`. Dann lädt der Browser die neue Datei.
->
-> Wichtig: Die URL beginnt mit `/local/`, nicht mit `/config/www/`. Sonst kommt „Custom element doesn't exist“.
+Farben kannst du als RGB-Liste (`[217, 119, 87]`, so speichert es der Editor) oder als CSS-Wert (`"#d97757"`, `"rgba(…)"`, `"var(--…)"`) angeben.
 
 ## YAML-Beispiel (alle Optionen)
+
+<details>
+<summary><b>Beispiel anzeigen</b></summary>
 
 ```yaml
 type: custom:claude-nutzung-karte
@@ -125,40 +192,7 @@ secondary_text_color: "var(--secondary-text-color)"
 
 Passe die Entity-IDs an deine Sensoren an. Am einfachsten wählst du sie im visuellen Editor aus.
 
-## Optionen
-
-| Name | Typ | Standard | Beschreibung |
-|---|---|---|---|
-| `type` | string | – | `custom:claude-nutzung-karte` |
-| `title` | string | `Claude Nutzung` | Titel der Karte |
-| `icon` | string | leer | MDI-Symbol, z. B. `mdi:robot`; leer = Claude-Funken |
-| `popup` | boolean | `true` | Klick öffnet das Pop-up; `false` = Details der Session-Entität |
-| `session_name` | string | `Session (5 h)` | Name von Limit 1 |
-| `session_entity` | entity | – | Sensor mit der Session-Nutzung in % |
-| `session_reset_entity` | entity | – | Reset-Zeitpunkt (Zeitstempel oder Restzeit in Minuten) |
-| `session_window` | number (h) | `5` | Länge des Zeitfensters in Stunden |
-| `week_name` | string | `Woche · alle Modelle` | Name von Limit 2 |
-| `week_entity` | entity | – | Sensor mit der Wochennutzung in % |
-| `week_reset_entity` | entity | – | Reset-Zeitpunkt der Woche |
-| `week_window` | number (h) | `168` | Länge des Zeitfensters in Stunden |
-| `extra_name` | string | `Woche · Sonnet` | Name von Limit 3 |
-| `extra_entity` | entity | – | Sensor in %; leer = Limit 3 ausgeblendet |
-| `extra_reset_entity` | entity | – | Reset-Zeitpunkt von Limit 3 |
-| `extra_window` | number (h) | `168` | Länge des Zeitfensters in Stunden |
-| `extra_entities` | Liste | `[]` | Zusätzliche Werte im Pop-up, z. B. Extra-Credits |
-| `warn_threshold` | number (%) | `70` | Ab diesem Wert wird der Balken orange |
-| `bad_threshold` | number (%) | `90` | Ab diesem Wert wird der Balken rot |
-| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
-| `accent_color` | Farbe | `#d97757` | Farbe des Symbols |
-| `ok_color` | Farbe | `#5fa35a` | Farbe „reicht“ |
-| `warn_color` | Farbe | `#e0a63a` | Farbe „Warnung“ |
-| `bad_color` | Farbe | `#e0584f` | Farbe „kritisch“ |
-| `track_color` | Farbe | grau, halbtransparent | Hintergrund der Balken |
-| `marker_color` | Farbe | Theme-Textfarbe | Farbe des Plan-Strichs |
-| `text_color` | Farbe | Theme-Textfarbe | Haupttext |
-| `secondary_text_color` | Farbe | Theme-Nebentextfarbe | Kleiner Text |
-
-Farben kannst du als RGB-Liste (`[217, 119, 87]`, so speichert es der Editor) oder als CSS-Wert (`"#d97757"`, `"rgba(…)"`, `"var(--…)"`) angeben.
+</details>
 
 ## Farben
 
@@ -202,45 +236,19 @@ akzent_farbe: "#f1ede4"
 
 ## Pop-up als Karte
 
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
-
-```yaml
-type: custom:claude-nutzung-karte
-popup_als_karte: true
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
-
-![Pop-up als Karte](images/popup-als-karte.png)
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
-
-```yaml
-type: custom:claude-nutzung-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
-
-## Vorschau
-
-**Kachel**
-
-![Kachel](images/kachel.png)
-
-**Pop-up**
-
-![Pop-up](images/popup.png)
-
-> Ein Bild vom Verlaufs-Pop-up (neu in v1.3.0) folgt noch.
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
 
 ## Changelog
+
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+### 1.14.5
+- Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 
 ### 1.14.4
 - Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
@@ -337,3 +345,5 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 
 ### 1.0.0
 - Erste Version: Kachel mit Session- und Wochenlimit, Plan-Strich, Reset-Countdown, Prognose, automatische Größenanpassung, Pop-up mit Details und Verlauf, visueller Editor
+
+</details>

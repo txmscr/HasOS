@@ -1,10 +1,58 @@
-# Anwesenheits-Karte (`custom:anwesenheit-karte`)
+# Anwesenheits-Karte
 
 Eine Home-Assistant-Karte für **Präsenzmelder mit Zonen**, z. B. **Aqara FP400**, FP300 oder FP2 (über Matter oder die Aqara-Integration). Sie funktioniert aber mit jedem Belegungs-Sensor (`binary_sensor` mit „Belegt/Frei“).
 
 Die Kachel zeigt **wo gerade jemand ist** (Raum, Zone, seit wann), eine Leiste aller Räume, einen **kleinen Raumplan** des belegten Raums und die Infos, die **du im Editor auswählst**. Ein Tipp öffnet ein großes Pop-up mit frei anordnenbaren Blöcken. Herzstück sind die **Raumpläne**: Zonen wie „Bett“, „Schreibtisch“ oder „Sofa“ liegen als farbige Flächen im Grundriss, mit gezeichneten Möbeln, Türen und dem Sichtfeld des Sensors. **Ist jemand in einer Zone, leuchtet sie** und ein Personen-Punkt pulsiert. **Alles ist antippbar** und öffnet ein Detail mit Dauer und Verlauf.
 
-**Aktuelle Version:** 1.7.4
+**Aktuelle Version:** 1.7.5
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Anwesenheits-Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Anwesenheits-Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:anwesenheit-karte
+name: Anwesenheit
+kachel_plan: alle            # alle Raumpläne nebeneinander auf der Kachel
+kachel_infos: [zone, personen]
+raeume:
+  - name: Schlafzimmer
+    belegung: binary_sensor.praesenz_schlafzimmer_belegung
+    lux: sensor.praesenz_schlafzimmer_helligkeit
+    spalten: 10
+    reihen: 16
+    sensor: "6,0"
+    zonen:
+      - name: Schreibtisch
+        entity: binary_sensor.praesenz_schlafzimmer_schreibtisch_belegung
+        bereich: "1,0,4,5"
+      - name: Bett
+        entity: binary_sensor.praesenz_schlafzimmer_bett_belegung
+        bereich: "4,12,4,3"
+    moebel:
+      - typ: schreibtisch
+        bereich: "1,0,1.7,4.7"
+        drehung: 270
+      - typ: bett
+        bereich: "4.3,12.1,3.7,3"
+        drehung: 90
+bloecke:
+  - typ: plan
+    raum: Schlafzimmer
+    breite: 2
+    hoehe: 2
+  - typ: aktivitaet
+    titel: Aktivität
+    hoehe: 2
+  - typ: statistik
+    titel: Belegung 24 h
+    hoehe: 2
+```
+
+</details>
 
 ## Schnellstart
 
@@ -33,53 +81,41 @@ bloecke:
     hoehe: 2
 ```
 
-## Pop-up als Karte
+## Installation
 
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
+Die Karte ist Teil der **HasOS-Integration** (HACS), siehe [Haupt-README](https://github.com/txmscr/HasOS). Nach einem Update: Home Assistant neu starten und **Strg + F5**.
 
-```yaml
-type: custom:anwesenheit-karte
-popup_als_karte: true
-```
+Ohne HACS:
 
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+1. [`anwesenheit-karte.js`](anwesenheit-karte.js) herunterladen und nach **`/config/www/`** kopieren.
+2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
+   - URL: `/local/anwesenheit-karte.js?v=1.7.5`
+   - Ressourcentyp: **JavaScript-Modul**
+3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
+4. Karte hinzufügen: **+ Karte hinzufügen → „Anwesenheit Karte“**.
 
-## Designs
+> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
+Kontrolle: In der Browser-Konsole (F12) erscheint `ANWESENHEIT-KARTE v1.1.2`.
 
-```yaml
-type: custom:anwesenheit-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
+### Raster und Zonen
 
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
+Jeder Raum mit Plan hat ein Raster aus `spalten` × `reihen` Feldern (oben links ist 0,0). Eine Zone besteht aus einem oder mehreren Rechtecken `x,y,Breite,Höhe`, getrennt mit `;`. Am einfachsten malst du sie im Editor. Tipp: Den Grundriss aus der Aqara-App daneben legen und Feld für Feld übernehmen, das Raster der App passt gut zu 14 bis 16 Spalten.
 
-## Vorschau
+Möbel haben dieselbe Angabe (dort sind auch Kommazahlen erlaubt, z. B. `4.3,12.1,3.7,3`) und eine `drehung` von 0, 90, 180 oder 270 Grad. Bei 0° liegt die Rückseite oben (Kopfende beim Bett, Lehne beim Sofa).
 
-| Kacheln (belegt, alles frei, ohne Plan, schmal) |
-|:---:|
-| <img src="images/kachel.png" width="720"> |
+Der Sensor sitzt an `sensor: "x,y"` (am besten auf dem Rand, z. B. `"8,0"` oben in der Mitte oder `"14,0"` in der Ecke). Die Blickrichtung ergibt sich daraus, mit `sensor_winkel` (90 = nach unten) kannst du sie festlegen.
 
-| Mehrere Raumpläne auf einer Kachel (`kachel_plan: alle`) |
-|:---:|
-| <img src="images/kachel-kombi.png" width="720"> |
+## Einstellungen
 
-| Pop-up |
-|:---:|
-| <img src="images/popup.png" width="720"> |
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
 
-| Detail Zone | Detail Raum | Handy |
-|:---:|:---:|:---:|
-| <img src="images/detail-zone.png" width="300"> | <img src="images/detail-raum.png" width="300"> | <img src="images/handy.png" width="200"> |
+<details>
+<summary><b>Bild vom Editor</b></summary>
 
-| Editor mit Raumplan zum Malen |
-|:---:|
-| <img src="images/editor.png" width="380"> |
+<img src="images/editor.png" width="420" alt="Anwesenheits-Karte: Einstellungen">
+
+</details>
 
 ## Funktionen
 
@@ -105,32 +141,65 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 - **Farben** wie bei allen HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzentfarbe); Farbverlauf optional grün, wenn jemand da ist
 - Handy: Pop-up kommt von unten, Blöcke untereinander
 
-## Installation
+## Optionen
 
-Die Karte ist Teil der **HasOS-Integration** (HACS), siehe [Haupt-README](https://github.com/txmscr/HasOS). Nach einem Update: Home Assistant neu starten und **Strg + F5**.
+### Allgemein und Kachel
 
-Ohne HACS:
+| Option | Standard | Beschreibung |
+|---|---|---|
+| `name` | `Anwesenheit` | Name auf Kachel und Pop-up |
+| `icon` | `mdi:home-account` | Icon neben dem Namen |
+| `raeume` | – | Liste der Räume (siehe unten) |
+| `bewohner` | – | Liste von `person`-Entitäten (wer ist zuhause) |
+| `kachel_plan` | `aktiv` | `aktiv` = Plan des belegten Raums, `alle` = alle Pläne nebeneinander (bis 4), `aus`, ein Raumname oder eine Liste von Räumen, z. B. `[Wohnzimmer, Schlafzimmer]` |
+| `kachel_raeume` | alle | `belegt` = nur belegte Räume, `false` = keine Leiste |
+| `kachel_wo` | `true` | Groß anzeigen, wo gerade jemand ist |
+| `kachel_bewohner` | `true` | Bewohner als Bilder auf der Kachel |
+| `kachel_infos` | `[zone, dauer]` | Chips: `zone`, `dauer`, `personen`, `lux`, `belegt`, `bewohner` |
+| `kachel_extra` | – | Liste beliebiger Entitäten als weitere Chips |
+| `kachel_beschriftung` | `false` | Chips mit Beschriftung |
+| `popup_breite` | `1300` | Breite des Pop-ups in Pixeln |
 
-1. [`anwesenheit-karte.js`](anwesenheit-karte.js) herunterladen und nach **`/config/www/`** kopieren.
-2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/anwesenheit-karte.js?v=1.6.2`
-   - Ressourcentyp: **JavaScript-Modul**
-3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
-4. Karte hinzufügen: **+ Karte hinzufügen → „Anwesenheit Karte“**.
+### Raum (`raeume`)
 
-> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
+| Option | Beschreibung |
+|---|---|
+| `name`, `icon` | Name und Icon (ohne Icon wählt die Karte eins passend zum Namen) |
+| `belegung` | Belegung des ganzen Raums (`binary_sensor`). Ohne Angabe: belegt, wenn eine Zone belegt ist |
+| `personen` | Personenzahl (optional) |
+| `lux` | Helligkeit (optional) |
+| `spalten`, `reihen` | Größe des Rasters (ohne Angabe passend zu den Zonen) |
+| `sensor`, `sensor_winkel`, `sensor_feld` | Position des Sensors, Blickrichtung in Grad, Breite des Sichtfelds (Standard 120°); `sensor_zeigen: false` blendet ihn aus |
+| `raster` | `false` blendet das Raster im Plan aus |
+| `zonen` | Liste: `name`, `entity` (Belegung), `bereich`, `farbe`, optional `personen`, `lux`, `icon` und `als_raum: true` (Zone erscheint auf der Kachel und unter „Räume“ wie ein eigener Raum, z. B. Küche oder Bad) |
+| `moebel` | Liste: `typ`, `bereich`, `drehung` |
 
-Kontrolle: In der Browser-Konsole (F12) erscheint `ANWESENHEIT-KARTE v1.1.2`.
+Möbel-Typen: `bett`, `sofa`, `sessel`, `tisch`, `couchtisch`, `schreibtisch`, `platte`, `schrank`, `regal`, `kueche`, `kuehlschrank`, `tv`, `tuer`, `fenster`, `drucker`, `pflanze`, `teppich`, `wc`, `dusche`, `wanne`, `waschbecken`, `waschmaschine`.
 
-### Raster und Zonen
+### Pop-up-Blöcke (`bloecke`)
 
-Jeder Raum mit Plan hat ein Raster aus `spalten` × `reihen` Feldern (oben links ist 0,0). Eine Zone besteht aus einem oder mehreren Rechtecken `x,y,Breite,Höhe`, getrennt mit `;`. Am einfachsten malst du sie im Editor. Tipp: Den Grundriss aus der Aqara-App daneben legen und Feld für Feld übernehmen, das Raster der App passt gut zu 14 bis 16 Spalten.
+Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
 
-Möbel haben dieselbe Angabe (dort sind auch Kommazahlen erlaubt, z. B. `4.3,12.1,3.7,3`) und eine `drehung` von 0, 90, 180 oder 270 Grad. Bei 0° liegt die Rückseite oben (Kopfende beim Bett, Lehne beim Sofa).
+| `typ` | Inhalt | Weitere Optionen |
+|---|---|---|
+| `plan` | Raumplan mit leuchtenden Zonen | `raum`, `legende: true` (Zonen als Liste darunter), `beschriftung: false` |
+| `raeume` | Alle Räume mit Status | `zonen_als_raum: false` |
+| `zonen` | Zonen mit Status | `raum` (sonst alle) |
+| `aktivitaet` | Betreten und Verlassen, letzte 24 h | `anzahl` (Standard 12), `nur: raeume` oder `nur: zonen` |
+| `statistik` | Belegt-Dauer der letzten 24 h als Balken | `raum` (dann die Zonen dieses Raums) |
+| `personen` | Bewohner zuhause oder unterwegs | `eintraege` (sonst `bewohner`) |
+| `lux` | Helligkeit als Halbkreis | `raum` oder `entity`, `max` (Standard 500) |
+| `werte`, `schalter`, `tasten`, `liste` | Beliebige Entitäten | `eintraege` |
+| `anzeige` | Halbkreis für eine Zahl | `entity`, `min`, `max`, `farbe`, `icon` |
 
-Der Sensor sitzt an `sensor: "x,y"` (am besten auf dem Rand, z. B. `"8,0"` oben in der Mitte oder `"14,0"` in der Ecke). Die Blickrichtung ergibt sich daraus, mit `sensor_winkel` (90 = nach unten) kannst du sie festlegen.
+### Farben
+
+Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](https://github.com/txmscr/HasOS#farben--bei-allen-karten-gleich)): `kachel_hintergrund`, `kachel_farbe`, `kachel_bild`, `kachel_abdunkeln`, `verlauf`, `verlauf_modus` (`standard`, `status`, `eigene`), `verlauf_farbe`, `verlauf_staerke`, `verlauf_position`, `popup_hintergrund`, `popup_farbe`, `popup_bild`, `popup_abdunkeln`, `block_hintergrund`, `block_farbe`, `block_deckkraft`, `akzent`, `akzent_farbe`. Die Akzentfarbe (Standard Creme) färbt belegte Räume, das Sichtfeld des Sensors und aktive Knöpfe. Die Zonen behalten ihre eigenen Farben.
 
 ## YAML-Beispiel: zwei Räume mit Zonen und Möbeln
+
+<details>
+<summary><b>Beispiel anzeigen</b></summary>
 
 Ein Wohnzimmer mit Küche, Essbereich, Sofa und Türen und ein Schlafzimmer mit Schreibtisch, Basteltisch, Bett und Abstellraum. Die Entitäten fehlen hier absichtlich: Code einfügen, Editor öffnen und **Automatisch suchen** drücken, dann trägt die Karte die Sensoren der gleichnamigen Zonen ein.
 
@@ -281,62 +350,23 @@ bloecke:
 
 </details>
 
-## Optionen
+</details>
 
-### Allgemein und Kachel
+## Pop-up als Karte
 
-| Option | Standard | Beschreibung |
-|---|---|---|
-| `name` | `Anwesenheit` | Name auf Kachel und Pop-up |
-| `icon` | `mdi:home-account` | Icon neben dem Namen |
-| `raeume` | – | Liste der Räume (siehe unten) |
-| `bewohner` | – | Liste von `person`-Entitäten (wer ist zuhause) |
-| `kachel_plan` | `aktiv` | `aktiv` = Plan des belegten Raums, `alle` = alle Pläne nebeneinander (bis 4), `aus`, ein Raumname oder eine Liste von Räumen, z. B. `[Wohnzimmer, Schlafzimmer]` |
-| `kachel_raeume` | alle | `belegt` = nur belegte Räume, `false` = keine Leiste |
-| `kachel_wo` | `true` | Groß anzeigen, wo gerade jemand ist |
-| `kachel_bewohner` | `true` | Bewohner als Bilder auf der Kachel |
-| `kachel_infos` | `[zone, dauer]` | Chips: `zone`, `dauer`, `personen`, `lux`, `belegt`, `bewohner` |
-| `kachel_extra` | – | Liste beliebiger Entitäten als weitere Chips |
-| `kachel_beschriftung` | `false` | Chips mit Beschriftung |
-| `popup_breite` | `1300` | Breite des Pop-ups in Pixeln |
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
 
-### Raum (`raeume`)
+## Designs
 
-| Option | Beschreibung |
-|---|---|
-| `name`, `icon` | Name und Icon (ohne Icon wählt die Karte eins passend zum Namen) |
-| `belegung` | Belegung des ganzen Raums (`binary_sensor`). Ohne Angabe: belegt, wenn eine Zone belegt ist |
-| `personen` | Personenzahl (optional) |
-| `lux` | Helligkeit (optional) |
-| `spalten`, `reihen` | Größe des Rasters (ohne Angabe passend zu den Zonen) |
-| `sensor`, `sensor_winkel`, `sensor_feld` | Position des Sensors, Blickrichtung in Grad, Breite des Sichtfelds (Standard 120°); `sensor_zeigen: false` blendet ihn aus |
-| `raster` | `false` blendet das Raster im Plan aus |
-| `zonen` | Liste: `name`, `entity` (Belegung), `bereich`, `farbe`, optional `personen`, `lux`, `icon` und `als_raum: true` (Zone erscheint auf der Kachel und unter „Räume“ wie ein eigener Raum, z. B. Küche oder Bad) |
-| `moebel` | Liste: `typ`, `bereich`, `drehung` |
-
-Möbel-Typen: `bett`, `sofa`, `sessel`, `tisch`, `couchtisch`, `schreibtisch`, `platte`, `schrank`, `regal`, `kueche`, `kuehlschrank`, `tv`, `tuer`, `fenster`, `drucker`, `pflanze`, `teppich`, `wc`, `dusche`, `wanne`, `waschbecken`, `waschmaschine`.
-
-### Pop-up-Blöcke (`bloecke`)
-
-Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
-
-| `typ` | Inhalt | Weitere Optionen |
-|---|---|---|
-| `plan` | Raumplan mit leuchtenden Zonen | `raum`, `legende: true` (Zonen als Liste darunter), `beschriftung: false` |
-| `raeume` | Alle Räume mit Status | `zonen_als_raum: false` |
-| `zonen` | Zonen mit Status | `raum` (sonst alle) |
-| `aktivitaet` | Betreten und Verlassen, letzte 24 h | `anzahl` (Standard 12), `nur: raeume` oder `nur: zonen` |
-| `statistik` | Belegt-Dauer der letzten 24 h als Balken | `raum` (dann die Zonen dieses Raums) |
-| `personen` | Bewohner zuhause oder unterwegs | `eintraege` (sonst `bewohner`) |
-| `lux` | Helligkeit als Halbkreis | `raum` oder `entity`, `max` (Standard 500) |
-| `werte`, `schalter`, `tasten`, `liste` | Beliebige Entitäten | `eintraege` |
-| `anzeige` | Halbkreis für eine Zahl | `entity`, `min`, `max`, `farbe`, `icon` |
-
-### Farben
-
-Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](https://github.com/txmscr/HasOS#farben--bei-allen-karten-gleich)): `kachel_hintergrund`, `kachel_farbe`, `kachel_bild`, `kachel_abdunkeln`, `verlauf`, `verlauf_modus` (`standard`, `status`, `eigene`), `verlauf_farbe`, `verlauf_staerke`, `verlauf_position`, `popup_hintergrund`, `popup_farbe`, `popup_bild`, `popup_abdunkeln`, `block_hintergrund`, `block_farbe`, `block_deckkraft`, `akzent`, `akzent_farbe`. Die Akzentfarbe (Standard Creme) färbt belegte Räume, das Sichtfeld des Sensors und aktive Knöpfe. Die Zonen behalten ihre eigenen Farben.
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
 
 ## Changelog
+
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+### 1.7.5
+- Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 
 ### 1.7.4
 - Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
@@ -379,3 +409,5 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 | 1.1.0 | Kachel passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert (nichts läuft mehr über den Rand), größer gezogen wächst er mit |
 | 1.0.1 | Fehler behoben: Die Datei ließ sich als JavaScript-Modul nicht laden (doppelte Funktion), dadurch fielen in HasOS 2.7.0 alle Karten und die Frei-Raster-Ansicht aus |
 | 1.0.0 | Erste Version: Kachel mit „wo ist jemand“, Raumleiste, kleinem Plan und wählbaren Infos; Pop-up mit Raumplänen (Zonen leuchten live, Möbel, Sensor-Sichtfeld), Räumen, Zonen, Aktivität, Belegung 24 h, Bewohnern und Helligkeit; Detail-Pop-ups mit Belegungs-Band und Zeitleiste; Editor mit „Automatisch suchen“ und Raumplan zum Malen |
+
+</details>

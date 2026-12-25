@@ -1,10 +1,44 @@
-# Auto-Karte (`custom:auto-karte`)
+# Auto-Karte
 
 Eine Home-Assistant-Karte für dein Auto, gemacht für E-Autos (z. B. Tesla, VW, BMW, Hyundai/Kia, Renault). Die Kachel zeigt ein **Bild deines Autos**, den **Akkustand mit Reichweite** und die Infos, die **du im Editor auswählst**. Ein Tipp öffnet ein großes Pop-up mit frei anordnenbaren Blöcken: Akku, Reichweite, Auto mit Infos, Laden, Schlösser und Klappen, Klima, große Werte, Schalter und Tasten. **Alles im Pop-up ist antippbar** und öffnet ein Detail mit Steuerung, Verlauf und Attributen.
 
 Die Karte ist an keinen Hersteller gebunden: Du ordnest jede Entität frei zu. **„Automatisch suchen“** im Editor füllt die Felder aus den Entitäten deines Autos.
 
-**Aktuelle Version:** 1.7.4
+**Aktuelle Version:** 1.7.5
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Auto-Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Auto-Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:auto-karte
+name: Mein Auto
+bild: /local/auto.png
+akku: sensor.mein_auto_akkustand
+reichweite: sensor.mein_auto_reichweite
+laden: sensor.mein_auto_ladestatus
+standort: device_tracker.mein_auto_standort
+schloss: lock.mein_auto_tueren
+klima: climate.mein_auto_klima
+kachel_infos: [schloss, klima, aussen_temp]
+bloecke:
+  - typ: akku
+  - typ: reichweite
+  - typ: klima
+    hoehe: 2
+  - typ: schloesser
+    breite: 2
+    eintraege:
+      - entity: lock.mein_auto_tueren
+        name: Türen
+      - entity: cover.mein_auto_heckklappe
+        name: Heckklappe
+```
+
+</details>
 
 ## Schnellstart
 
@@ -24,6 +58,41 @@ kachel_infos: [schloss, klima, aussen_temp]
 ```
 
 Ohne `bloecke` ist das Pop-up leer. Am einfachsten fügst du die Karte über **+ Karte hinzufügen** ein: Dann ist ein Pop-up wie im Bild unten schon fertig angelegt.
+
+## Installation
+
+Die Karte ist Teil der **HasOS-Integration** (HACS), siehe [Haupt-README](../README.md). Nach einem Update: Home Assistant neu starten und **Strg + F5**.
+
+Ohne HACS:
+
+1. [`auto-karte.js`](auto-karte.js) herunterladen und nach **`/config/www/`** kopieren.
+2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
+   - URL: `/local/auto-karte.js?v=1.7.5`
+   - Ressourcentyp: **JavaScript-Modul**
+3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
+4. Karte hinzufügen: **+ Karte hinzufügen → „Auto Karte“**.
+
+> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
+
+Kontrolle: In der Browser-Konsole (F12) erscheint `AUTO-KARTE v1.1.1`.
+
+### Bild deines Autos
+
+1. Ein Bild deines Autos, am besten als **PNG mit transparentem Hintergrund** und von der Seite, nach `/config/www/` legen, z. B. `/config/www/auto.png`.
+2. Im Editor unter **Allgemein → Bild des Autos** `/local/auto.png` eintragen.
+
+Alternativ: eine Entität mit Bild (`image.*`, `camera.*` oder eine mit `entity_picture`) unter „Bild einer Entität“ wählen. Ohne Bild zeigt die Karte eine Zeichnung, deren Farbe du mit `auto_farbe` einstellst.
+
+## Einstellungen
+
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
+
+<details>
+<summary><b>Bild vom Editor</b></summary>
+
+<img src="images/editor.png" width="420" alt="Auto-Karte: Einstellungen">
+
+</details>
 
 ## Funktionen
 
@@ -51,31 +120,63 @@ Ohne `bloecke` ist das Pop-up leer. Am einfachsten fügst du die Karte über **+
 - **Visueller Editor** mit Entitätsauswahl, „Automatisch suchen“, Kachel-Infos per Haken und Block-Verwaltung
 - Handy: Pop-up kommt von unten, Blöcke untereinander
 
-## Installation
+## Optionen
 
-Die Karte ist Teil der **HasOS-Integration** (HACS), siehe [Haupt-README](../README.md). Nach einem Update: Home Assistant neu starten und **Strg + F5**.
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `name` | Text | `Auto` | Name auf Kachel und Pop-up |
+| `icon` | Symbol | `mdi:car` | Symbol oben links |
+| `bild` | URL | – | Bild des Autos, z. B. `/local/auto.png` |
+| `bild_entity` | Entität | – | Statt `bild`: Bild einer Entität (`image`, `camera`, `entity_picture`) |
+| `auto_farbe` | Farbe | `#3b6fe0` | Farbe der eingebauten Zeichnung (nur ohne Bild) |
+| `popup_breite` | Zahl (px) | `1300` | Maximale Breite des Pop-ups |
+| `akku` | Entität | – | Akkustand in % |
+| `reichweite` | Entität | – | Reichweite |
+| `laden` | Entität | – | Ladestatus (`sensor` mit z. B. „charging“ oder `binary_sensor`). Ohne: Ladeleistung > 0 gilt als Laden |
+| `ladeleistung` | Entität | – | Ladeleistung |
+| `restladezeit` | Entität | – | Zeit bis voll / Ladeende |
+| `ladelimit` | Entität | – | Ladelimit in % (`number` oder Sensor), als Strich im Balken |
+| `ladestecker` | Entität | – | Ladestecker eingesteckt (`binary_sensor`) |
+| `kilometerstand` | Entität | – | Kilometerstand |
+| `status` | Entität | – | Fahrzeugstatus |
+| `standort` | Entität | – | Standort (`device_tracker`) |
+| `schloss` | Entität | – | Zentralverriegelung (`lock`) |
+| `klima` | Entität | – | Klima (`climate`) |
+| `innen_temp` / `aussen_temp` | Entität | – | Innen- und Außentemperatur |
+| `waechter` | Entität | – | Wächtermodus / Alarm (`switch` oder `alarm_control_panel`) |
+| `kachel_bild_zeigen` | Ja/Nein | `true` | Bild auf der Kachel |
+| `kachel_akku` | Ja/Nein | `true` | Akkustand groß mit Balken und Reichweite |
+| `kachel_ort_im_titel` | Ja/Nein | `true` | Status und Standort unter dem Namen |
+| `kachel_beschriftung` | Ja/Nein | `false` | Chips mit Beschriftung („Standort Zuhause“) |
+| `kachel_infos` | Liste | `[schloss, klima, aussen_temp]` | Infos auf der Kachel, Namen wie die Fahrzeug-Optionen (`reichweite`, `laden`, `standort`, `kilometerstand` …) |
+| `kachel_extra` | Liste | – | Weitere beliebige Entitäten als Chips |
+| `bloecke` | Liste | – | Blöcke im Pop-up, siehe unten |
+| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
 
-Ohne HACS:
+### Blöcke (`bloecke`)
 
-1. [`auto-karte.js`](auto-karte.js) herunterladen und nach **`/config/www/`** kopieren.
-2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/auto-karte.js?v=1.6.2`
-   - Ressourcentyp: **JavaScript-Modul**
-3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
-4. Karte hinzufügen: **+ Karte hinzufügen → „Auto Karte“**.
+Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
 
-> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
+| `typ` | Inhalt | Eigene Optionen |
+|---|---|---|
+| `akku` | Akkustand als Halbkreis, Laden und Ladelimit | `entity` (statt `akku`), `limit_zeigen` |
+| `reichweite` | Reichweite als Halbkreis | `entity` (statt `reichweite`), `max` (Standard 500), `farbe` |
+| `anzeige` | Beliebige Zahl als Halbkreis | `entity`, `min`, `max`, `farbe`, `icon` |
+| `auto` | Bild des Autos und Liste | `eintraege` |
+| `laden` | Ladestatus, Balken, Laden an/aus, Werte | `schalter` (switch), `eintraege` |
+| `schloesser` | Große Kacheln für Schlösser und Klappen | `eintraege`, `zustand_zeigen` |
+| `klima` | Klima mit Soll-Temperatur und Knöpfen | `entity` (statt `klima`) |
+| `werte` | Große Werte untereinander | `eintraege` |
+| `schalter` | Schalter-Kacheln | `eintraege` |
+| `tasten` | Tasten (`button`, `script`, `scene`) | `eintraege` mit `bestaetigen: true` für eine Rückfrage |
+| `liste` | Einfache Liste | `eintraege` |
 
-Kontrolle: In der Browser-Konsole (F12) erscheint `AUTO-KARTE v1.1.1`.
-
-### Bild deines Autos
-
-1. Ein Bild deines Autos, am besten als **PNG mit transparentem Hintergrund** und von der Seite, nach `/config/www/` legen, z. B. `/config/www/auto.png`.
-2. Im Editor unter **Allgemein → Bild des Autos** `/local/auto.png` eintragen.
-
-Alternativ: eine Entität mit Bild (`image.*`, `camera.*` oder eine mit `entity_picture`) unter „Bild einer Entität“ wählen. Ohne Bild zeigt die Karte eine Zeichnung, deren Farbe du mit `auto_farbe` einstellst.
+Einträge (`eintraege`): `entity`, `name`, `icon`.
 
 ## YAML-Beispiel (alle Optionen)
+
+<details>
+<summary><b>Beispiel anzeigen</b></summary>
 
 ```yaml
 type: custom:auto-karte
@@ -193,58 +294,7 @@ bloecke:
         icon: mdi:car-light-high
 ```
 
-## Optionen
-
-| Name | Typ | Standard | Beschreibung |
-|---|---|---|---|
-| `name` | Text | `Auto` | Name auf Kachel und Pop-up |
-| `icon` | Symbol | `mdi:car` | Symbol oben links |
-| `bild` | URL | – | Bild des Autos, z. B. `/local/auto.png` |
-| `bild_entity` | Entität | – | Statt `bild`: Bild einer Entität (`image`, `camera`, `entity_picture`) |
-| `auto_farbe` | Farbe | `#3b6fe0` | Farbe der eingebauten Zeichnung (nur ohne Bild) |
-| `popup_breite` | Zahl (px) | `1300` | Maximale Breite des Pop-ups |
-| `akku` | Entität | – | Akkustand in % |
-| `reichweite` | Entität | – | Reichweite |
-| `laden` | Entität | – | Ladestatus (`sensor` mit z. B. „charging“ oder `binary_sensor`). Ohne: Ladeleistung > 0 gilt als Laden |
-| `ladeleistung` | Entität | – | Ladeleistung |
-| `restladezeit` | Entität | – | Zeit bis voll / Ladeende |
-| `ladelimit` | Entität | – | Ladelimit in % (`number` oder Sensor), als Strich im Balken |
-| `ladestecker` | Entität | – | Ladestecker eingesteckt (`binary_sensor`) |
-| `kilometerstand` | Entität | – | Kilometerstand |
-| `status` | Entität | – | Fahrzeugstatus |
-| `standort` | Entität | – | Standort (`device_tracker`) |
-| `schloss` | Entität | – | Zentralverriegelung (`lock`) |
-| `klima` | Entität | – | Klima (`climate`) |
-| `innen_temp` / `aussen_temp` | Entität | – | Innen- und Außentemperatur |
-| `waechter` | Entität | – | Wächtermodus / Alarm (`switch` oder `alarm_control_panel`) |
-| `kachel_bild_zeigen` | Ja/Nein | `true` | Bild auf der Kachel |
-| `kachel_akku` | Ja/Nein | `true` | Akkustand groß mit Balken und Reichweite |
-| `kachel_ort_im_titel` | Ja/Nein | `true` | Status und Standort unter dem Namen |
-| `kachel_beschriftung` | Ja/Nein | `false` | Chips mit Beschriftung („Standort Zuhause“) |
-| `kachel_infos` | Liste | `[schloss, klima, aussen_temp]` | Infos auf der Kachel, Namen wie die Fahrzeug-Optionen (`reichweite`, `laden`, `standort`, `kilometerstand` …) |
-| `kachel_extra` | Liste | – | Weitere beliebige Entitäten als Chips |
-| `bloecke` | Liste | – | Blöcke im Pop-up, siehe unten |
-| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
-
-### Blöcke (`bloecke`)
-
-Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
-
-| `typ` | Inhalt | Eigene Optionen |
-|---|---|---|
-| `akku` | Akkustand als Halbkreis, Laden und Ladelimit | `entity` (statt `akku`), `limit_zeigen` |
-| `reichweite` | Reichweite als Halbkreis | `entity` (statt `reichweite`), `max` (Standard 500), `farbe` |
-| `anzeige` | Beliebige Zahl als Halbkreis | `entity`, `min`, `max`, `farbe`, `icon` |
-| `auto` | Bild des Autos und Liste | `eintraege` |
-| `laden` | Ladestatus, Balken, Laden an/aus, Werte | `schalter` (switch), `eintraege` |
-| `schloesser` | Große Kacheln für Schlösser und Klappen | `eintraege`, `zustand_zeigen` |
-| `klima` | Klima mit Soll-Temperatur und Knöpfen | `entity` (statt `klima`) |
-| `werte` | Große Werte untereinander | `eintraege` |
-| `schalter` | Schalter-Kacheln | `eintraege` |
-| `tasten` | Tasten (`button`, `script`, `scene`) | `eintraege` mit `bestaetigen: true` für eine Rückfrage |
-| `liste` | Einfache Liste | `eintraege` |
-
-Einträge (`eintraege`): `entity`, `name`, `icon`.
+</details>
 
 ## Farben
 
@@ -288,77 +338,19 @@ akzent_farbe: "#f1ede4"
 
 ## Pop-up als Karte
 
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
-
-```yaml
-type: custom:auto-karte
-popup_als_karte: true
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
-
-![Pop-up als Karte](images/popup-als-karte.png)
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
-
-```yaml
-type: custom:auto-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
-
-## Vorschau
-
-**Kachel**
-
-![Kachel](images/kachel.png)
-
-**Pop-up**
-
-![Pop-up](images/popup.png)
-
-**Detail: Klima**
-
-![Klima](images/d-klima.png)
-
-**Detail: Akku mit Verlauf**
-
-![Akku](images/d-akku.png)
-
-**Detail: Türen entriegeln mit Rückfrage**
-
-![Schloss](images/d-schloss.png)
-
-**Detail: Ladeklappe**
-
-![Ladeklappe](images/d-ladeklappe.png)
-
-**Eigene Farben (Akzent Blau, blaue Blöcke, Infos mit Beschriftung)**
-
-![Kachel Blau](images/kachel-blau.png)
-
-![Pop-up Blau](images/popup-blau.png)
-
-**Handy**
-
-![Handy](images/handy.png)
-
-**Editor: Infos auf der Kachel und Blöcke**
-
-![Editor Kachel](images/editor-kachel.png)
-
-![Editor Blöcke](images/editor-bloecke.png)
-
-*Vorschaubilder mit Beispieldaten im Browser erzeugt, ohne Bild des Autos (eingebaute Zeichnung).*
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
 
 ## Changelog
+
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+### 1.7.5
+- Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 
 ### 1.7.4
 - Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
@@ -410,3 +402,5 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 
 ### 1.0.0
 - Erste Version: Kachel mit Bild des Autos, Akku, Reichweite und wählbaren Infos; Pop-up mit frei anordnenbaren Blöcken (Akku, Reichweite, Auto, Laden, Schlösser/Klappen, Klima, Werte, Schalter, Tasten, Liste, Anzeige); Detail-Pop-ups mit Steuerung, Verlauf und Attributen; „Automatisch suchen“ im Editor; Farboptionen wie bei allen HasOS-Karten
+
+</details>

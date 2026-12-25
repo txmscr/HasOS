@@ -1,10 +1,24 @@
-# Proxmox-Karte (`custom:proxmox-karte`)
+# Proxmox-Karte
 
 Eine Home-Assistant-Karte für **Proxmox VE**: Hosts, Cluster, VMs, Container und Storages mit Auslastung, Hardware, Snapshots, Backups, Aufgaben und Verlaufsgraphen. Läuft mit einem einzelnen Host, einem Cluster und optional mit Proxmox Backup Server als Backup-Speicher. Die Daten kommen aus der **eigenen Proxmox-Integration von HasOS** (kein HACS-Zusatz nötig).
 
-**Aktuelle Version:** 1.4.4 (benötigt HasOS 2.22.0)
+**Aktuelle Version:** 1.4.5 (benötigt HasOS 2.22.0)
 
 > **Teststand:** Die Karte und die Integration sind mit Mock-Daten im Browser und mit Python-Tests (4970 grün) geprüft, **noch nicht an einem echten Proxmox und in einem echten Home Assistant**. Bitte melde, was nicht passt.
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Proxmox-Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Proxmox-Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:proxmox-karte
+name: Proxmox
+```
+
+</details>
 
 ## Schnellstart
 
@@ -16,6 +30,17 @@ name: Proxmox
 ```
 
 Alles Weitere stellst du im visuellen Editor ein.
+
+## Einstellungen
+
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
+
+<details>
+<summary><b>Bild vom Editor</b></summary>
+
+<img src="images/editor.png" width="420" alt="Proxmox-Karte: Einstellungen">
+
+</details>
 
 ## Einrichtung der Integration
 
@@ -34,7 +59,7 @@ Alles Weitere stellst du im visuellen Editor ein.
 Über HACS (HasOS) ist die Karte automatisch dabei. Von Hand:
 
 1. Lade [`proxmox-karte.js`](proxmox-karte.js) herunter und kopiere sie nach **`/config/www/`**.
-2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: URL `/local/proxmox-karte.js?v=1.2.0`, Typ **JavaScript-Modul**.
+2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: URL `/local/proxmox-karte.js?v=1.4.5`, Typ **JavaScript-Modul**.
 3. Cache leeren: am PC **Strg + F5**, in der Companion-App Frontend-Cache zurücksetzen.
 
 > Bei Updates die Zahl hinter `?v=` erhöhen und den Cache leeren.
@@ -80,20 +105,20 @@ Entitäten der Integration: Zusammenfassungs-Sensoren, CPU und RAM je Knoten, Be
 
 Die genauen Werte setzt der Editor; im YAML erscheint nur, was vom Standard abweicht.
 
-## Vorschau
+## Pop-up als Karte
 
-<img src="images/kachel.png" width="320"> <img src="images/popup.png" width="420">
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
 
-Kachel je nach Größe: <img src="images/groessen.png" width="600">
+## Designs
 
-<img src="images/popup-vm.png" width="420"> <img src="images/popup-knoten.png" width="420">
-
-<img src="images/popup-storage.png" width="420"> <img src="images/graph-cluster.png" width="420">
-
-Designs: <img src="images/kachel-tec.png" width="200"> <img src="images/kachel-ios.png" width="200"> <img src="images/kachel-silence.png" width="200">
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
 
 ## Changelog
 
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+- **1.4.5**: Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 - **1.4.4**: Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
 - **1.4.3**: Design **Signal**: Hintergründe wie bei Modern, kein blauer Verlauf mehr auf den Kacheln.
 - **1.4.2**: Design **Signal**: Kartenhintergrund, Pop-ups und Ränder sind neutral grau statt leicht bläulich.
@@ -105,3 +130,5 @@ Designs: <img src="images/kachel-tec.png" width="200"> <img src="images/kachel-i
 - **Karte 1.1.0 / HasOS 2.21.0:** Platzsparendere Anordnung: In allen Pop-ups (Übersicht, Host, VM, Container, Storage) stehen kleine Blöcke (Belegung, Eigenschaften, Leistung, Hardware …) nebeneinander und füllen die Breite, auf dem Handy untereinander. Große Blöcke (Verlauf, Listen, Aufgaben) gehen über die volle Breite. Die Reihenfolge im Editor bleibt verschiebbar. Auch die Kachel ordnet Zähler, Auslastung und Hinweise bei breiter Kachel nebeneinander an.
 - **Karte 1.0.1 / HasOS 2.20.1:** Ein Klick neben das Pop-up schließt es wieder (wie bei allen anderen Karten). Bei `popup_als_karte: true` bleibt Schließen gesperrt.
 - **Karte 1.0.0 / HasOS 2.20.0:** Erste Version mit eigener Proxmox-Integration; alle Balken und Werte in Listen sind beschriftet (CPU, RAM, Disk, Netz, Laufzeit, ID, Knoten).
+
+</details>

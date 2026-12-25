@@ -1,10 +1,38 @@
-# Haus-Status-Karte (`custom:haus-status-karte`)
+# Haus-Status-Karte
 
 Eine Home-Assistant-Karte, die auf einen Blick zeigt, **was im Haus gerade an oder offen ist**: Fenster, Türen, Rollläden, Lichter, Heizungen, Geräte, Schlösser und Melder. Die Kachel zeigt Zähler je Art (antippbar), die eingeschalteten Dinge als Chips und einen **„Gute Nacht“-Knopf**. Ein Tipp öffnet ein Pop-up, das nach Räumen sortiert **nur das zeigt, was an oder offen ist** – alles Ausgeschaltete ist ausgeblendet. Mit „Alles anzeigen“ siehst du auf Wunsch alle Geräte. **Alles ist antippbar**: schalten direkt in der Zeile, Details (Helligkeit, Farbe, Position, Solltemperatur, Verlauf) im Detail-Pop-up.
 
 Die Räume kommen aus den **Bereichen** von Home Assistant: „Räume automatisch anlegen“ im Editor legt für jeden Bereich einen Raum-Block mit seinen Lichtern, Schaltern, Rollläden, Kontakten und Heizungen an.
 
-**Aktuelle Version:** 1.8.4
+**Aktuelle Version:** 1.8.5
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Haus-Status-Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Haus-Status-Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:haus-status-karte
+name: Haus-Status
+popup_ansicht: aktiv
+gute_nacht_aus: [licht]
+gute_nacht_knopf: Gute Nacht   # Text auf dem Knopf
+gute_nacht_position: auto     # auto | unten | rechts
+bloecke:
+  - typ: raum
+    titel: Wohnzimmer
+    icon: mdi:sofa-outline
+    eintraege:
+      - entity: cover.wohnzimmer_rollladen
+      - entity: light.wohnzimmer_decke
+      - entity: climate.wohnzimmer
+  - typ: aktionen
+    breite: 4
+```
+
+</details>
 
 ## Schnellstart
 
@@ -36,67 +64,6 @@ bloecke:
     breite: 4
 ```
 
-## Pop-up als Karte
-
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
-
-```yaml
-type: custom:haus-status-karte
-popup_als_karte: true
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
-
-![Pop-up als Karte](images/popup-als-karte.png)
-
-## Designs
-
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
-
-```yaml
-type: custom:haus-status-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
-
-## Vorschau
-
-| Kachel | Pop-up (nur was an oder offen ist) |
-|:---:|:---:|
-| <img src="images/kachel.png" width="340"> | <img src="images/popup.png" width="560"> |
-
-| Verschiedene Größen |
-|:---:|
-| <img src="images/groessen.png" width="720"> |
-
-| Gute-Nacht-Knopf: unten, bei wenig Platz rechts neben den Zählern, eigener Text |
-|:---:|
-| <img src="images/gute-nacht.png" width="720"> |
-
-| Detail Heizung | Handy | Editor |
-|:---:|:---:|:---:|
-| <img src="images/detail.png" width="320"> | <img src="images/handy.png" width="220"> | <img src="images/editor.png" width="280"> |
-
-## Funktionen
-
-- **Kachel**
-  - **Frei in der Größe ziehbar**: kleiner gezogen blendet sie Unwichtiges aus (z. B. Chips, Zusatzzeilen) und verkleinert den Rest, größer gezogen wächst alles mit
-  - Zähler je Art, z. B. „1 Fenster“, „3/4 Rollläden“, „3 Lichter“; offene Fenster/Türen/Rollläden in Orange; ein Tipp öffnet das Pop-up gefiltert auf diese Art
-  - Eingeschaltetes und Offenes als Chips (bei gleichen Namen mit Raum, z. B. „Rollladen Straße · Wohnzimmer“), Rest als „+9“
-  - **Gute Nacht**: schaltet Lichter (und auf Wunsch Geräte) aus und schließt die Rollläden, mit Rückfrage; oder startet dein eigenes Skript bzw. deine Szene
-- **Pop-up**
-  - Umschalter **„Nur an / offen“** und **„Alles anzeigen“**, dazu Filter nach Art (Fenster, Lichter …) mit Anzahl
-  - Räume als Blöcke, frei anordnen (im Editor ziehen oder mit Pfeilen); Räume ohne aktive Geräte werden zu einer Zeile „Alles aus und zu“ zusammengefasst
-  - Jede Zeile mit Schalter, Rollläden mit Auf/Stopp/Zu, Heizung mit Ist- und Solltemperatur
-  - **Aktionen**: Alle Lichter aus, Alle Rollläden zu/auf, Alle Geräte aus, Gute Nacht und eigene Skripte/Szenen
-  - **Werte, Liste, Schalter, Tasten**: beliebige eigene Entitäten
-- **Detail-Pop-up** je Gerät: Licht mit Helligkeit und Farben, Rollladen mit Position, Heizung mit Solltemperatur und Modus, Ventilator mit Stufe, Verlauf 6 h bis 7 Tage, Attribute
-
 ## Installation
 
 Die Karte ist Teil der **HasOS-Integration** (HACS), siehe [Haupt-README](https://github.com/txmscr/HasOS). Nach einem Update: Home Assistant neu starten und **Strg + F5**.
@@ -105,7 +72,7 @@ Ohne HACS:
 
 1. [`haus-status-karte.js`](haus-status-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/haus-status-karte.js?v=1.7.2`
+   - URL: `/local/haus-status-karte.js?v=1.8.5`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Haus-Status Karte“**.
@@ -127,6 +94,32 @@ Kontrolle: In der Browser-Konsole (F12) erscheint `HAUS-STATUS-KARTE v1.1.0`.
 | Melder | alle übrigen `binary_sensor` (z. B. Rauch, Wasser, Bewegung) | ausgelöst |
 
 Passt die Art nicht, setzt du sie je Eintrag mit `art`.
+
+## Einstellungen
+
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
+
+<details>
+<summary><b>Bild vom Editor</b></summary>
+
+<img src="images/editor.png" width="420" alt="Haus-Status-Karte: Einstellungen">
+
+</details>
+
+## Funktionen
+
+- **Kachel**
+  - **Frei in der Größe ziehbar**: kleiner gezogen blendet sie Unwichtiges aus (z. B. Chips, Zusatzzeilen) und verkleinert den Rest, größer gezogen wächst alles mit
+  - Zähler je Art, z. B. „1 Fenster“, „3/4 Rollläden“, „3 Lichter“; offene Fenster/Türen/Rollläden in Orange; ein Tipp öffnet das Pop-up gefiltert auf diese Art
+  - Eingeschaltetes und Offenes als Chips (bei gleichen Namen mit Raum, z. B. „Rollladen Straße · Wohnzimmer“), Rest als „+9“
+  - **Gute Nacht**: schaltet Lichter (und auf Wunsch Geräte) aus und schließt die Rollläden, mit Rückfrage; oder startet dein eigenes Skript bzw. deine Szene
+- **Pop-up**
+  - Umschalter **„Nur an / offen“** und **„Alles anzeigen“**, dazu Filter nach Art (Fenster, Lichter …) mit Anzahl
+  - Räume als Blöcke, frei anordnen (im Editor ziehen oder mit Pfeilen); Räume ohne aktive Geräte werden zu einer Zeile „Alles aus und zu“ zusammengefasst
+  - Jede Zeile mit Schalter, Rollläden mit Auf/Stopp/Zu, Heizung mit Ist- und Solltemperatur
+  - **Aktionen**: Alle Lichter aus, Alle Rollläden zu/auf, Alle Geräte aus, Gute Nacht und eigene Skripte/Szenen
+  - **Werte, Liste, Schalter, Tasten**: beliebige eigene Entitäten
+- **Detail-Pop-up** je Gerät: Licht mit Helligkeit und Farben, Rollladen mit Position, Heizung mit Solltemperatur und Modus, Ventilator mit Stufe, Verlauf 6 h bis 7 Tage, Attribute
 
 ## Optionen
 
@@ -174,7 +167,21 @@ Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
 
 Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](https://github.com/txmscr/HasOS#farben--bei-allen-karten-gleich)): `kachel_hintergrund`, `kachel_farbe`, `kachel_bild`, `kachel_abdunkeln`, `verlauf`, `verlauf_modus`, `verlauf_farbe`, `verlauf_staerke`, `verlauf_position`, `popup_hintergrund`, `popup_farbe`, `popup_bild`, `popup_abdunkeln`, `block_hintergrund`, `block_farbe`, `block_deckkraft`, `akzent`, `akzent_farbe`. Die Akzentfarbe (Standard Creme) färbt eingeschaltete Lichter, Schalter und den gewählten Filter.
 
+## Pop-up als Karte
+
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
+
+## Designs
+
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
+
 ## Changelog
+
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+### 1.8.5
+- Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 
 ### 1.8.4
 - Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
@@ -218,3 +225,5 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 | 1.2.0 | Text auf dem Gute-Nacht-Knopf einstellbar (`gute_nacht_knopf`, auch im Editor, ebenso `gute_nacht_text`); ist unten zu wenig Platz, rückt der Knopf rechts neben die Zähler statt zu verschwinden; Position wählbar (`gute_nacht_position`) |
 | 1.1.0 | Kachel passt sich jeder Größe an: wird sie kleiner gezogen, blendet sie Unwichtiges aus und verkleinert den Rest, größer gezogen wächst sie mit |
 | 1.0.0 | Erste Version: Kachel mit Zählern, Chips und Gute-Nacht-Knopf; Pop-up nach Räumen, standardmäßig nur was an oder offen ist, Filter nach Art; Aktionen; Detail-Pop-ups mit Steuerung und Verlauf; Räume automatisch aus den Bereichen |
+
+</details>

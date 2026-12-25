@@ -1,8 +1,23 @@
-# Wetter Pop-up Karte (`custom:wetter-popup-karte`)
+# Wetter Pop-up Karte
 
 **Version:** 1.1.0
 
 Eine Wetterkarte für Home Assistant mit großer Uhr, aktueller Temperatur und animiertem Wettersymbol. Ein Klick öffnet ein Pop-up mit Stundenverlauf, Regen, den nächsten Tagen und Detailwerten. Fast jeder Wert ist anklickbar und öffnet einen Verlaufsgraphen oder eine Detailansicht.
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Wetter Pop-up Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Wetter Pop-up Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:wetter-popup-karte
+entity: weather.forecast_home
+name: Zuhause
+```
+
+</details>
 
 ## Schnellstart
 
@@ -13,6 +28,28 @@ type: custom:wetter-popup-karte
 entity: weather.forecast_home
 name: Zuhause
 ```
+
+## Installation
+
+1. **Datei kopieren:** Lege `wetter-popup-karte.js` in den Ordner `/config/www/` deiner Home-Assistant-Installation (z. B. über den File Editor, Samba oder Studio Code Server). Gibt es den Ordner `www` noch nicht, lege ihn an und starte Home Assistant einmal neu.
+2. **Ressource einbinden:** Öffne **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
+   - URL: `/local/wetter-popup-karte.js?v=1.10.5`
+   - Ressourcentyp: **JavaScript-Modul**
+3. **Browser-Cache leeren:** Lade die Seite mit **Strg+F5** neu (Mac: Cmd+Shift+R). In der Companion-App: Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen.
+4. **Karte hinzufügen:** Dashboard bearbeiten → Karte hinzufügen → „Wetter Pop-up Karte“ suchen.
+
+**Update:** Datei in `/config/www/` ersetzen und in der Ressource die Versionsnummer erhöhen (z. B. `?v=1.1.0` → `?v=1.2.0`), dann den Browser-Cache leeren.
+
+## Einstellungen
+
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
+
+<details>
+<summary><b>Bild vom Editor</b></summary>
+
+<img src="images/editor.png" width="420" alt="Wetter Pop-up Karte: Einstellungen">
+
+</details>
 
 ## Funktionen
 
@@ -50,18 +87,43 @@ Die Verlaufsgraphen nutzen den Recorder von Home Assistant. Sind eigene Sensoren
 
 Alle Einstellungen sind im visuellen Editor verfügbar.
 
-## Installation
+## Optionen
 
-1. **Datei kopieren:** Lege `wetter-popup-karte.js` in den Ordner `/config/www/` deiner Home-Assistant-Installation (z. B. über den File Editor, Samba oder Studio Code Server). Gibt es den Ordner `www` noch nicht, lege ihn an und starte Home Assistant einmal neu.
-2. **Ressource einbinden:** Öffne **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
-   - URL: `/local/wetter-popup-karte.js?v=1.9.3`
-   - Ressourcentyp: **JavaScript-Modul**
-3. **Browser-Cache leeren:** Lade die Seite mit **Strg+F5** neu (Mac: Cmd+Shift+R). In der Companion-App: Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen.
-4. **Karte hinzufügen:** Dashboard bearbeiten → Karte hinzufügen → „Wetter Pop-up Karte“ suchen.
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `entity` | string | – (Pflicht) | Wetter-Entität (`weather.*`) |
+| `name` | string | Name der Entität | Ort/Name im Pop-up und als Chip auf der Kachel |
+| `temperatur_sensor` | string | – | Eigener Temperatursensor statt Wert der Wetter-Entität (Anzeige und Verlauf) |
+| `luftfeuchte_sensor` | string | – | Eigener Luftfeuchte-Sensor |
+| `wind_sensor` | string | – | Eigener Wind-Sensor |
+| `luftdruck_sensor` | string | – | Eigener Luftdruck-Sensor |
+| `sonnen_entitaet` | string | `sun.sun` | Sonnen-Entität für Tag/Nacht und Sonnenbogen |
+| `zeitformat` | `"24"` / `"12"` | `"24"` | 24-Stunden- oder 12-Stunden-Anzeige (AM/PM) |
+| `sekunden` | boolean | `false` | Sekunden auf der Kachel anzeigen |
+| `datum_anzeigen` | boolean | `true` | Datum unter der Uhr anzeigen |
+| `kachel_layout` | `standard` / `zentriert` | `standard` | Uhr links und Wetter rechts, oder alles zentriert untereinander |
+| `kachel_infos` | boolean | `true` | Infozeile mit Höchst/Tiefst, Regen und Wind |
+| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
+| `partikel` | boolean | `true` | Wettereffekte im Hintergrund (nur bei `dynamisch`) |
+| `animationen` | boolean | `true` | Animierte Wettersymbole |
+| `auto_anpassen` | boolean | `true` | Inhalte automatisch an die Kartengröße anpassen |
+| `kachel_hoehe` | number (px) | `180` | Mindesthöhe der Kachel (bei kleinerem Rasterplatz passt sie sich an) |
+| `uhr_groesse` | number (px) | `64` | Maximale Schriftgröße der Uhr |
+| `icon_groesse` | number (px) | `84` | Maximale Größe des Wettersymbols |
+| `nachkommastellen` | number | `0` | Nachkommastellen der aktuellen Temperatur (0 oder 1) |
+| `popup_breite` | number (px) | `880` | Breite des Pop-ups am PC |
+| `popup_bereiche` | Liste | `[kopf, stunden, tage, details]` | Welche Bereiche im Pop-up erscheinen, in dieser Reihenfolge |
+| `stunden` | number | `24` | Anzahl Stunden im Stundenverlauf |
+| `stunden_regen` | `auto` / `wahrscheinlichkeit` / `menge` | `auto` | Regenanzeige pro Stunde (auto: Wahrscheinlichkeit, wenn vorhanden, sonst Menge) |
+| `tage` | number | `7` | Anzahl Tage in „Nächste Tage“ |
+| `details` | Liste | `[gefuehlt, luftfeuchte, wind, luftdruck, uv, sichtweite, taupunkt, sonne]` | Detail-Kacheln und Reihenfolge. Möglich: `gefuehlt`, `luftfeuchte`, `wind`, `boeen`, `luftdruck`, `uv`, `sichtweite`, `taupunkt`, `bewoelkung`, `niederschlag`, `sonne` |
 
-**Update:** Datei in `/config/www/` ersetzen und in der Ressource die Versionsnummer erhöhen (z. B. `?v=1.1.0` → `?v=1.2.0`), dann den Browser-Cache leeren.
+**Hinweis zum Regen:** Die Regenwahrscheinlichkeit pro Stunde liefern nur manche Integrationen (z. B. DWD, OpenWeatherMap). Met.no (Standard in Home Assistant) liefert nur die Regenmenge. Dann zeigt die Karte automatisch Millimeter an.
 
 ## YAML-Beispiel (alle Optionen)
+
+<details>
+<summary><b>Beispiel anzeigen</b></summary>
 
 ```yaml
 type: custom:wetter-popup-karte
@@ -111,38 +173,7 @@ type: custom:wetter-popup-karte
 entity: weather.forecast_home
 ```
 
-## Optionen
-
-| Name | Typ | Standard | Beschreibung |
-|---|---|---|---|
-| `entity` | string | – (Pflicht) | Wetter-Entität (`weather.*`) |
-| `name` | string | Name der Entität | Ort/Name im Pop-up und als Chip auf der Kachel |
-| `temperatur_sensor` | string | – | Eigener Temperatursensor statt Wert der Wetter-Entität (Anzeige und Verlauf) |
-| `luftfeuchte_sensor` | string | – | Eigener Luftfeuchte-Sensor |
-| `wind_sensor` | string | – | Eigener Wind-Sensor |
-| `luftdruck_sensor` | string | – | Eigener Luftdruck-Sensor |
-| `sonnen_entitaet` | string | `sun.sun` | Sonnen-Entität für Tag/Nacht und Sonnenbogen |
-| `zeitformat` | `"24"` / `"12"` | `"24"` | 24-Stunden- oder 12-Stunden-Anzeige (AM/PM) |
-| `sekunden` | boolean | `false` | Sekunden auf der Kachel anzeigen |
-| `datum_anzeigen` | boolean | `true` | Datum unter der Uhr anzeigen |
-| `kachel_layout` | `standard` / `zentriert` | `standard` | Uhr links und Wetter rechts, oder alles zentriert untereinander |
-| `kachel_infos` | boolean | `true` | Infozeile mit Höchst/Tiefst, Regen und Wind |
-| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
-| `partikel` | boolean | `true` | Wettereffekte im Hintergrund (nur bei `dynamisch`) |
-| `animationen` | boolean | `true` | Animierte Wettersymbole |
-| `auto_anpassen` | boolean | `true` | Inhalte automatisch an die Kartengröße anpassen |
-| `kachel_hoehe` | number (px) | `180` | Mindesthöhe der Kachel (bei kleinerem Rasterplatz passt sie sich an) |
-| `uhr_groesse` | number (px) | `64` | Maximale Schriftgröße der Uhr |
-| `icon_groesse` | number (px) | `84` | Maximale Größe des Wettersymbols |
-| `nachkommastellen` | number | `0` | Nachkommastellen der aktuellen Temperatur (0 oder 1) |
-| `popup_breite` | number (px) | `880` | Breite des Pop-ups am PC |
-| `popup_bereiche` | Liste | `[kopf, stunden, tage, details]` | Welche Bereiche im Pop-up erscheinen, in dieser Reihenfolge |
-| `stunden` | number | `24` | Anzahl Stunden im Stundenverlauf |
-| `stunden_regen` | `auto` / `wahrscheinlichkeit` / `menge` | `auto` | Regenanzeige pro Stunde (auto: Wahrscheinlichkeit, wenn vorhanden, sonst Menge) |
-| `tage` | number | `7` | Anzahl Tage in „Nächste Tage“ |
-| `details` | Liste | `[gefuehlt, luftfeuchte, wind, luftdruck, uv, sichtweite, taupunkt, sonne]` | Detail-Kacheln und Reihenfolge. Möglich: `gefuehlt`, `luftfeuchte`, `wind`, `boeen`, `luftdruck`, `uv`, `sichtweite`, `taupunkt`, `bewoelkung`, `niederschlag`, `sonne` |
-
-**Hinweis zum Regen:** Die Regenwahrscheinlichkeit pro Stunde liefern nur manche Integrationen (z. B. DWD, OpenWeatherMap). Met.no (Standard in Home Assistant) liefert nur die Regenmenge. Dann zeigt die Karte automatisch Millimeter an.
+</details>
 
 ## Farben
 
@@ -186,47 +217,19 @@ akzent_farbe: "#f1ede4"
 
 ## Pop-up als Karte
 
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
-
-```yaml
-type: custom:wetter-popup-karte
-popup_als_karte: true
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
-
-![Pop-up als Karte](images/popup-als-karte.png)
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
-
-```yaml
-type: custom:wetter-popup-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
-
-## Vorschau
-
-**Kachel**
-
-![Kachel](images/kachel.png)
-
-**Pop-up**
-
-![Pop-up](images/popup.png)
-
-**Farboptionen** (Standard, eigene Farbe dunkel/hell, eigene Verlaufsfarbe, ohne Verlauf; im Browser mit Testdaten)
-
-![Farboptionen](images/vorschau-farben.png)
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
 
 ## Changelog
+
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+### 1.10.5
+- Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 
 ### 1.10.4
 - Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
@@ -299,3 +302,5 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 - Pop-up mit Kopfbereich, Stundenverlauf (Temperatur und Regen), nächsten Tagen und Details
 - Dynamischer Hintergrund mit Wettereffekten
 - Visueller Editor mit allen Optionen
+
+</details>

@@ -1,8 +1,38 @@
-# Medien-Karte (`custom:medien-karte`)
+# Medien-Karte
 
 Eine Home-Assistant-Karte für **Musik und Fernseher**: Spotify, Sonos, Denon/HEOS, Echo, Google Cast, Fernseher und alles andere, was in Home Assistant ein `media_player` ist. Die Kachel zeigt **Cover, Titel, Fortschritt, Steuerung und Lautstärke** des Players, der gerade spielt, und darunter alle Player als Chips zum Umschalten. Ein Tipp öffnet ein Pop-up mit frei anordnenbaren Blöcken: große Wiedergabe, **alle Lautsprecher** mit Lautstärke und Gruppen, Quellen und Favoriten, Fernseher (mit Licht wie Ambilight) und Schalter für deine Anlage. **Alles im Pop-up ist antippbar** und öffnet ein Detail mit Steuerung, Verlauf und Attributen.
 
-**Aktuelle Version:** 1.7.4
+**Aktuelle Version:** 1.7.5
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Medien-Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Medien-Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:medien-karte
+name: Medien
+player:
+  - media_player.wohnzimmer_receiver
+  - media_player.schlafzimmer_lautsprecher
+  - media_player.spotify
+bloecke:
+  - typ: wiedergabe
+    breite: 2
+    hoehe: 2
+  - typ: lautsprecher
+    breite: 2
+  - typ: quellen
+    breite: 4
+  - typ: tv
+    breite: 4
+    entity: media_player.fernseher
+    licht: light.fernseher_ambilight
+```
+
+</details>
 
 ## Schnellstart
 
@@ -36,47 +66,33 @@ bloecke:
     licht: light.fernseher_ambilight
 ```
 
-## Pop-up als Karte
+## Installation
 
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
+Die Karte ist Teil der **HasOS-Integration** (HACS), siehe [Haupt-README](https://github.com/txmscr/HasOS). Nach einem Update: Home Assistant neu starten und **Strg + F5**.
 
-```yaml
-type: custom:medien-karte
-popup_als_karte: true
-```
+Ohne HACS:
 
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+1. [`medien-karte.js`](medien-karte.js) herunterladen und nach **`/config/www/`** kopieren.
+2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
+   - URL: `/local/medien-karte.js?v=1.7.5`
+   - Ressourcentyp: **JavaScript-Modul**
+3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
+4. Karte hinzufügen: **+ Karte hinzufügen → „Medien Karte“**.
 
-![Pop-up als Karte](images/popup-als-karte.png)
+> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
 
-## Designs
+Kontrolle: In der Browser-Konsole (F12) erscheint `MEDIEN-KARTE v1.1.0`.
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
+## Einstellungen
 
-```yaml
-type: custom:medien-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
 
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
+<details>
+<summary><b>Bild vom Editor</b></summary>
 
-## Vorschau
+<img src="images/editor.png" width="420" alt="Medien-Karte: Einstellungen">
 
-| Kachel | Pop-up |
-|:---:|:---:|
-| <img src="images/kachel.png" width="340"> | <img src="images/popup.png" width="560"> |
-
-| Verschiedene Größen |
-|:---:|
-| <img src="images/groessen.png" width="720"> |
-
-| Detail Lautsprecher | Handy | Editor |
-|:---:|:---:|:---:|
-| <img src="images/detail.png" width="320"> | <img src="images/handy.png" width="220"> | <img src="images/editor.png" width="280"> |
+</details>
 
 ## Funktionen
 
@@ -94,23 +110,6 @@ design: tec   # global (Standard), modern, ios, tec oder silence
   - **Fernseher**: An/Aus, Lautstärke, Quellen, dazu ein Licht wie Ambilight
   - **Schalter, Tasten, Werte, Liste**: z. B. Steckdosen von Verstärker, Subwoofer und Mischpult
 - **Detail-Pop-up** je Player oder Schalter: Steuerung, Verlauf 6 h bis 7 Tage, Attribute
-
-## Installation
-
-Die Karte ist Teil der **HasOS-Integration** (HACS), siehe [Haupt-README](https://github.com/txmscr/HasOS). Nach einem Update: Home Assistant neu starten und **Strg + F5**.
-
-Ohne HACS:
-
-1. [`medien-karte.js`](medien-karte.js) herunterladen und nach **`/config/www/`** kopieren.
-2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/medien-karte.js?v=1.6.2`
-   - Ressourcentyp: **JavaScript-Modul**
-3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
-4. Karte hinzufügen: **+ Karte hinzufügen → „Medien Karte“**.
-
-> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
-
-Kontrolle: In der Browser-Konsole (F12) erscheint `MEDIEN-KARTE v1.1.0`.
 
 ## Optionen
 
@@ -147,7 +146,21 @@ Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
 
 Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](https://github.com/txmscr/HasOS#farben--bei-allen-karten-gleich)): `kachel_hintergrund`, `kachel_farbe`, `kachel_bild`, `kachel_abdunkeln`, `verlauf`, `verlauf_modus` (`standard`, `status` = Farbe des Covers, `eigene`), `verlauf_farbe`, `verlauf_staerke`, `verlauf_position`, `popup_hintergrund`, `popup_farbe`, `popup_bild`, `popup_abdunkeln`, `block_hintergrund`, `block_farbe`, `block_deckkraft`, `akzent`, `akzent_farbe`. Die Akzentfarbe (Standard Creme) färbt Play/Pause, Fortschritt, Regler, den aktiven Player und gewählte Quellen.
 
+## Pop-up als Karte
+
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
+
+## Designs
+
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
+
 ## Changelog
+
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+### 1.7.5
+- Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 
 ### 1.7.4
 - Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
@@ -190,3 +203,5 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 | 1.2.0 | Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts |
 | 1.1.0 | Kachel passt sich jeder Größe an: wird sie kleiner gezogen, blendet sie Unwichtiges aus und verkleinert den Rest, größer gezogen wächst sie mit |
 | 1.0.0 | Erste Version: Kachel mit Cover, Steuerung, Lautstärke und Player-Chips; Pop-up mit Wiedergabe, Lautsprechern und Gruppen, Quellen und Favoriten, Fernseher und Anlage; Detail-Pop-ups; „Automatisch suchen“ |
+
+</details>

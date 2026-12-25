@@ -1,10 +1,27 @@
-# Paket-Karte (`custom:paket-karte`)
+# Paket-Karte
 
 Eine eigene Home-Assistant-Karte für Paketsendungen im Stil der anderen HasOS-Karten. Die Kachel zeigt nur zwei Zahlen: wie viele Pakete **versendet** und wie viele **in Zustellung** sind. Ein Klick öffnet ein Pop-up mit allen Paketen, und jedes Paket hat ein eigenes Detail-Pop-up mit Liefertag, Fortschritt und Sendungsverlauf. Im Tab **Bestellungen** stehen alle Bestellungen aus deinen Bestellbestätigungen mit ihren Paketen.
 
-**Aktuelle Version:** 1.17.4 (ab HasOS 2.23.0)
+**Aktuelle Version:** 1.17.5 (ab HasOS 2.23.0)
 
 > **Die Pakete liefert die HasOS-Integration selbst.** Sie liest Versand- und Zustellmails (Amazon, DHL, DPD, GLS, Hermes, UPS, eBay …) aus deinem Postfach und legt für jedes Paket einen Sensor `sensor.paket_…` an. Eine weitere Integration brauchst du nicht. Du musst nur einmal den E-Mail-Import einrichten, siehe [Gmail einrichten](#gmail-einrichten).
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Paket-Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Paket-Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:paket-karte
+name: Pakete
+zaehler:          # optional: shipped, delivery, pickup, delivered, problem, unterwegs, bestellungen
+  - shipped
+  - delivery
+```
+
+</details>
 
 ## Schnellstart
 
@@ -16,6 +33,21 @@ name: Pakete
 ```
 
 Entitäten musst du nicht eintragen. Die Karte findet alle `sensor.paket_…` von selbst.
+
+## Installation
+
+Die Paket-Karte ist Teil von HasOS, siehe [Installation über HACS](../README.md#installation-über-hacs-empfohlen) in der Haupt-README. Eine eigene Ressource brauchst du nicht, die Integration lädt die Karte selbst.
+
+## Einstellungen
+
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
+
+<details>
+<summary><b>Bild vom Editor</b></summary>
+
+<img src="images/editor.png" width="420" alt="Paket-Karte: Einstellungen">
+
+</details>
 
 ## Funktionen
 
@@ -80,39 +112,6 @@ Gut zu wissen:
 - **Mails ungelesen lassen aus:** Gelesen werden nur **ungelesene** Mails, danach sind sie in Gmail als gelesen markiert. Eine schon geöffnete Versandmail wird übersprungen.
 - **„Der Mailserver ist nicht erreichbar“**, obwohl Server und Port stimmen: fast immer ist IMAP in Gmail aus oder es steht das normale Passwort statt des App-Passworts drin.
 
-## Installation
-
-Die Paket-Karte ist Teil von HasOS, siehe [Installation über HACS](../README.md#installation-über-hacs-empfohlen) in der Haupt-README. Eine eigene Ressource brauchst du nicht, die Integration lädt die Karte selbst.
-
-## YAML-Beispiel (alle Optionen)
-
-```yaml
-type: custom:paket-karte
-name: Pakete
-icon: mdi:package-variant-closed
-entity_prefix: sensor.paket_
-zaehler:                       # Zähler auf der Kachel
-  - shipped                    # shipped | delivery | pickup | delivered | problem | unterwegs | bestellungen
-  - delivery
-zaehler_reihenfolge: []        # Reihenfolge der Kacheln, z. B. [delivery, shipped]; leer = Standard
-count_announced: true          # „Angekündigt“ bei Versendet mitzählen
-show_stops: false              # Zustellstopps in der Kachel „In Zustellung“ (ab 1.16.0)
-show_next: true                # „Kommt heute“ / „Nächstes: …“ unter dem Namen
-show_delivered: true
-show_outgoing: true
-show_cancelled: false
-hide_gifts: false
-show_orders: true              # Tab „Bestellungen“ im Pop-up
-show_done_orders: true         # abgeschlossene Bestellungen zeigen
-orders_entity: sensor.bestellungen
-accent_color: '#e8c766'        # Symbolfarbe
-shipped_color: '#5b9bd5'
-delivery_color: '#e8a33d'
-pickup_color: '#a77fd8'
-delivered_color: '#6dbf94'
-problem_color: '#d65454'
-```
-
 ## Optionen
 
 | Option | Typ | Standard | Beschreibung |
@@ -141,6 +140,40 @@ problem_color: '#d65454'
 | `problem_color` | Farbe | `#d65454` | Farbe „Problem“ |
 
 Farben gehen als `'#hex'`, `rgba(…)` oder `[r, g, b]` (so speichert sie der visuelle Editor).
+
+## YAML-Beispiel (alle Optionen)
+
+<details>
+<summary><b>Beispiel anzeigen</b></summary>
+
+```yaml
+type: custom:paket-karte
+name: Pakete
+icon: mdi:package-variant-closed
+entity_prefix: sensor.paket_
+zaehler:                       # Zähler auf der Kachel
+  - shipped                    # shipped | delivery | pickup | delivered | problem | unterwegs | bestellungen
+  - delivery
+zaehler_reihenfolge: []        # Reihenfolge der Kacheln, z. B. [delivery, shipped]; leer = Standard
+count_announced: true          # „Angekündigt“ bei Versendet mitzählen
+show_stops: false              # Zustellstopps in der Kachel „In Zustellung“ (ab 1.16.0)
+show_next: true                # „Kommt heute“ / „Nächstes: …“ unter dem Namen
+show_delivered: true
+show_outgoing: true
+show_cancelled: false
+hide_gifts: false
+show_orders: true              # Tab „Bestellungen“ im Pop-up
+show_done_orders: true         # abgeschlossene Bestellungen zeigen
+orders_entity: sensor.bestellungen
+accent_color: '#e8c766'        # Symbolfarbe
+shipped_color: '#5b9bd5'
+delivery_color: '#e8a33d'
+pickup_color: '#a77fd8'
+delivered_color: '#6dbf94'
+problem_color: '#d65454'
+```
+
+</details>
 
 ## Farben
 
@@ -184,55 +217,19 @@ akzent_farbe: "#f1ede4"
 
 ## Pop-up als Karte
 
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
-
-```yaml
-type: custom:paket-karte
-popup_als_karte: true
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
-
-```yaml
-type: custom:paket-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
-
-## Vorschau
-
-| Kachel | Pop-up | Paket-Pop-up |
-|---|---|---|
-| <img src="images/kachel.png" width="260"> | <img src="images/popup.png" width="260"> | <img src="images/paket.png" width="260"> |
-
-**Bestellungen** (Liste, eine Bestellung mit zwei Paketen, Paket einer Bestellung zuweisen):
-
-| Bestellungen | Bestellung | Zuweisen |
-|---|---|---|
-| <img src="images/bestellungen.png" width="260"> | <img src="images/bestellung.png" width="260"> | <img src="images/bestellung-zuweisen.png" width="260"> |
-
-**Eigene Farben** (links Block-Farbe Dunkelblau mit Akzent Grün, rechts helle Blöcke mit Akzent Lila):
-
-| Dunkle Blöcke | Helle Blöcke |
-|---|---|
-| <img src="images/vorschau-blau-gruen.png" width="380"> | <img src="images/vorschau-hell-lila.png" width="380"> |
-
-**Eigene Zähler** (`zaehler: [delivery, delivered, problem]`):
-
-<img src="images/vorschau-zaehler.png" width="380">
-
-Die Vorschaubilder sind mit Testpaketen erzeugt.
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
 
 ## Changelog
+
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+### 1.17.5
+- Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 
 ### 1.17.4
 - Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
@@ -371,3 +368,5 @@ Die Vorschaubilder sind mit Testdaten erzeugt (Symbole fehlen dort).
 ### 1.0.0
 
 - Erste Version: Kachel mit „Versendet“ und „In Zustellung“, Pop-up mit allen Paketen, Paket-Pop-up mit Verlauf und Aktionen
+
+</details>

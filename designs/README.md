@@ -2,7 +2,7 @@
 
 Alle HasOS-Karten gibt es in **fünf Designs**. Das Design ändert Form und Farben von Kacheln, Pop-ups, Detail-Fenstern, Graphen und Knöpfen. Auch **fremde Karten** (z. B. die normalen Home-Assistant-Karten oder Karten anderer Entwickler) passen sich an, soweit sie die üblichen Home-Assistant-Theme-Werte nutzen (Kartenhintergrund, Ecken, Rahmen, Akzent- und Textfarben, Schrift).
 
-**Aktuelle Version:** 1.4.0
+**Aktuelle Version:** 1.4.1
 
 | Design | Aussehen |
 |---|---|
@@ -49,34 +49,33 @@ Hinweis: Bei IOS, Tec, Silence und Signal setzt HasOS die Theme-Werte der Seite 
 
 ## Vorschau
 
-Kachel, fremde Karte und Pop-up je Design:
+Dieselben sechs Kacheln in jedem Design (Beispieldaten).
 
-| HasOS Modern | HasOS IOS |
-|:---:|:---:|
-| <img src="images/modern.png" width="420"> | <img src="images/ios.png" width="420"> |
+**HasOS Modern**
 
-| HasOS Tec | HasOS Silence |
-|:---:|:---:|
-| <img src="images/tec.png" width="420"> | <img src="images/silence.png" width="420"> |
+<img src="images/modern.png" width="640" alt="HasOS Modern">
 
-HasOS Signal (Testdaten):
+**HasOS IOS**
 
-<img src="images/signal.png" width="640">
+<img src="images/ios.png" width="640" alt="HasOS IOS">
 
-Pop-ups im Vergleich (oben links Modern, oben rechts IOS, unten links Tec, unten rechts Silence):
+**HasOS Tec**
 
-| Energie-Fluss | Claude-Nutzung |
-|:---:|:---:|
-| <img src="images/alle-energie-fluss.png" width="420"> | <img src="images/alle-claude-nutzung.png" width="420"> |
+<img src="images/tec.png" width="640" alt="HasOS Tec">
 
-| Wetter |
-|:---:|
-| <img src="images/alle-wetter.png" width="640"> |
+**HasOS Silence**
+
+<img src="images/silence.png" width="640" alt="HasOS Silence">
+
+**HasOS Signal**
+
+<img src="images/signal.png" width="640" alt="HasOS Signal">
 
 ## Changelog
 
 | Version | Änderung |
 |---|---|
+| 1.4.1 | Bilder und Anleitung neu |
 | 1.4.0 | **HasOS Silence** neu gestaltet (neutral, flach, leichtere Schrift, Warnrahmen) |
 | 1.3.0 | Fünftes Design **HasOS Signal** |
 | 1.2.0 | Farben in allen Pop-ups und Graphen durchgehend angepasst, Pop-ups nicht mehr grau, eigene Farbpalette je Design |

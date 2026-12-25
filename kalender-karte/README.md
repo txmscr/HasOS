@@ -1,8 +1,25 @@
-# Kalender-Karte (`custom:kalender-karte`)
+# Kalender-Karte
 
 Eine eigene Home-Assistant-Karte für deine Termine, z. B. aus dem **Google Kalender**. Die Kachel zeigt die nächsten Termine, nach Tag gruppiert. Ein Klick öffnet ein Pop-up mit der Monatsansicht, der Tagesliste und den Details jedes Termins. Neue Termine legst du direkt im Pop-up an.
 
-**Aktuelle Version:** 1.8.4
+**Aktuelle Version:** 1.8.5
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Kalender-Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Kalender-Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:kalender-karte
+name: Kalender
+kalender:
+  - entity: calendar.privat
+    farbe: "#4f9dff"
+```
+
+</details>
 
 ## Schnellstart
 
@@ -15,6 +32,31 @@ kalender:
   - entity: calendar.privat
     farbe: "#4f9dff"
 ```
+
+## Installation
+
+1. Lade [`kalender-karte.js`](kalender-karte.js) herunter.
+2. Kopiere die Datei nach **`/config/www/`**.
+3. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
+   - URL: `/local/kalender-karte.js?v=1.8.5`
+   - Ressourcentyp: **JavaScript-Modul**
+4. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
+5. Karte hinzufügen: **+ Karte hinzufügen → „Kalender-Karte“**.
+
+> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
+
+Kontrolle: In der Browser-Konsole (F12) erscheint `KALENDER-KARTE v1.2.1`.
+
+## Einstellungen
+
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
+
+<details>
+<summary><b>Bild vom Editor</b></summary>
+
+<img src="images/editor.png" width="420" alt="Kalender-Karte: Einstellungen">
+
+</details>
 
 ## Google Kalender einbinden
 
@@ -57,21 +99,33 @@ Nachteile: nur lesen (kein „+ Termin“), und Home Assistant lädt den Kalende
 - **Farben** wie bei den anderen HasOS-Karten: Kachel-/Pop-up-Hintergrund, Block-Hintergrund und Akzentfarbe
 - **Visueller Editor** mit Kalender-Auswahl, Farbe je Kalender und Sortierung
 
-## Installation
+## Optionen
 
-1. Lade [`kalender-karte.js`](kalender-karte.js) herunter.
-2. Kopiere die Datei nach **`/config/www/`**.
-3. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/kalender-karte.js?v=1.7.2`
-   - Ressourcentyp: **JavaScript-Modul**
-4. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
-5. Karte hinzufügen: **+ Karte hinzufügen → „Kalender-Karte“**.
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `name` | Text | `Kalender` | Name auf der Kachel und im Pop-up |
+| `icon` | Symbol | `mdi:calendar-month` | Symbol oben links |
+| `kalender` | Liste | – | Die Kalender (siehe unten), **Pflicht** |
+| `anzahl` | Zahl (1–20) | `5` | Wie viele Termine die Kachel zeigt |
+| `tage` | Zahl (1–365) | `14` | Wie viele Tage im Voraus die Kachel sucht |
+| `ort_zeigen` | Ja/Nein | `true` | Ort hinter der Uhrzeit auf der Kachel |
+| `termin_erstellen` | Ja/Nein | `true` | Knopf „+ Termin“ im Pop-up (nur bei Kalendern, die Anlegen unterstützen) |
+| `tagesliste` | `rechts` / `links` | `rechts` | Seite der Tagesliste neben dem Monat |
+| `popup_breite` | Zahl (px) | `1150` | Maximale Breite des Pop-ups |
+| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
 
-> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` erhöhen und den Cache leeren.
+### Einträge unter `kalender`
 
-Kontrolle: In der Browser-Konsole (F12) erscheint `KALENDER-KARTE v1.2.1`.
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `entity` | Entität (`calendar`) | – | Der Kalender |
+| `name` | Text | Name der Entität | Anzeigename im Filter und in der Tagesliste |
+| `farbe` | Farbe | automatisch | Farbe der Termine dieses Kalenders |
 
 ## YAML-Beispiel (alle Optionen)
+
+<details>
+<summary><b>Beispiel anzeigen</b></summary>
 
 ```yaml
 type: custom:kalender-karte
@@ -95,28 +149,7 @@ tagesliste: rechts          # rechts | links
 popup_breite: 1150
 ```
 
-## Optionen
-
-| Name | Typ | Standard | Beschreibung |
-|---|---|---|---|
-| `name` | Text | `Kalender` | Name auf der Kachel und im Pop-up |
-| `icon` | Symbol | `mdi:calendar-month` | Symbol oben links |
-| `kalender` | Liste | – | Die Kalender (siehe unten), **Pflicht** |
-| `anzahl` | Zahl (1–20) | `5` | Wie viele Termine die Kachel zeigt |
-| `tage` | Zahl (1–365) | `14` | Wie viele Tage im Voraus die Kachel sucht |
-| `ort_zeigen` | Ja/Nein | `true` | Ort hinter der Uhrzeit auf der Kachel |
-| `termin_erstellen` | Ja/Nein | `true` | Knopf „+ Termin“ im Pop-up (nur bei Kalendern, die Anlegen unterstützen) |
-| `tagesliste` | `rechts` / `links` | `rechts` | Seite der Tagesliste neben dem Monat |
-| `popup_breite` | Zahl (px) | `1150` | Maximale Breite des Pop-ups |
-| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
-
-### Einträge unter `kalender`
-
-| Name | Typ | Standard | Beschreibung |
-|---|---|---|---|
-| `entity` | Entität (`calendar`) | – | Der Kalender |
-| `name` | Text | Name der Entität | Anzeigename im Filter und in der Tagesliste |
-| `farbe` | Farbe | automatisch | Farbe der Termine dieses Kalenders |
+</details>
 
 ## Farben
 
@@ -160,61 +193,19 @@ akzent_farbe: "#f1ede4"
 
 ## Pop-up als Karte
 
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
-
-```yaml
-type: custom:kalender-karte
-popup_als_karte: true
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
-
-![Pop-up als Karte](images/popup-als-karte.png)
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
-
-```yaml
-type: custom:kalender-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
-
-## Vorschau
-
-**Kachel**
-
-![Kachel](images/kachel.png)
-
-**Pop-up mit Monatsansicht**
-
-![Pop-up](images/popup.png)
-
-**Termin-Details**
-
-![Termin](images/popup-termin.png)
-
-**Neuer Termin**
-
-![Neuer Termin](images/popup-neu.png)
-
-**Eigene Farben (Akzent Blau, blaue Blöcke)**
-
-![Blau](images/vorschau-blau.png)
-
-**Handy**
-
-![Handy](images/popup-handy.png)
-
-*Vorschaubilder mit Beispieldaten im Browser erzeugt.*
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
 
 ## Changelog
+
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+### 1.8.5
+- Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 
 ### 1.8.4
 - Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
@@ -272,3 +263,5 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 
 ### 1.0.0
 - Erste Version: Kachel mit anstehenden Terminen, Pop-up mit Monatsansicht, Tagesliste, Termin-Details, neuem Termin und Kalender-Filter, Farboptionen, visueller Editor
+
+</details>

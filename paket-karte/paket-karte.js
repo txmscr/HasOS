@@ -18,7 +18,7 @@
  *          Bestellung abgeschlossen. Pakete zuweisen/entfernen, abschließen, entfernen.
  */
 (() => {
-  const VERSION = '1.17.4';
+  const VERSION = '1.17.5';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -265,6 +265,57 @@ class HasosFarbenEditor extends HTMLElement {
   }
 }
 if (!customElements.get('hasos-farben-editor')) customElements.define('hasos-farben-editor', HasosFarbenEditor);
+
+/* Gleiche Abschnitte in allen Editoren: Rahmen mit Überschrift */
+const hfBox = (titel, ...kinder) => {
+  const d = document.createElement('div');
+  d.className = 'hf-box';
+  d.style.cssText = 'display:block;border:1px solid var(--divider-color,rgba(127,127,127,.25));border-radius:14px;padding:12px;margin:0 0 14px';
+  if (titel) {
+    const h = document.createElement('h3');
+    h.textContent = titel;
+    h.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+    d.append(h);
+  }
+  d.append(...kinder);
+  const h3 = d.querySelector('h3');
+  if (h3) h3.style.cssText = 'margin:0 0 10px;font-size:15px;font-weight:600';
+  return d;
+};
+/* Wie ha-form, aber je Gruppe ein Abschnitt: lose Felder unter „Allgemein“, jede Ausklapp-Gruppe unter ihrem Titel */
+class HasosBoxForm extends HTMLElement {
+  constructor() {
+    super();
+    this._f = [];
+    /* läuft vor den Listenern des Editors: alle Abschnitte auf denselben Stand bringen */
+    this.addEventListener('value-changed', (e) => { this.data = e.detail.value; });
+  }
+  set hass(h) { this._hass = h; this._f.forEach((f) => { f.hass = h; }); }
+  set data(d) { this._data = d; this._f.forEach((f) => { f.data = d; }); }
+  get data() { return this._data; }
+  /* manche Editoren setzen die Beschriftung erst nach dem Schema */
+  set computeLabel(fn) { this._label = fn; this._f.forEach((f) => { f.computeLabel = fn; }); }
+  set computeHelper(fn) { this._helfer = fn; this._f.forEach((f) => { f.computeHelper = fn; }); }
+  set schema(s) {
+    const lose = s.filter((x) => !(x.type === 'expandable' && x.flatten));
+    const gruppen = [...(lose.length ? [['Allgemein', lose]] : []), ...s.filter((x) => x.type === 'expandable' && x.flatten).map((x) => [x.title, x.schema])];
+    const stand = gruppen.map((g) => g[0]).join('|');
+    if (stand !== this._stand) {
+      /* nur bei neuen Abschnitten neu bauen, sonst verliert das Eingabefeld den Fokus */
+      this._stand = stand;
+      this._f = gruppen.map(() => document.createElement('ha-form'));
+      this.replaceChildren(...gruppen.map((g, i) => hfBox(g[0], this._f[i])));
+    }
+    this._f.forEach((f, i) => {
+      f.computeLabel = this._label;
+      f.computeHelper = this._helfer;
+      if (this._hass) f.hass = this._hass;
+      f.schema = gruppen[i][1];
+      if (this._data) f.data = this._data;
+    });
+  }
+}
+if (!customElements.get('hasos-box-form')) customElements.define('hasos-box-form', HasosBoxForm);
 /* ===== Designs (HasOS Modern, IOS, Tec, Silence, Signal) =====
  * „HasOS Modern“ ist das bisherige Aussehen und bleibt unverändert (es wird nichts umgeschrieben).
  * Die anderen Designs schreiben die CSS-Regeln der HasOS-Karten und ihrer Pop-ups beim Anzeigen um
@@ -2867,7 +2918,7 @@ function hpAktivieren(Klasse, opt = {}) {
     _render() {
       if (!this._hass || !this._config) return;
       if (!this._form) {
-        this._form = document.createElement('ha-form');
+        this._form = document.createElement('hasos-box-form');
         this._form.computeLabel = (s) => LABELS[s.name] || s.name;
         this._form.computeHelper = (s) => HELPERS[s.name] || (s.name.endsWith('_color') ? 'leer = Standardfarbe' : undefined);
         this._form.addEventListener('value-changed', (e) => {
@@ -2893,7 +2944,7 @@ function hpAktivieren(Klasse, opt = {}) {
           this._config = hfUebernehmen(this._config, e.detail.werte, PK_FARBEN_OPT);
           fire(this, 'config-changed', { config: this._config });
         });
-        this.appendChild(this._farben);
+        this.appendChild(hfBox(null, this._farben));
       }
       this._form.hass = this._hass;
       this._form.data = { ...EDITOR_DEFAULTS, ...this._config };

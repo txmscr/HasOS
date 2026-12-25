@@ -1,4 +1,4 @@
-# kamera-karte
+# Kamera-Karte
 
 Eigene Home-Assistant-Karten für Kameras im Stil der anderen HasOS-Karten (dunkle Glas-Kacheln, runde Ecken, gelbes Symbol).
 
@@ -9,7 +9,36 @@ Die Datei `kamera-karte.js` enthält **zwei Karten**:
 | `custom:kamera-karte` | Kachel mit Live-Kamera als Hintergrund. Ein Klick öffnet ein Pop-up mit allen Kameras. |
 | `custom:kamera-bewegung-karte` | Im Dashboard unsichtbar. Bei Bewegung öffnet sich ein Pop-up mit einer Kamera, das nach einer einstellbaren Zeit (Standard 20 s) von selbst schließt. |
 
-**Aktuelle Version:** 1.12.5
+**Aktuelle Version:** 1.12.6
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="kamera-karte: Kachel"> | <img src="images/popup.png" width="520" alt="kamera-karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:kamera-karte
+titel: Kameras
+hintergrund_kamera: camera.eingang
+kameras:
+  - entity: camera.eingang
+    name: Eingang
+  - entity: camera.garten
+    name: Garten
+```
+
+```yaml
+# Optional: unsichtbare Karte, die bei Bewegung ein Kamera-Pop-up öffnet
+type: custom:kamera-bewegung-karte
+kamera: camera.eingang
+bewegung:
+  - binary_sensor.eingang_bewegung
+dauer: 20
+```
+
+</details>
 
 ## Schnellstart
 
@@ -34,6 +63,30 @@ bewegung:
   - binary_sensor.eingang_bewegung
 dauer: 20
 ```
+
+## Installation
+
+1. Lade `kamera-karte.js` herunter.
+2. Kopiere die Datei nach `/config/www/kamera-karte.js` (z. B. mit dem File-Editor- oder Samba-Add-on).
+3. Öffne in Home Assistant **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen**.
+4. Klicke auf **Ressource hinzufügen** und trage ein:
+   - URL: `/local/kamera-karte.js?v=1.12.6`
+   - Ressourcentyp: **JavaScript-Modul**
+5. Leere den Browser-Cache bzw. lade die Seite mit **Strg + F5** neu (in der Companion-App: Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen).
+6. Füge die Karte im Dashboard über **Karte hinzufügen** hinzu („Kamera-Karte“ bzw. „Kamera Bewegungs-Pop-up“) oder per YAML.
+
+> Bei einem Update die Versionsnummer in der Ressourcen-URL erhöhen (z. B. `?v=1.3.1`), damit der Browser die neue Datei lädt.
+
+## Einstellungen
+
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
+
+<details>
+<summary><b>Bild vom Editor</b></summary>
+
+<img src="images/editor.png" width="420" alt="kamera-karte: Einstellungen">
+
+</details>
 
 ## Funktionen
 
@@ -62,20 +115,10 @@ dauer: 20
 - Neue Bewegung startet die Zeit wieder neu (abschaltbar)
 - Funktioniert auch, wenn Home Assistant die unsichtbare Karte ausblendet (eigenes Abo auf Zustandsänderungen)
 
-## Installation
-
-1. Lade `kamera-karte.js` herunter.
-2. Kopiere die Datei nach `/config/www/kamera-karte.js` (z. B. mit dem File-Editor- oder Samba-Add-on).
-3. Öffne in Home Assistant **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen**.
-4. Klicke auf **Ressource hinzufügen** und trage ein:
-   - URL: `/local/kamera-karte.js?v=1.11.2`
-   - Ressourcentyp: **JavaScript-Modul**
-5. Leere den Browser-Cache bzw. lade die Seite mit **Strg + F5** neu (in der Companion-App: Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen).
-6. Füge die Karte im Dashboard über **Karte hinzufügen** hinzu („Kamera-Karte“ bzw. „Kamera Bewegungs-Pop-up“) oder per YAML.
-
-> Bei einem Update die Versionsnummer in der Ressourcen-URL erhöhen (z. B. `?v=1.3.1`), damit der Browser die neue Datei lädt.
-
 ## YAML-Beispiel: kamera-karte
+
+<details>
+<summary><b>Beispiel anzeigen</b></summary>
 
 ```yaml
 type: custom:kamera-karte
@@ -144,7 +187,12 @@ kameras:
 | `spalte` | Zahl | `0` | Feste Startspalte, `0` = automatisch |
 | `zeile` | Zahl | `0` | Feste Zeile, `0` = automatisch |
 
+</details>
+
 ## YAML-Beispiel: kamera-bewegung-karte
+
+<details>
+<summary><b>Beispiel anzeigen</b></summary>
 
 ```yaml
 type: custom:kamera-bewegung-karte
@@ -177,6 +225,8 @@ ansicht: live
 - Das Pop-up öffnet sich nur, wenn die Dashboard-Ansicht mit dieser Karte gerade offen ist (z. B. auf einem Wandtablet). Für mehrere Ansichten die Karte in jede Ansicht legen.
 - Ausgelöst wird, wenn der Zustand auf `on` wechselt. Bewegungsmelder anderer Entitätstypen (z. B. `event.…`) werden nicht erkannt.
 - Für eine zweite Kamera einfach eine zweite Karte anlegen.
+
+</details>
 
 ## Farben
 
@@ -220,45 +270,19 @@ akzent_farbe: "#f1ede4"
 
 ## Pop-up als Karte
 
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
-
-```yaml
-type: custom:kamera-karte
-popup_als_karte: true
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
-
-```yaml
-type: custom:kamera-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
-
-## Vorschau
-
-**Kachel im Dashboard**
-
-_Bild folgt (Platzhalter). Bilder kommen in den Ordner `images/`._
-
-**Pop-up mit allen Kameras**
-
-_Bild folgt (Platzhalter)._
-
-**Bewegungs-Pop-up**
-
-_Bild folgt (Platzhalter)._
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
 
 ## Changelog
+
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+### 1.12.6
+- Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 
 ### 1.12.5
 - Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
@@ -335,3 +359,5 @@ _Bild folgt (Platzhalter)._
 
 ### 1.0.0 (2026-12-15)
 - Erste Version von `kamera-karte`: Live-Hintergrund, Pop-up mit allen Kameras, anpassbare Anordnung, Editor mit Vorschau
+
+</details>

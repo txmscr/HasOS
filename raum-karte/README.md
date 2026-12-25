@@ -2,7 +2,37 @@
 
 Eigene Home-Assistant-Karte (`custom:raum-karte`) für einen Raum: eine Kachel mit Status auf dem Dashboard und ein Pop-up mit Heizung, Rollos, Licht und Schaltern – alles in einem dunklen, ruhigen Design. Keine weiteren HACS-Karten nötig.
 
-**Aktuelle Version: 1.20.1**
+**Aktuelle Version: 1.20.5**
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Raum-Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Raum-Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:raum-karte
+name: Wohnzimmer
+icon: mdi:sofa
+climate: climate.wohnzimmer
+temp_presets:          # optional, Standard: Eco 18 / Komfort 21,5 / Warm 23
+  - name: Eco
+    temp: 18
+  - name: Komfort
+    temp: 21.5
+  - name: Warm
+    temp: 23
+lights:
+  - light.deckenlampe
+  - light.stehlampe
+switches:
+  - switch.steckdose_tv
+covers:
+  - cover.rollo_wohnzimmer
+```
+
+</details>
 
 ## Schnellstart
 
@@ -21,6 +51,28 @@ switches:
 covers:
   - cover.rollo_wohnzimmer
 ```
+
+## Installation
+
+1. **Datei kopieren:** `raum-karte.js` nach `/config/www/raum-karte.js` kopieren (z. B. mit dem File editor oder Samba).
+2. **Ressource einbinden:** *Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen*
+   - URL: `/local/raum-karte.js?v=1.20.5`
+   - Ressourcentyp: **JavaScript-Modul**
+3. **Browser-Cache leeren:** Seite mit **Strg+F5** neu laden. In der Companion-App: *Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
+4. **Karte hinzufügen:** Dashboard bearbeiten → *Karte hinzufügen* → „Raum-Karte“ suchen, oder manuell mit dem YAML unten.
+
+> **Tipp für Updates:** Datei ersetzen und die Versionsnummer in der Ressourcen-URL ändern (z. B. `?v=1.9.2`). So lädt der Browser die neue Datei garantiert. In der Browser-Konsole (F12) steht die geladene Version als `RAUM-KARTE v…`.
+
+## Einstellungen
+
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
+
+<details>
+<summary><b>Bild vom Editor</b></summary>
+
+<img src="images/editor.png" width="420" alt="Raum-Karte: Einstellungen">
+
+</details>
 
 ## Funktionen
 
@@ -61,18 +113,32 @@ covers:
 - Jede Entität umbenennen (leer = Standardname)
 - Abschnitt **Temperatur-Presets**: ein-/ausblenden, hinzufügen, entfernen, sortieren, Name und Temperatur ändern (Komma oder Punkt)
 
-## Installation
+## Optionen
 
-1. **Datei kopieren:** `raum-karte.js` nach `/config/www/raum-karte.js` kopieren (z. B. mit dem File editor oder Samba).
-2. **Ressource einbinden:** *Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen*
-   - URL: `/local/raum-karte.js?v=1.19.2`
-   - Ressourcentyp: **JavaScript-Modul**
-3. **Browser-Cache leeren:** Seite mit **Strg+F5** neu laden. In der Companion-App: *Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
-4. **Karte hinzufügen:** Dashboard bearbeiten → *Karte hinzufügen* → „Raum-Karte“ suchen, oder manuell mit dem YAML unten.
-
-> **Tipp für Updates:** Datei ersetzen und die Versionsnummer in der Ressourcen-URL ändern (z. B. `?v=1.9.2`). So lädt der Browser die neue Datei garantiert. In der Browser-Konsole (F12) steht die geladene Version als `RAUM-KARTE v…`.
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `type` | string | – | Immer `custom:raum-karte` |
+| `name` | string | `Raum` | Name des Raums (Kachel und Pop-up) |
+| `icon` | string | `mdi:texture-box` | Icon oben links auf der Kachel |
+| `climate` | entity | – | Thermostat (`climate.*`) für Heizung, Soll-Temperatur und Verlauf |
+| `temperature_sensor` | entity | – | Optionaler Temperatursensor; ersetzt die Ist-Temperatur des Thermostats (auch im Verlauf) |
+| `lights` | Liste | `[]` | Entitäten im Bereich „Licht“; zählen für „x von y an“, Striche und Power-Knopf. Erlaubt: `light`, `switch`, `input_boolean`, `fan`, `automation`, `script`, `group` |
+| `switches` | Liste | `[]` | Entitäten im Bereich „Schalter“ (gleiche Domains wie `lights`) |
+| `covers` | Liste | `[]` | Rollos (`cover.*`); zeigt die Rollo-Kachel und das Rollo-Pop-up |
+| `names` | Map | – | Eigene Anzeigenamen: `entity_id: Name` |
+| `licht_immer_offen` | boolean | `false` | Lichter-Liste im Pop-up immer aufgeklappt anzeigen (kein Aufklapp-Pfeil) |
+| `schalter_immer_offen` | boolean | `false` | Schalter-Liste im Pop-up immer aufgeklappt anzeigen (kein Aufklapp-Pfeil) |
+| `cover_presets` | Liste (Zahlen) | `[5, 50, 75, 100]` | Schnellwahl-Positionen im Rollo-Pop-up (in %) |
+| `temp_presets_anzeigen` | boolean | `true` | Temperatur-Knöpfe im Thermostat-Pop-up anzeigen (`false` = ausgeblendet) |
+| `temp_presets` | Liste | Eco 18 / Komfort 21,5 / Warm 23 | Temperatur-Knöpfe: je `name` (optional) und `temp` in °C. Beliebig viele, Reihenfolge wie in der Liste. Werte außerhalb des Thermostat-Bereichs werden begrenzt |
+| `show_off_mode` | boolean | `false` | Zeigt den HVAC-Modus „Aus“ als Chip im Thermostat-Pop-up |
+| `popup_width` | string | `540px` | Breite des Pop-ups am Desktop |
+| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
 
 ## YAML-Beispiel (alle Optionen)
+
+<details>
+<summary><b>Beispiel anzeigen</b></summary>
 
 ```yaml
 type: custom:raum-karte
@@ -110,27 +176,7 @@ schalter_immer_offen: false   # true = Schalter-Liste im Pop-up immer aufgeklapp
 # Farben: siehe Abschnitt „Farben“ weiter unten
 ```
 
-## Optionen
-
-| Name | Typ | Standard | Beschreibung |
-|---|---|---|---|
-| `type` | string | – | Immer `custom:raum-karte` |
-| `name` | string | `Raum` | Name des Raums (Kachel und Pop-up) |
-| `icon` | string | `mdi:texture-box` | Icon oben links auf der Kachel |
-| `climate` | entity | – | Thermostat (`climate.*`) für Heizung, Soll-Temperatur und Verlauf |
-| `temperature_sensor` | entity | – | Optionaler Temperatursensor; ersetzt die Ist-Temperatur des Thermostats (auch im Verlauf) |
-| `lights` | Liste | `[]` | Entitäten im Bereich „Licht“; zählen für „x von y an“, Striche und Power-Knopf. Erlaubt: `light`, `switch`, `input_boolean`, `fan`, `automation`, `script`, `group` |
-| `switches` | Liste | `[]` | Entitäten im Bereich „Schalter“ (gleiche Domains wie `lights`) |
-| `covers` | Liste | `[]` | Rollos (`cover.*`); zeigt die Rollo-Kachel und das Rollo-Pop-up |
-| `names` | Map | – | Eigene Anzeigenamen: `entity_id: Name` |
-| `licht_immer_offen` | boolean | `false` | Lichter-Liste im Pop-up immer aufgeklappt anzeigen (kein Aufklapp-Pfeil) |
-| `schalter_immer_offen` | boolean | `false` | Schalter-Liste im Pop-up immer aufgeklappt anzeigen (kein Aufklapp-Pfeil) |
-| `cover_presets` | Liste (Zahlen) | `[5, 50, 75, 100]` | Schnellwahl-Positionen im Rollo-Pop-up (in %) |
-| `temp_presets_anzeigen` | boolean | `true` | Temperatur-Knöpfe im Thermostat-Pop-up anzeigen (`false` = ausgeblendet) |
-| `temp_presets` | Liste | Eco 18 / Komfort 21,5 / Warm 23 | Temperatur-Knöpfe: je `name` (optional) und `temp` in °C. Beliebig viele, Reihenfolge wie in der Liste. Werte außerhalb des Thermostat-Bereichs werden begrenzt |
-| `show_off_mode` | boolean | `false` | Zeigt den HVAC-Modus „Aus“ als Chip im Thermostat-Pop-up |
-| `popup_width` | string | `540px` | Breite des Pop-ups am Desktop |
-| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
+</details>
 
 ## Farben
 
@@ -174,60 +220,18 @@ akzent_farbe: "#f1ede4"
 
 ## Pop-up als Karte
 
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
-
-```yaml
-type: custom:raum-karte
-popup_als_karte: true
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
-
-![Pop-up als Karte](images/popup-als-karte.png)
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
-
-```yaml
-type: custom:raum-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
-
-## Vorschau
-
-**Kacheln im Dashboard**
-
-![Kacheln](images/kacheln.png)
-
-**Pop-up mit Heizung, Rollos, Licht und Schaltern**
-
-![Pop-up](images/popup.png)
-
-**Thermostat-Pop-up** (Screenshot einer älteren Version, der Verlauf hat inzwischen Achsen, Uhrzeiten und eine Detailansicht; der Button „Mehr“ ist entfallen)
-
-![Thermostat](images/heizung.png)
-
-**Temperatur-Presets im Thermostat-Pop-up** (aktiver Knopf in Creme)
-
-![Temperatur-Presets](images/temperatur-presets.png)
-
-**Editor-Abschnitt Temperatur-Presets**
-
-![Editor Temperatur-Presets](images/editor-temperatur-presets.png)
-
-**Lampen-Pop-up mit Helligkeit, Schnellwahl und Farbauswahl**
-
-![Lampe](images/lampe.png)
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
 
 ## Changelog
 
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+- **1.20.5**: Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 - **1.20.4**: Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
 - **1.20.3**: Design **Signal**: Hintergründe wie bei Modern, kein blauer Verlauf mehr auf den Kacheln.
 - **1.20.2**: Design **Signal**: Kartenhintergrund, Pop-ups und Ränder sind neutral grau statt leicht bläulich.
@@ -266,3 +270,5 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 | 1.2.0 | „Musik & TV“ entfernt, Licht-Kachel als Zeile |
 | 1.1.0 | Rollos als Kachel neben der Heizung mit eigenem Rollo-Pop-up |
 | 1.0.0 | Erste Version: Kachel, Pop-up mit Heizung, Licht, Schaltern und Rollos, Thermostat-Pop-up |
+
+</details>

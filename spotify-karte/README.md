@@ -1,8 +1,42 @@
-# Spotify-Karte (`custom:spotify-karte`)
+# Spotify-Karte
 
 Eine Home-Assistant-Karte für **Spotify**: Die Kachel zeigt **Cover, Titel, Fortschritt, Steuerung, Lautstärke, das aktuelle Gerät** und deine **Playlists zum direkten Antippen**. Ein Tipp öffnet ein Pop-up mit frei anordnenbaren Blöcken: große Wiedergabe, **alle Spotify-Connect-Geräte** (antippen = dort weiterspielen), **Playlists**, **Bibliothek** (Lieblingssongs, Alben, Künstler, Podcasts, Zuletzt gehört, Top-Titel), **Suche**, **Warteschlange**, Favoriten und ein **Einschlaf-Timer**. Playlists, Alben und Künstler öffnen sich mit allen Titeln: einen Titel antippen spielt die Playlist ab dort, das Plus hängt ihn an die Warteschlange.
 
-**Aktuelle Version:** 1.6.4
+**Aktuelle Version:** 1.6.5
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Spotify-Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Spotify-Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:spotify-karte
+entity: media_player.spotify_dein_konto
+geraete:
+  - name: Denon AVR        # Name in Spotify
+    anzeige: Wohnzimmer
+    einschalten: media_player.wohnzimmer_receiver
+bloecke:
+  - typ: wiedergabe
+    breite: 2
+    hoehe: 2
+  - typ: geraete
+    breite: 2
+  - typ: warteschlange
+    breite: 2
+  - typ: playlists
+    breite: 4
+  - typ: suche
+    breite: 2
+    hoehe: 2
+  - typ: bibliothek
+    breite: 2
+    hoehe: 2
+```
+
+</details>
 
 ## Voraussetzungen
 
@@ -73,53 +107,26 @@ bloecke:
     breite: 2
 ```
 
-## Pop-up als Karte
+## Installation
 
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
+**Über HACS (empfohlen):** HasOS installieren bzw. auf 2.10.0 oder neuer aktualisieren, Home Assistant neu starten, Strg + F5. Die Karte ist dann unter **+ Karte hinzufügen** verfügbar.
 
-```yaml
-type: custom:spotify-karte
-popup_als_karte: true
-```
+**Von Hand (nur die Karte, ohne Suche, Warteschlange und Timer):**
 
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
+1. `spotify-karte.js` nach `/config/www/spotify-karte.js` kopieren.
+2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: `/local/spotify-karte.js?v=1.6.5`, Typ **JavaScript-Modul**.
+3. Browser mit **Strg + F5** neu laden.
 
-## Designs
+## Einstellungen
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
 
-```yaml
-type: custom:spotify-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
+<details>
+<summary><b>Bild vom Editor</b></summary>
 
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
+<img src="images/editor.png" width="420" alt="Spotify-Karte: Einstellungen">
 
-## Vorschau
-
-<img src="images/kachel.png" width="760">
-
-Kachel in verschiedenen Größen: spielt, nichts läuft, mit laufendem Timer, ganz klein.
-
-<img src="images/popup.png" width="760">
-
-Pop-up mit Wiedergabe, Geräten, Warteschlange, Playlists, Suche und Bibliothek.
-
-<img src="images/playlist.png" width="380"> <img src="images/geraete.png" width="380">
-
-Eine Playlist mit allen Titeln, und die Geräteauswahl (auch über das Gerät auf der Kachel).
-
-<img src="images/timer.png" width="380"> <img src="images/handy.png" width="200">
-
-Einschlaf-Timer und das Pop-up auf dem Handy.
-
-<img src="images/editor.png" width="380">
-
-Der visuelle Editor.
+</details>
 
 ## Funktionen
 
@@ -132,16 +139,6 @@ Der visuelle Editor.
 - **Einschlaf-Timer:** 15, 30, 45, 60 oder 90 Minuten oder bis zum Songende; läuft in Home Assistant weiter, auch wenn das Dashboard zu ist.
 - **Favoriten:** eigene Knöpfe für Playlists, Alben, Künstler oder Podcasts. Einfach den Spotify-Link einfügen (in Spotify: ⋯ → Teilen → Link kopieren).
 - Dazu wie bei allen HasOS-Karten: Blöcke für **Schalter** (z. B. die Anlage), **Tasten**, **Werte** und **Listen**.
-
-## Installation
-
-**Über HACS (empfohlen):** HasOS installieren bzw. auf 2.10.0 oder neuer aktualisieren, Home Assistant neu starten, Strg + F5. Die Karte ist dann unter **+ Karte hinzufügen** verfügbar.
-
-**Von Hand (nur die Karte, ohne Suche, Warteschlange und Timer):**
-
-1. `spotify-karte.js` nach `/config/www/spotify-karte.js` kopieren.
-2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: `/local/spotify-karte.js?v=1.5.2`, Typ **JavaScript-Modul**.
-3. Browser mit **Strg + F5** neu laden.
 
 ## Optionen
 
@@ -201,7 +198,21 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 - Die Suche liefert höchstens 10 Treffer je Art. Das ist eine Grenze von Spotify für eigene Apps.
 - Lieblingssongs speichern („Herz“) geht nicht, weil die Spotify-Integration von Home Assistant dafür keine Berechtigung anfragt.
 
+## Pop-up als Karte
+
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
+
+## Designs
+
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
+
 ## Changelog
+
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+### 1.6.5
+- Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 
 ### 1.6.4
 - Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
@@ -244,3 +255,5 @@ Wie bei allen HasOS-Karten im Editor unter **Farben** (siehe [Haupt-README](http
 | 1.1.0 | Neu: Schalter „Pop-up als Karte im Dashboard anzeigen“ im Editor (`popup_als_karte`, ab HasOS 2.14.0). Die Kachel verschwindet, der Inhalt des Pop-ups steht direkt als Karte im Dashboard. Passt sich jeder Größe an (verkleinert oder vergrößert den Inhalt beim Ziehen). Ausgeschaltet ändert sich nichts |
 | 1.0.1 | Playlists und Bibliothek gehen jetzt auch, wenn Spotify auf dem Handy spielt (vorher „Player does not support browsing media“). Mit HasOS ab 2.10.4 lädt die Karte die Bibliothek direkt über die Integration; Fehler werden nach 20 s neu versucht |
 | 1.0.0 | Erste Version: Kachel mit Cover, Steuerung, Lautstärke, Gerät und Playlists; Pop-up mit Wiedergabe, Geräten (auch einschalten), Playlists, Bibliothek, Suche, Warteschlange, Favoriten und Einschlaf-Timer; Playlists, Alben und Künstler mit allen Titeln |
+
+</details>

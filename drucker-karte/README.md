@@ -1,9 +1,39 @@
-# Drucker-Karte (`custom:drucker-karte`)
+# Drucker-Karte
 
 Eine eigene Home-Assistant-Karte für 3D-Drucker, gebaut für den **Bambu Lab H2D** mit der Integration [ha-bambulab](https://github.com/greghesp/ha-bambulab). Sie funktioniert aber mit jedem Drucker, dessen Werte als Entitäten in Home Assistant vorliegen.
 Die Kachel zeigt den laufenden Druck. Ein Klick darauf öffnet ein breites Pop-up mit Kamera, AMS-Einheiten, Temperaturen, Lüftern und mehr. Jedes Element darin öffnet wiederum ein eigenes Detail-Pop-up mit Verlauf.
 
-**Aktuelle Version:** 1.14.4
+**Aktuelle Version:** 1.14.5
+
+| Kachel | Pop-up |
+|:---:|:---:|
+| <img src="images/kachel.png" width="300" alt="Drucker-Karte: Kachel"> | <img src="images/popup.png" width="520" alt="Drucker-Karte: Pop-up"> |
+
+<details>
+<summary><b>Code zum Kopieren (YAML)</b></summary>
+
+```yaml
+type: custom:drucker-karte
+name: 3D-Drucker
+icon: mdi:printer-3d
+fortschritt: sensor.drucker_druckfortschritt
+restzeit: sensor.drucker_verbleibende_zeit
+status: sensor.drucker_druckstatus
+titelbild: image.drucker_titelbild
+bloecke:
+  - typ: fortschritt
+    titel: Aktueller Druck
+    breite: 2
+    hoehe: 1
+  - typ: kamera
+    titel: Live-Kamera
+    breite: 2
+    hoehe: 2
+    entity: camera.drucker_kamera
+    modus: live
+```
+
+</details>
 
 ## Schnellstart
 
@@ -29,6 +59,37 @@ bloecke:
     entity: camera.drucker_kamera
     modus: live
 ```
+
+## Installation
+
+1. Lade [`drucker-karte.js`](drucker-karte.js) herunter.
+2. Kopiere die Datei nach **`/config/www/`** (z. B. mit dem File-Editor- oder Samba-Add-on). Im Dashboard ist sie dann unter `/local/drucker-karte.js` erreichbar.
+3. Binde die Ressource ein:
+   **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**
+   - URL: `/local/drucker-karte.js?v=1.14.5`
+   - Ressourcentyp: **JavaScript-Modul**
+4. Leere den Browser-Cache:
+   - am PC: **Strg + F5** (Mac: Cmd + Shift + R)
+   - in der Companion-App: Einstellungen → Companion App → Fehlerbehebung → **Frontend-Cache zurücksetzen**, dann App neu starten
+5. Füge die Karte im Dashboard hinzu: **Karte hinzufügen → „Drucker Karte“**. Dabei wird ein kompletter Beispielaufbau vorbelegt. Alternativ geht es per YAML (siehe unten).
+6. Wähle im Editor deine Entitäten aus. Nicht gefundene Einträge erscheinen blass.
+
+> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` in der Ressource erhöhen (z. B. `?v=1.6.1`) und den Cache leeren. Sonst lädt der Browser die alte Version.
+
+Kontrolle: In der Browser-Konsole (F12) erscheint beim Laden `DRUCKER-KARTE v1.8.1`.
+
+> **Kamera bleibt schwarz?** Prüfe zuerst, ob die Kamera im normalen Home-Assistant-Dialog ein Bild zeigt. Beim H2D muss am Druckerdisplay unter Einstellungen → Netzwerk **„LAN-Modus Liveview“** aktiv sein. Im Kamera-Block kannst du außerdem den Modus auf „Standbild“ oder „MJPEG-Stream“ umstellen.
+
+## Einstellungen
+
+Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sind gleich aufgebaut: zuerst **Allgemein**, dann die Abschnitte dieser Karte, dann **Farben** (bei Karten mit Pop-up-Blöcken folgen die Blöcke darunter).
+
+<details>
+<summary><b>Bild vom Editor</b></summary>
+
+<img src="images/editor.png" width="420" alt="Drucker-Karte: Einstellungen">
+
+</details>
 
 ## Funktionen
 
@@ -62,27 +123,60 @@ bloecke:
   - „In Home Assistant öffnen“ für den normalen Entitätsdialog
 - **Visueller Editor:** Entitätsauswahl, Blöcke und Einträge hinzufügen, kopieren, entfernen und sortieren, Farbwähler für den Hintergrund
 
-## Installation
+## Optionen
 
-1. Lade [`drucker-karte.js`](drucker-karte.js) herunter.
-2. Kopiere die Datei nach **`/config/www/`** (z. B. mit dem File-Editor- oder Samba-Add-on). Im Dashboard ist sie dann unter `/local/drucker-karte.js` erreichbar.
-3. Binde die Ressource ein:
-   **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/drucker-karte.js?v=1.13.2`
-   - Ressourcentyp: **JavaScript-Modul**
-4. Leere den Browser-Cache:
-   - am PC: **Strg + F5** (Mac: Cmd + Shift + R)
-   - in der Companion-App: Einstellungen → Companion App → Fehlerbehebung → **Frontend-Cache zurücksetzen**, dann App neu starten
-5. Füge die Karte im Dashboard hinzu: **Karte hinzufügen → „Drucker Karte“**. Dabei wird ein kompletter Beispielaufbau vorbelegt. Alternativ geht es per YAML (siehe unten).
-6. Wähle im Editor deine Entitäten aus. Nicht gefundene Einträge erscheinen blass.
+### Karte
 
-> **Bei Updates:** Datei ersetzen, die Zahl hinter `?v=` in der Ressource erhöhen (z. B. `?v=1.6.1`) und den Cache leeren. Sonst lädt der Browser die alte Version.
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `name` | Text | `3D-Drucker` | Name auf der Kachel und im Pop-up (die Vorlage im Editor setzt `H2D`) |
+| `icon` | Symbol | `mdi:printer-3d` | Symbol oben links (in Statusfarbe) |
+| `fortschritt` | Entität (`sensor`, %) | – | Druckfortschritt in Prozent |
+| `restzeit` | Entität (`sensor`) | – | Verbleibende Zeit in min, h, s oder d; daraus werden die Anzeige „2h 15min“ und die Fertig-Uhrzeit berechnet |
+| `restzeit_text` | Entität (`sensor`) | – | Optional: fertig formatierter Text für die Restzeit; hat Vorrang vor `restzeit` |
+| `status` | Entität (`sensor`) | – | Druckstatus (`running`, `pause`, `finish`, `idle`, `failed`, `prepare` …). Ohne Angabe wird er aus dem Fortschritt abgeleitet |
+| `titelbild` | Entität (`image`, `camera`) | – | Vorschaubild des aktuellen Drucks |
+| `datei` | Entität (`sensor`) | – | Datei- bzw. Aufgabenname |
+| `arbeitsschritt` | Entität (`sensor`) | – | Aktueller Arbeitsschritt (wird nur während des Drucks angezeigt) |
+| `schicht` | Entität (`sensor`) | – | Aktuelle Schicht |
+| `schichten` | Entität (`sensor`) | – | Anzahl Schichten gesamt |
+| `titelbild_fuellen` | Ja/Nein | `false` | Titelbild auf der Kachel ganz füllen statt rechts eingepasst |
+| `popup_breite` | Zahl (px) | `1300` | Maximale Breite des Pop-ups |
+| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
+| `bloecke` | Liste | – | Die Blöcke im Pop-up in ihrer Reihenfolge (siehe unten). Beim Hinzufügen über den Editor wird ein Beispielaufbau vorbelegt |
 
-Kontrolle: In der Browser-Konsole (F12) erscheint beim Laden `DRUCKER-KARTE v1.8.1`.
+### Einträge unter `bloecke`
 
-> **Kamera bleibt schwarz?** Prüfe zuerst, ob die Kamera im normalen Home-Assistant-Dialog ein Bild zeigt. Beim H2D muss am Druckerdisplay unter Einstellungen → Netzwerk **„LAN-Modus Liveview“** aktiv sein. Im Kamera-Block kannst du außerdem den Modus auf „Standbild“ oder „MJPEG-Stream“ umstellen.
+| Name | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `typ` | `fortschritt` / `kamera` / `ams` / `temperatur` / `luefter` / `licht` / `sonstiges` / `geschwindigkeit` / `sensoren` / `tasten` | – | Art des Blocks, **Pflicht** |
+| `titel` | Text | – | Überschrift des Blocks; bei `ams` der AMS-Name |
+| `breite` | Zahl (1–4) | `1` | Breite in Spalten |
+| `hoehe` | Zahl (1–3) | `1` | Höhe in Reihen |
+| `entity` | Entität (`camera`, `image`) | – | Nur `kamera`: die Kamera |
+| `modus` | `live` / `bild` / `stream` | `live` | Nur `kamera`: Live-Player, Standbild oder MJPEG-Stream |
+| `feuchte` | Entität (`sensor`) | – | Nur `ams`: Luftfeuchtigkeit |
+| `temperatur` | Entität (`sensor`) | – | Nur `ams`: Temperatur |
+| `eintraege` | Liste | – | Einträge des Blocks (nicht bei `fortschritt` und `kamera`) |
+
+### Einträge unter `eintraege`
+
+| Name | Typ | Standard | Gilt für | Beschreibung |
+|---|---|---|---|---|
+| `entity` | Entität | – | alle | Haupt-Entität: Ist-Temperatur, Lüfter (`fan`, `number`, `light`, `sensor`), AMS-Slot, Schalter, Sensor, `select`, Taste (`button`, `script` …) |
+| `name` | Text | Anzeigename der Entität | alle | Eigener Name; bei `ams` ersetzt er den Filamentnamen |
+| `icon` | Symbol | je nach Typ | alle außer `ams`, `geschwindigkeit` | Eigenes Symbol |
+| `soll` | Entität (`number`, `input_number`, `climate`) | – | `temperatur` | Solltemperatur; damit erscheinen −/+, Regler und „Aus“ |
+| `schritt` | Zahl | `5` (Temperatur), `10` (Lüfter) | `temperatur`, `luefter` | Schrittweite für −/+ und Regler |
+| `min` / `max` | Zahl | aus der Entität | `temperatur` | Grenzen der Solltemperatur |
+| `vorgaben` | Text (Komma-Liste) | – | `temperatur` | Schnellwahl-Knöpfe im Detail-Pop-up, z. B. `"220,250,280"` |
+| `art` | `auto` / `schalter` / `anzeige` | `auto` | `sonstiges` | Kippschalter oder reine Anzeige; `auto` macht Licht/Schalter zum Schalter, alles andere zur Anzeige |
+| `bestaetigen` | Ja/Nein | `false` | `tasten` | Rückfrage vor dem Ausführen |
 
 ## YAML-Beispiel (alle Optionen)
+
+<details>
+<summary><b>Beispiel anzeigen</b></summary>
 
 Die Entitäts-IDs sind Beispiele (ha-bambulab, deutsche Namen). Trag deine eigenen ein, am einfachsten über den Editor.
 
@@ -258,55 +352,7 @@ bloecke:
     breite: 2
 ```
 
-## Optionen
-
-### Karte
-
-| Name | Typ | Standard | Beschreibung |
-|---|---|---|---|
-| `name` | Text | `3D-Drucker` | Name auf der Kachel und im Pop-up (die Vorlage im Editor setzt `H2D`) |
-| `icon` | Symbol | `mdi:printer-3d` | Symbol oben links (in Statusfarbe) |
-| `fortschritt` | Entität (`sensor`, %) | – | Druckfortschritt in Prozent |
-| `restzeit` | Entität (`sensor`) | – | Verbleibende Zeit in min, h, s oder d; daraus werden die Anzeige „2h 15min“ und die Fertig-Uhrzeit berechnet |
-| `restzeit_text` | Entität (`sensor`) | – | Optional: fertig formatierter Text für die Restzeit; hat Vorrang vor `restzeit` |
-| `status` | Entität (`sensor`) | – | Druckstatus (`running`, `pause`, `finish`, `idle`, `failed`, `prepare` …). Ohne Angabe wird er aus dem Fortschritt abgeleitet |
-| `titelbild` | Entität (`image`, `camera`) | – | Vorschaubild des aktuellen Drucks |
-| `datei` | Entität (`sensor`) | – | Datei- bzw. Aufgabenname |
-| `arbeitsschritt` | Entität (`sensor`) | – | Aktueller Arbeitsschritt (wird nur während des Drucks angezeigt) |
-| `schicht` | Entität (`sensor`) | – | Aktuelle Schicht |
-| `schichten` | Entität (`sensor`) | – | Anzahl Schichten gesamt |
-| `titelbild_fuellen` | Ja/Nein | `false` | Titelbild auf der Kachel ganz füllen statt rechts eingepasst |
-| `popup_breite` | Zahl (px) | `1300` | Maximale Breite des Pop-ups |
-| Farben (`kachel_*`, `verlauf_*`, `popup_*`, `block_*`, `akzent*`) | – | – | Einheitlich für alle HasOS-Karten, siehe [Farben](#farben) |
-| `bloecke` | Liste | – | Die Blöcke im Pop-up in ihrer Reihenfolge (siehe unten). Beim Hinzufügen über den Editor wird ein Beispielaufbau vorbelegt |
-
-### Einträge unter `bloecke`
-
-| Name | Typ | Standard | Beschreibung |
-|---|---|---|---|
-| `typ` | `fortschritt` / `kamera` / `ams` / `temperatur` / `luefter` / `licht` / `sonstiges` / `geschwindigkeit` / `sensoren` / `tasten` | – | Art des Blocks, **Pflicht** |
-| `titel` | Text | – | Überschrift des Blocks; bei `ams` der AMS-Name |
-| `breite` | Zahl (1–4) | `1` | Breite in Spalten |
-| `hoehe` | Zahl (1–3) | `1` | Höhe in Reihen |
-| `entity` | Entität (`camera`, `image`) | – | Nur `kamera`: die Kamera |
-| `modus` | `live` / `bild` / `stream` | `live` | Nur `kamera`: Live-Player, Standbild oder MJPEG-Stream |
-| `feuchte` | Entität (`sensor`) | – | Nur `ams`: Luftfeuchtigkeit |
-| `temperatur` | Entität (`sensor`) | – | Nur `ams`: Temperatur |
-| `eintraege` | Liste | – | Einträge des Blocks (nicht bei `fortschritt` und `kamera`) |
-
-### Einträge unter `eintraege`
-
-| Name | Typ | Standard | Gilt für | Beschreibung |
-|---|---|---|---|---|
-| `entity` | Entität | – | alle | Haupt-Entität: Ist-Temperatur, Lüfter (`fan`, `number`, `light`, `sensor`), AMS-Slot, Schalter, Sensor, `select`, Taste (`button`, `script` …) |
-| `name` | Text | Anzeigename der Entität | alle | Eigener Name; bei `ams` ersetzt er den Filamentnamen |
-| `icon` | Symbol | je nach Typ | alle außer `ams`, `geschwindigkeit` | Eigenes Symbol |
-| `soll` | Entität (`number`, `input_number`, `climate`) | – | `temperatur` | Solltemperatur; damit erscheinen −/+, Regler und „Aus“ |
-| `schritt` | Zahl | `5` (Temperatur), `10` (Lüfter) | `temperatur`, `luefter` | Schrittweite für −/+ und Regler |
-| `min` / `max` | Zahl | aus der Entität | `temperatur` | Grenzen der Solltemperatur |
-| `vorgaben` | Text (Komma-Liste) | – | `temperatur` | Schnellwahl-Knöpfe im Detail-Pop-up, z. B. `"220,250,280"` |
-| `art` | `auto` / `schalter` / `anzeige` | `auto` | `sonstiges` | Kippschalter oder reine Anzeige; `auto` macht Licht/Schalter zum Schalter, alles andere zur Anzeige |
-| `bestaetigen` | Ja/Nein | `false` | `tasten` | Rückfrage vor dem Ausführen |
+</details>
 
 ## Farben
 
@@ -350,59 +396,19 @@ akzent_farbe: "#f1ede4"
 
 ## Pop-up als Karte
 
-Statt der Kachel kannst du den Inhalt des Pop-ups direkt als Karte ins Dashboard setzen. Im visuellen Editor ganz oben im Abschnitt **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten. Die Kachel verschwindet, der Inhalt des Pop-ups steht dauerhaft im Dashboard, bleibt antippbar und aktualisiert sich live. Der Schließen-Knopf entfällt. Weitere Fenster (z. B. Verläufe oder Details) öffnen sich weiter als Pop-up. Ausgeschaltet bleibt alles wie bisher. Die Karte passt sich jeder Größe an: kleiner gezogen wird der Inhalt passend verkleinert, größer gezogen wächst er mit (0,5- bis 1,4-fach), nichts läuft über den Rand.
-
-```yaml
-type: custom:drucker-karte
-popup_als_karte: true
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `popup_als_karte` | `true` / `false` | `false` | Kachel ausblenden und den Pop-up-Inhalt direkt als Karte im Dashboard zeigen |
-
-![Pop-up als Karte](images/popup-als-karte.png)
+Im Editor unter **Farben** den Schalter **„Pop-up als Karte im Dashboard anzeigen (Kachel aus)“** einschalten (YAML: `popup_als_karte: true`). Die Kachel verschwindet, der Inhalt des Pop-ups steht als Karte im Dashboard und bleibt antippbar.
 
 ## Designs
 
-Die Karte gibt es in vier Designs: **HasOS Modern** (Standard, wie bisher), **HasOS IOS** (bunter Verlauf, Glas, runde Formen), **HasOS Tec** (eckig, Terminal-Look in Cyan) und **HasOS Silence** (ruhig, fast einfarbig, nur Fehler in Rot). Das Design gilt für Kachel, Pop-up, Detail-Fenster und Graphen. Gewählt wird es für alle Karten zentral als Home-Assistant-Theme **„HasOS Modern / IOS / Tec / Silence“** (Profil → Theme, oder pro Ansicht „Design“) oder mit der Entität **„HasOS Design“** (`select.hasos_design`). Nur für diese Karte abweichen: im Editor unter **Farben → Design**. Mehr dazu und Vorschauen: [Designs](https://github.com/txmscr/HasOS/tree/main/designs).
-
-```yaml
-type: custom:drucker-karte
-design: tec   # global (Standard), modern, ios, tec oder silence
-```
-
-| Option | Werte | Standard | Beschreibung |
-|---|---|---|---|
-| `design` | `global` / `modern` / `ios` / `tec` / `silence` | `global` | Design nur dieser Karte; `global` folgt der Entität „HasOS Design“ |
-
-## Vorschau
-
-**Kachel**
-
-*Bild folgt.*
-
-**Pop-up**
-
-![Pop-up](images/popup.png)
-
-*Screenshot aus Version 1.3, Drucker offline. Seit Version 1.4 öffnet jedes Element ein Detail-Pop-up.*
-
-**Pop-up während eines Drucks**
-
-![Pop-up während eines Drucks](images/popup-druck.png)
-
-*Screenshot aus Version 1.1.*
-
-**Editor (AMS-Block)**
-
-![Editor](images/editor-ams.png)
-
-**Detail-Pop-ups**
-
-*Bild folgt.*
+Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, **HasOS Tec**, **HasOS Silence** und **HasOS Signal**. Alle Karten stellst du gemeinsam über die Entität **„HasOS Design“** (`select.hasos_design`) oder das gleichnamige Home-Assistant-Theme um. Für eine einzelne Karte: Editor → **Farben → Design** (YAML: `design: tec`). [Bilder aller Designs](https://github.com/txmscr/HasOS/tree/main/designs)
 
 ## Changelog
+
+<details>
+<summary><b>Alle Versionen</b></summary>
+
+### 1.14.5
+- Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 
 ### 1.14.4
 - Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
@@ -493,3 +499,5 @@ design: tec   # global (Standard), modern, ios, tec oder silence
 
 ### 1.0.0
 - Erste Version: Kachel mit Titelbild, Fortschritt, Restzeit und Prozent; Pop-up mit frei anordnenbaren Blöcken (Fortschritt, Kamera, AMS, Temperaturen, Lüfter, Licht, Geschwindigkeit, Sensoren, Tasten); visueller Editor
+
+</details>
