@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.27.1)
+/*! HasOS – Home Assistant Karten (Paket v2.27.2)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, proxmox-karte, raeume-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, universal-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -38823,7 +38823,7 @@ console.info(`%c RÄUME-KARTE %c v${RS_VERSION} `, "background:#e8541e;color:#ff
   console.error("HasOS: raeume-karte konnte nicht geladen werden", e);
 }
 
-/* ===== raum-karte v1.20.5 ===== */
+/* ===== raum-karte v1.20.6 ===== */
 try {
 /*
  * Raum-Karte für Home Assistant – v1.9.1
@@ -38831,7 +38831,7 @@ try {
  * Einbinden: /config/www/raum-karte.js  ->  Ressource: /local/raum-karte.js?v=16 (JavaScript-Modul)
  */
 
-const RK_VERSION = "1.20.5";
+const RK_VERSION = "1.20.6";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -40376,10 +40376,7 @@ class RaumKarte extends HTMLElement {
     if (ci && ci.target != null) meta.push(`<span>${fmtShort(ci.target)}°</span>`);
 
     const weg = [...c.lights, ...c.switches].filter((id) => !h.states[id] || UNAVAIL.includes(h.states[id].state)).length;
-    const heizt = ci?.a?.hvac_action === "heating";
-    const mehr = weg
-      ? hfMehr(`<ha-icon icon="mdi:alert"></ha-icon>${weg} nicht erreichbar`, "warn")
-      : hfMehr((ci?.current != null ? `<span>${fmtShort(ci.current)}° jetzt</span>` : "") + (heizt ? `<span class="warn">Heizt</span>` : ""));
+    const mehr = weg ? hfMehr(`<ha-icon icon="mdi:alert"></ha-icon>${weg} nicht erreichbar`, "warn") : "";
 
     this.shadowRoot.innerHTML = `
       <style>${TILE_CSS}</style>
@@ -41876,7 +41873,7 @@ if (!window.customCards.some((c) => c.type === "raum-karte"))
 
 console.info(`%c RAUM-KARTE %c v${RK_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
 
-  __hasosKarten.push("raum-karte 1.20.5");
+  __hasosKarten.push("raum-karte 1.20.6");
 } catch (e) {
   console.error("HasOS: raum-karte konnte nicht geladen werden", e);
 }
@@ -53155,7 +53152,7 @@ console.info(`%c UNIVERSAL-KARTE %c v${UK_VERSION} `, "background:#e8541e;color:
   console.error("HasOS: universal-karte konnte nicht geladen werden", e);
 }
 
-/* ===== wetter-popup-karte v1.10.5 ===== */
+/* ===== wetter-popup-karte v1.10.6 ===== */
 try {
 /*
  * Wetter Pop-up Karte – custom:wetter-popup-karte
@@ -53165,7 +53162,7 @@ try {
  *         alles anklickbar: Verlaufsgraphen, Stunden-Details, Tages-Details
  * Alles über den visuellen Editor anpassbar.
  */
-const WPK_VERSION = '1.10.5';
+const WPK_VERSION = '1.10.6';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -55772,9 +55769,6 @@ class WetterPopupKarte extends HTMLElement {
       chips = ch.length ? `<div class="chips">${ch.join('')}</div>` : '';
     }
 
-    const stunden = c.kachel_infos ? this._hourly().filter((f) => new Date(f.datetime).getTime() > now).slice(0, 7).map((f) =>
-      `<span>${new Date(f.datetime).getHours()} Uhr<b>${isNum(f.temperature) ? fmtNum(f.temperature, 0) + '°' : '–'}</b>${isNum(f.precipitation_probability) ? Math.round(f.precipitation_probability) + ' %' : ''}</span>`).join('') : '';
-
     this.shadowRoot.innerHTML = `<style>${WPK_ICON_CSS}${WPK_TILE_CSS}</style>
       <ha-card class="tile bg-${kachel.art === 'transparent' ? 'transparent' : 'hasos'}${kachel.hell ? ' hell' : ''} lay-${esc(c.kachel_layout)}" role="button" tabindex="0" aria-label="Wetter-Details öffnen"
         style="--tile-h:${Number(c.kachel_hoehe) || 180}px;--clock:${Number(c.uhr_groesse) || 64}px;--icon:${Number(c.icon_groesse) || 84}px;--wkbg:${kachel.bg};">
@@ -55791,7 +55785,6 @@ class WetterPopupKarte extends HTMLElement {
           </div>
         </div>
         ${chips}
-        ${hfMehr(stunden, 'stunden')}
       </ha-card>`;
 
     const card = this.shadowRoot.querySelector('ha-card');
@@ -55878,10 +55871,6 @@ class WetterPopupKarte extends HTMLElement {
       card.classList.toggle('nochips', lvl >= 1);
       card.classList.toggle('nodate', lvl >= 2);
     };
-    // Stundenleiste (Design Signal) weicht zuerst, bevor etwas kleiner wird
-    card.classList.remove('nostunden');
-    set(1, 0);
-    if (!fits()) card.classList.add('nostunden');
     const plan = [[0, 0.8], [1, 0.6], [2, 0.3]];
     let done = false;
     for (const [lvl, minS] of plan) {
@@ -56110,13 +56099,13 @@ if (!window.customCards.some((c) => c.type === WPK_TAG)) {
 
 console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#5089a6;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 
-  __hasosKarten.push("wetter-popup-karte 1.10.5");
+  __hasosKarten.push("wetter-popup-karte 1.10.6");
 } catch (e) {
   console.error("HasOS: wetter-popup-karte konnte nicht geladen werden", e);
 }
 
 console.info(
-  "%c HasOS %c v2.27.1 ",
+  "%c HasOS %c v2.27.2 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
