@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.27.2)
+/*! HasOS – Home Assistant Karten (Paket v2.27.3)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, proxmox-karte, raeume-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, universal-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -45211,7 +45211,7 @@ console.info(`%c SAUGROBOTER-KARTE %c v${SK_VERSION} `, "background:#f1ede4;colo
   console.error("HasOS: saugroboter-karte konnte nicht geladen werden", e);
 }
 
-/* ===== server-karte v1.15.5 ===== */
+/* ===== server-karte v1.16.0 ===== */
 try {
 /*
  * server-karte.js  –  v1.3.0
@@ -45223,7 +45223,7 @@ try {
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.15.5';
+  const VERSION = '1.16.0';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -46386,6 +46386,12 @@ function hpAktivieren(Klasse, opt = {}) {
     const h = Math.floor(sek / 3600), m = Math.floor((sek % 3600) / 60), r = sek % 60;
     return h ? `${h} Std. ${m} Min.` : m ? `${m} Min. ${r} Sek.` : `${r} Sek.`;
   };
+  // Dauer wie in der Veeam-Konsole: 00:38 oder 02:39:53
+  const bkUhr = (sek) => (sek ? [Math.floor(sek / 3600) || null, Math.floor((sek % 3600) / 60), sek % 60].filter((x) => x !== null).map((x) => String(x).padStart(2, '0')).join(':') : '');
+  const bkZeilen = (o) => (o.entries || []).map((z) => {
+    const E = BK_ENTRY[z.s] || BK_ENTRY.info;
+    return `<div class="bk-row" style="--bk:${E.c}"><ha-icon icon="${E.i}"></ha-icon><div class="bk-sel">${esc(z.t)}${z.time ? `<div class="bk-s">${bkZeit(z.time).slice(-5)} Uhr</div>` : ''}</div><span class="bk-dur">${bkUhr(z.duration)}</span></div>`;
+  }).join('');
   const bkSumme = (j) => {
     if (j.summary && (j.summary.files || j.summary.folders || j.summary.size)) {
       return `${j.summary.files.toLocaleString('de-DE')} Dateien, ${j.summary.folders.toLocaleString('de-DE')} Ordner · ${esc(j.summary.text)}`;
@@ -46703,6 +46709,7 @@ function hpAktivieren(Klasse, opt = {}) {
     .bk-row > ha-icon { --mdc-icon-size:18px; color:var(--bk,#8d8d8d); flex:0 0 auto; margin-top:1px; }
     .bk-row > div { min-width:0; overflow-wrap:anywhere; }
     .bk-m { font-size:12px; color:var(--bk,#9a9a9a); }
+    .bk-row > span.bk-dur { margin-left:auto; flex:0 0 auto; font-size:12px; color:#9a9a9a; }
     .bk-hist { display:flex; flex-wrap:wrap; gap:6px; }
     .bk-hist span { display:flex; align-items:center; gap:5px; font-size:12px; color:#cfcfcf; border-radius:10px; padding:3px 8px;
       background:rgba(255,255,255,0.06); }
@@ -47321,7 +47328,7 @@ function hpAktivieren(Klasse, opt = {}) {
             </div>
             ${objs.length ? `<div class="bk-h">Was gesichert wird</div><div class="bk-list">${objs.map((x, oi) => {
               const E = BK_ENTRY[x.status] || BK_ENTRY.info;
-              return `<div class="bk-row ${j.objects.length ? 'bk-t' : ''}" data-t="ordner" data-j="${ji}" data-o="${oi}" style="--bk:${E.c}"><ha-icon icon="${E.i}"></ha-icon><div><div>${esc(x.name)}</div>${x.message ? `<div class="bk-m">${esc(x.message)}</div>` : ''}</div></div>`;
+              return `<div class="bk-row ${j.objects.length ? 'bk-t' : ''}" data-t="ordner" data-j="${ji}" data-o="${oi}" style="--bk:${E.c}"><ha-icon icon="${E.i}"></ha-icon><div><div>${esc(x.name)}</div>${x.message ? `<div class="bk-m">${esc(x.message)}</div>` : ''}</div><span class="bk-dur">${bkUhr(x.duration)}</span></div>`;
             }).join('')}</div>` : ''}
             <div class="bk-h">Meldungen</div>
             <div class="bk-list">${ents.length ? ents.map((e) => {
@@ -47400,8 +47407,8 @@ function hpAktivieren(Klasse, opt = {}) {
       const S = bkSt(info.st);
       if (d.t === 'status') {
         icon = S.i; titel = S.l; sub = this._bkText(info);
-        const probleme = rep.jobs.flatMap((j) => [
-          ...j.objects.filter((o) => o.status !== 'success').map((o) => row(o.status, `${j.name}: ${o.name}`, o.message)),
+        const probleme = rep.jobs.flatMap((j, ji) => [
+          ...j.objects.map((o, oi) => (o.status !== 'success' ? `<div class="bk-t" data-t="ordner" data-j="${ji}" data-o="${oi}">${row(o.status, `${j.name}: ${o.name}`, o.message)}</div>` : '')).filter(Boolean),
           ...j.entries.filter((e) => e.s === 'error' || e.s === 'warning').map((e) => row(e.s, `${j.name}: ${e.t}`, e.d)),
         ]);
         body = `${kv('Backup-Rechner', info.online ? 'erreichbar' : 'aus – letzter Stand')}
@@ -47454,11 +47461,15 @@ function hpAktivieren(Klasse, opt = {}) {
         const E = BK_ENTRY[e.s] || BK_ENTRY.info;
         icon = E.i; titel = ({ success: 'Erfolgreich', warning: 'Warnung', error: 'Fehler' })[e.s] || 'Meldung'; sub = job.name;
         body = `<div class="bk-box" style="--bk:${E.c}"><div class="bk-sel">${esc(e.t)}</div>${e.d ? `<div class="bk-sel bk-m">${esc(e.d)}</div>` : ''}</div>`;
+        const ziel = (quelle.objects || []).find((o) => e.t.split(' Error:')[0] === `Processing ${o.name}`);
+        if (ziel && ziel.entries && ziel.entries.length) body += `<div class="bk-h">Details</div><div class="bk-list">${bkZeilen(ziel)}</div>`;
       } else if (d.t === 'ordner' && quelle && (quelle.objects || [])[+d.o]) {
         const o = quelle.objects[+d.o];
         const E = BK_ENTRY[o.status] || BK_ENTRY.info;
         icon = E.i; titel = o.name; sub = `${job.name} · ${({ success: 'gesichert', warning: 'mit Warnung', error: 'fehlgeschlagen' })[o.status] || 'unbekannt'}`;
-        body = `<div class="bk-box" style="--bk:${E.c}">${o.message ? `<div class="bk-sel bk-m">${esc(o.message)}</div>` : '<div class="bk-s">Keine Fehlermeldung.</div>'}</div>`;
+        body = `<div class="bk-box" style="--bk:${E.c}">${o.message ? `<div class="bk-sel bk-m">${esc(o.message)}</div>` : '<div class="bk-s">Keine Fehlermeldung.</div>'}</div>
+          ${o.start ? kv('Start', bkZeit(o.start)) + kv('Ende', bkZeit(o.end)) + kv('Dauer', o.duration != null ? bkDauer(o.duration) : '–') : ''}
+          <div class="bk-h">Details</div><div class="bk-list">${bkZeilen(o) || '<div class="bk-s">Keine Detailzeilen. Neues Skript auf dem Backup-Rechner einspielen und einmal laufen lassen.</div>'}</div>`;
       } else {
         this._bkOpen.d = null;
         lay.innerHTML = '';
@@ -47859,7 +47870,7 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c SERVER-KARTE %c v${VERSION} `, 'background:#6dbf94;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("server-karte 1.15.5");
+  __hasosKarten.push("server-karte 1.16.0");
 } catch (e) {
   console.error("HasOS: server-karte konnte nicht geladen werden", e);
 }
@@ -56105,7 +56116,7 @@ console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;co
 }
 
 console.info(
-  "%c HasOS %c v2.27.2 ",
+  "%c HasOS %c v2.27.3 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")
