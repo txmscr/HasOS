@@ -271,6 +271,7 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 <summary><b>Alle Versionen</b></summary>
 
 ### 1.16.0
+- Skript: Fehler behoben, durch den es sich beim Start von Hand endlos neu öffnete. Kopfkommentar und Zeichensatz robuster (nur noch ASCII).
 - Skript: lässt sich per Rechtsklick → „Mit PowerShell ausführen“ von Hand starten (holt sich Adminrechte, zeigt das Ergebnis). Fehlt die Adresse, steht das sofort da.
 - Backup-Pop-up: Die **echte Warnung oder Fehlermeldung** von Veeam steht jetzt direkt unter dem Ordner bzw. der VM. Antippen zeigt alle Detailzeilen mit Uhrzeit und Dauer wie in der Veeam-Konsole. Dafür das neue Skript auf dem Backup-Rechner einspielen (eigene Adresse wieder eintragen) und HasOS aktualisieren.
 

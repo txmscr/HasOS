@@ -1,26 +1,24 @@
-﻿<#
-  HasOS - Veeam-Backup-Status an Home Assistant senden
-  Läuft auf dem Veeam-Rechner (Windows PowerShell 5.1, als Administrator / SYSTEM).
-  Liest Jobs, Protokoll und Repository-Speicher aus Veeam Backup & Replication und
-  schickt sie als JSON an den HasOS-Webhook. Alle Angaben außer der Adresse sind optional.
-
-  Von Hand starten: Rechtsklick auf die Datei -> "Mit PowerShell ausführen" (fragt selbst nach
-  Administratorrechten, das Fenster bleibt danach 60 Sekunden offen oder bis zu einem Tastendruck).
-
-  Einrichtung: siehe README der Server-Karte (Abschnitt "Backup-Status").
-#>
+# HasOS - Veeam-Backup-Status an Home Assistant senden
+# Laeuft auf dem Veeam-Rechner (Windows PowerShell 5.1, als Administrator / SYSTEM).
+# Liest Jobs, Protokoll und Repository-Speicher aus Veeam Backup & Replication und
+# schickt sie als JSON an den HasOS-Webhook. Alle Angaben ausser der Adresse sind optional.
+#
+# Von Hand starten: Rechtsklick auf die Datei -> "Mit PowerShell ausfuehren" (fragt selbst nach
+# Administratorrechten, das Fenster bleibt danach 60 Sekunden offen oder bis zu einem Tastendruck).
+#
+# Einrichtung: siehe README der Server-Karte (Abschnitt "Backup-Status").
 
 # --- Hier eintragen: die Adresse aus dem Backup-Pop-up der Server-Karte (Einrichtung anzeigen) ---
 # Wichtig: die Adresse steht zwischen den beiden Hochkommas '...'
 $WebhookUrl = 'http://HOME-ASSISTANT-IP:8123/api/webhook/DEINE-KENNUNG'
 
 # --- Einstellungen ---
-$TageRueckwaerts = 120   # so alt dürfen die gelesenen Läufe höchstens sein
-$LaeufeProJob    = 10    # wie viele letzte Läufe pro Job mitgeschickt werden
+$TageRueckwaerts = 120   # so alt duerfen die gelesenen Laeufe hoechstens sein
+$LaeufeProJob    = 10    # wie viele letzte Laeufe pro Job mitgeschickt werden
 $MaxMeldungen    = 200   # Protokollzeilen des letzten Laufs
-$MaxMeldungenAlt = 100   # Protokollzeilen je früherem Lauf
+$MaxMeldungenAlt = 100   # Protokollzeilen je frueherem Lauf
 $MaxDetails      = 80    # Detailzeilen je Ordner/VM im letzten Lauf (Warnungen und Fehler immer)
-$MaxDetailsAlt   = 20    # Detailzeilen je Ordner/VM in früheren Läufen
+$MaxDetailsAlt   = 20    # Detailzeilen je Ordner/VM in frueheren Laeufen
 $Versuche        = 10    # Senden wiederholen, falls das Netzwerk nach dem Start noch nicht bereit ist
 $WarteSekunden   = 30
 
@@ -32,15 +30,20 @@ $LogDatei = Join-Path $LogOrdner 'veeam-status.log'
 # Von Hand gestartet (eigene Windows-Sitzung) oder von der geplanten Aufgabe (Sitzung 0)?
 $Fenster = (Get-Process -Id $PID).SessionId -ne 0
 
-# Von Hand ohne Administratorrechte gestartet: mit Rechten neu öffnen
-if ($Fenster -and $env:OS -eq 'Windows_NT' -and -not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')) {
-    try {
-        Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
-        exit 0
-    } catch { Write-Host 'Ohne Administratorrechte kann Veeam evtl. nicht gelesen werden.' -ForegroundColor Yellow }
+# Von Hand ohne Administratorrechte gestartet: genau EINMAL mit Rechten neu oeffnen.
+# Der zweite Start bekommt 'erhoeht' mit und oeffnet nie wieder ein Fenster (keine Schleife moeglich).
+if ($Fenster -and $env:OS -eq 'Windows_NT' -and $args -notcontains 'erhoeht') {
+    $admin = $false
+    try { $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) } catch { }
+    if (-not $admin) {
+        try {
+            Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" erhoeht"
+            exit 0
+        } catch { Write-Host 'Ohne Administratorrechte kann Veeam evtl. nicht gelesen werden.' -ForegroundColor Yellow }
+    }
 }
 
-# Ergebnis anzeigen und beenden. timeout statt Read-Host: so kann nie etwas hängen bleiben.
+# Ergebnis anzeigen und beenden. timeout statt Read-Host: so kann nie etwas haengen bleiben.
 function Exit-Skript($code) {
     if ($Fenster) {
         if ($code -eq 0) { Write-Host "`nFERTIG: Home Assistant hat den Bericht bekommen." -ForegroundColor Green }
@@ -119,7 +122,7 @@ try {
 
         $meldungen = Get-Meldungen $s $MaxMeldungen
 
-        # gesicherte Datenmenge aus den Teilaufgaben (falls Veeam sie für diesen Jobtyp liefert)
+        # gesicherte Datenmenge aus den Teilaufgaben (falls Veeam sie fuer diesen Jobtyp liefert)
         $bytes = 0.0
         $tasks = @()
         try { $tasks = @(Get-VBRTaskSession -Session $s) } catch { Write-Log "Teilaufgaben von '$($s.JobName)' nicht lesbar: $($_.Exception.Message)" }
@@ -185,11 +188,11 @@ try {
         repositories = $repos
     }
     $json = ConvertTo-Json -InputObject $bericht -Depth 8 -Compress
-    # Home Assistant nimmt höchstens 1,5 MB an: dann die Details der früheren Läufe weglassen
+    # Home Assistant nimmt hoechstens 1,5 MB an: dann die Details der frueheren Laeufe weglassen
     if ([Text.Encoding]::UTF8.GetByteCount($json) -gt 1400000) {
         foreach ($j in $jobs) { foreach ($h in $j.history) { $h.tasks = @() } }
         $json = ConvertTo-Json -InputObject $bericht -Depth 8 -Compress
-        Write-Log 'Bericht zu groß: Details früherer Läufe weggelassen.'
+        Write-Log 'Bericht zu gross: Details frueherer Laeufe weggelassen.'
     }
     $zeilen = 0; foreach ($j in $jobs) { foreach ($t in $j.tasks) { $zeilen += @($t.entries).Count } }
     Write-Log "Detailzeilen im letzten Lauf: $zeilen"
