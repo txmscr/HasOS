@@ -17,6 +17,8 @@ MAX_HISTORY = 10
 MAX_HISTORY_ENTRIES = 100
 MAX_REPOS = 10
 MAX_TEXT = 500
+MAX_TASKS = 50
+MAX_TASK_ENTRIES = 100
 
 # Ergebnis-Stufen, schlechteste zuerst (für den Gesamtstatus).
 RANK = ("error", "warning", "running", "success", "unknown")
@@ -142,6 +144,58 @@ def objects_from_entries(entries: list[dict[str, str]]) -> list[dict[str, str]]:
     return objects
 
 
+def _add_tasks(objects: list[dict[str, Any]], raw: Any) -> list[dict[str, Any]]:
+    """Die Detailzeilen je Ordner/VM an die gesicherten Quellen hängen."""
+    if not isinstance(raw, list):
+        return objects
+    by_name = {o["name"].casefold(): o for o in objects}
+    for task in raw[:MAX_TASKS]:
+        if not isinstance(task, dict) or not (name := _text(task.get("name"), 300)):
+            continue
+        lines = []
+        for item in (task.get("entries") or [])[: MAX_TASK_ENTRIES * 2]:
+            if not isinstance(item, dict) or not (title := _text(item.get("t"), 2000)):
+                continue
+            seconds = _number(item.get("sek"))
+            lines.append(
+                {
+                    "t": title[:MAX_TEXT],
+                    "s": entry_status(item.get("s")),
+                    "time": _time(item.get("z")),
+                    "duration": int(seconds) if seconds else None,
+                }
+            )
+        obj = by_name.get(name.casefold())
+        if obj is None:
+            obj = {"name": name, "status": entry_status(task.get("status")), "message": ""}
+            objects.append(obj)
+        bad = [line for line in lines if line["s"] in ("error", "warning")]
+        if not obj["message"] and bad:
+            # Am genauesten ist eine Zeile ohne Dauer („Unable to backup …“), nicht die
+            # Summen- oder Schlusszeile. Fehler gehen vor Warnungen.
+            obj["message"] = min(
+                bad,
+                key=lambda b: (
+                    b["s"] != "error",
+                    b["t"].startswith("Processing finished"),
+                    b["duration"] is not None,
+                ),
+            )["t"]
+        start, end = _time(task.get("start")), _time(task.get("end"))
+        obj["start"], obj["end"] = start, end
+        obj["duration"] = None
+        if start and end:
+            seconds = (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds()
+            obj["duration"] = int(seconds) if seconds >= 0 else None
+        # Lange Protokolle kürzen, Warnungen und Fehler bleiben
+        obj["entries"] = [
+            line
+            for i, line in enumerate(lines)
+            if i < MAX_TASK_ENTRIES or line["s"] in ("error", "warning")
+        ]
+    return objects
+
+
 def summary_from_entries(entries: list[dict[str, str]]) -> dict[str, Any] | None:
     """„Backed up 12 files and 3 folders (1,5 GB)“ als Zahlen."""
     for entry in entries:
@@ -183,7 +237,7 @@ def _run(raw: dict[str, Any], max_entries: int = MAX_ENTRIES) -> dict[str, Any]:
         "progress": min(100, int(progress)) if progress is not None else None,
         "bytes": int(size) if size else None,
         "summary": summary,
-        "objects": objects_from_entries(entries),
+        "objects": _add_tasks(objects_from_entries(entries), raw.get("tasks")),
         "entries": entries,
     }
 

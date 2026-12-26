@@ -223,3 +223,35 @@ def test_history_runs_keep_their_log_for_the_detail_view():
     assert len(first["entries"]) == len(ENTRIES)
     # Ein älterer Bericht ohne Protokoll bleibt lesbar.
     assert history[1]["entries"] == [] and history[1]["result"] == "success"
+
+
+def test_task_details_show_the_real_warning():
+    share = "\\\\nas\\daten"
+    report = normalize_report(
+        {
+            "jobs": [
+                {
+                    "name": "NAS",
+                    "result": "Warning",
+                    "entries": [{"t": f"Processing {share}", "s": "EWarning"}],
+                    "tasks": [
+                        {
+                            "name": share,
+                            "status": "Warning",
+                            "start": "2026-01-01T20:00:00Z",
+                            "end": "2026-01-01T21:00:00Z",
+                            "entries": [
+                                {"t": "5 files transferred", "s": "EWarning", "sek": 90},
+                                {"t": "Unable to backup x.exe: file is infected", "s": "EWarning"},
+                                {"t": "Processing finished with warnings", "s": "EWarning"},
+                            ],
+                        }
+                    ],
+                }
+            ]
+        }
+    )
+    obj = report["jobs"][0]["objects"][0]
+    assert obj["message"] == "Unable to backup x.exe: file is infected"
+    assert obj["duration"] == 3600
+    assert obj["entries"][0]["duration"] == 90

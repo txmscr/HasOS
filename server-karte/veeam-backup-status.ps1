@@ -15,6 +15,8 @@ $TageRueckwaerts = 120   # so alt dürfen die gelesenen Läufe höchstens sein
 $LaeufeProJob    = 10    # wie viele letzte Läufe pro Job mitgeschickt werden
 $MaxMeldungen    = 200   # Protokollzeilen des letzten Laufs
 $MaxMeldungenAlt = 100   # Protokollzeilen je früherem Lauf
+$MaxDetails      = 80    # Detailzeilen je Ordner/VM im letzten Lauf (Warnungen und Fehler immer)
+$MaxDetailsAlt   = 20    # Detailzeilen je Ordner/VM in früheren Läufen
 $Versuche        = 10    # Senden wiederholen, falls das Netzwerk nach dem Start noch nicht bereit ist
 $WarteSekunden   = 30
 
@@ -41,6 +43,32 @@ function Get-Meldungen($session, $max) {
     }
 }
 
+# Teilaufgaben eines Laufs (Ordner, Freigabe, VM) mit allen Detailzeilen wie in der Veeam-Konsole.
+# Hier stehen die echten Warnungen, z. B. "Unable to backup ...: file is infected".
+function Get-Details($tasks, $max) {
+    $alle = @(foreach ($t in $tasks) {
+        $zeilen = @()
+        try {
+            $n = 0
+            $zeilen = @(foreach ($r in $t.Logger.GetLog().UpdatedRecords) {
+                $n++
+                if ($n -gt $max -and [string]$r.Status -notmatch 'Warn|Fail|Error') { continue }
+                $sek = $null
+                if ($r.StartTime -and $r.UpdateTime) { $sek = [int]($r.UpdateTime - $r.StartTime).TotalSeconds }
+                [ordered]@{ t = [string]$r.Title; s = [string]$r.Status; z = Get-Zeit $r.StartTime; sek = $sek }
+            })
+        } catch { Write-Log "Details von '$($t.Name)' nicht lesbar: $($_.Exception.Message)" }
+        [ordered]@{
+            name    = [string]$t.Name
+            status  = [string]$t.Status
+            start   = Get-Zeit $t.Progress.StartTimeLocal
+            end     = Get-Zeit $t.Progress.StopTimeLocal
+            entries = $zeilen
+        }
+    })
+    return , $alle
+}
+
 # Zeitpunkt als UTC-Text; "01.01.0001" (= nie) wird zu $null
 function Get-Zeit($zeit) {
     if ($zeit -and ([datetime]$zeit).Year -gt 2000) { return ([datetime]$zeit).ToUniversalTime().ToString('o') }
@@ -63,7 +91,9 @@ try {
 
         # gesicherte Datenmenge aus den Teilaufgaben (falls Veeam sie für diesen Jobtyp liefert)
         $bytes = 0.0
-        try { foreach ($t in (Get-VBRTaskSession -Session $s)) { $bytes += [double]$t.Progress.TransferedSize } } catch { }
+        $tasks = @()
+        try { $tasks = @(Get-VBRTaskSession -Session $s) } catch { Write-Log "Teilaufgaben von '$($s.JobName)' nicht lesbar: $($_.Exception.Message)" }
+        foreach ($t in $tasks) { $bytes += [double]$t.Progress.TransferedSize }
 
         $letzterErfolg = $liste | Where-Object { $_.Result -eq 'Success' } | Select-Object -First 1
 
@@ -80,6 +110,7 @@ try {
                 result = [string]$_.Result
                 state  = [string]$_.State
                 entries = Get-Meldungen $_ $MaxMeldungenAlt
+                tasks   = Get-Details @(try { Get-VBRTaskSession -Session $_ } catch { }) $MaxDetailsAlt
             }
         })
 
@@ -93,6 +124,7 @@ try {
             progress     = [double]$s.BaseProgress
             bytes        = $bytes
             entries      = $meldungen
+            tasks        = Get-Details $tasks $MaxDetails
             history      = $verlauf
             last_success = if ($letzterErfolg) { Get-Zeit $letzterErfolg.EndTime } else { $null }
             next_run     = $naechster
@@ -123,6 +155,14 @@ try {
         repositories = $repos
     }
     $json = ConvertTo-Json -InputObject $bericht -Depth 8 -Compress
+    # Home Assistant nimmt höchstens 1,5 MB an: dann die Details der früheren Läufe weglassen
+    if ([Text.Encoding]::UTF8.GetByteCount($json) -gt 1400000) {
+        foreach ($j in $jobs) { foreach ($h in $j.history) { $h.tasks = @() } }
+        $json = ConvertTo-Json -InputObject $bericht -Depth 8 -Compress
+        Write-Log 'Bericht zu groß: Details früherer Läufe weggelassen.'
+    }
+    $zeilen = 0; foreach ($j in $jobs) { foreach ($t in $j.tasks) { $zeilen += @($t.entries).Count } }
+    Write-Log "Detailzeilen im letzten Lauf: $zeilen"
     Set-Content -Path (Join-Path $LogOrdner 'letzter-bericht.json') -Value $json -Encoding UTF8
     $daten = [Text.Encoding]::UTF8.GetBytes($json)
 

@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für einen Serverraum. Die Kachel zeigt den Zustand und den aktuellen Verbrauch aller Server. Ein Klick darauf öffnet ein Pop-up, in dem du die Server schaltest und den Verbrauchsverlauf siehst.
 
-**Aktuelle Version:** 1.15.5
+**Aktuelle Version:** 1.16.0
 
 | Kachel | Pop-up |
 |:---:|:---:|
@@ -49,7 +49,7 @@ server:
 2. Kopiere die Datei nach **`/config/www/`** (z. B. mit dem File-Editor- oder Samba-Add-on). Im Dashboard ist sie dann unter `/local/server-karte.js` erreichbar.
 3. Binde die Ressource ein:
    **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/server-karte.js?v=1.15.5`
+   - URL: `/local/server-karte.js?v=1.16.0`
    - Ressourcentyp: **JavaScript-Modul**
 4. Leere den Browser-Cache:
    - am PC: **Strg + F5** (Mac: Cmd + Shift + R)
@@ -269,6 +269,9 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 
 <details>
 <summary><b>Alle Versionen</b></summary>
+
+### 1.16.0
+- Backup-Pop-up: Die **echte Warnung oder Fehlermeldung** von Veeam steht jetzt direkt unter dem Ordner bzw. der VM. Antippen zeigt alle Detailzeilen mit Uhrzeit und Dauer wie in der Veeam-Konsole. Dafür das neue Skript auf dem Backup-Rechner einspielen (eigene Adresse wieder eintragen) und HasOS aktualisieren.
 
 ### 1.15.5
 - Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
