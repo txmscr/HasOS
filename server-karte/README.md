@@ -130,7 +130,7 @@ Zeigt den Stand von **Veeam Backup & Replication** (auch die Community Edition) 
 1. **Karte einschalten:** Karte bearbeiten → Schalter **„Backup-Status anzeigen (Veeam)“** an. Beim Server, auf dem Veeam läuft, den Schalter **„Das ist der Backup-Rechner“** setzen (damit „Server aus“ erkannt wird).
 2. **Adresse holen:** Karte öffnen → Pop-up → Knopf **Backup** → **Einrichtung anzeigen** → **Adresse kopieren** (nur für Administratoren sichtbar). Sie sieht aus wie `http://HOME-ASSISTANT-IP:8123/api/webhook/…`. Auf dem Veeam-Rechner muss Home Assistant unter dieser Adresse erreichbar sein.
 3. **Skript auf den Veeam-Rechner:** [`veeam-backup-status.ps1`](veeam-backup-status.ps1) herunterladen und nach `C:\HasOS\` legen. Im Skript oben bei `$WebhookUrl` die kopierte Adresse einfügen.
-4. **Testen:** PowerShell **als Administrator** öffnen und ausführen:
+4. **Testen / von Hand starten:** Rechtsklick auf die Datei → **Mit PowerShell ausführen** → Administrator-Frage mit **Ja** bestätigen. Am Ende steht grün „FERTIG“ oder rot „FEHLGESCHLAGEN“. Oder in einer PowerShell **als Administrator**:
    ```powershell
    powershell -ExecutionPolicy Bypass -File C:\HasOS\veeam-backup-status.ps1
    ```
@@ -271,6 +271,7 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 <summary><b>Alle Versionen</b></summary>
 
 ### 1.16.0
+- Skript: lässt sich per Rechtsklick → „Mit PowerShell ausführen“ von Hand starten (holt sich Adminrechte, zeigt das Ergebnis). Fehlt die Adresse, steht das sofort da.
 - Backup-Pop-up: Die **echte Warnung oder Fehlermeldung** von Veeam steht jetzt direkt unter dem Ordner bzw. der VM. Antippen zeigt alle Detailzeilen mit Uhrzeit und Dauer wie in der Veeam-Konsole. Dafür das neue Skript auf dem Backup-Rechner einspielen (eigene Adresse wieder eintragen) und HasOS aktualisieren.
 
 ### 1.15.5

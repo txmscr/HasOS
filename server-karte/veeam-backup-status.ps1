@@ -4,10 +4,14 @@
   Liest Jobs, Protokoll und Repository-Speicher aus Veeam Backup & Replication und
   schickt sie als JSON an den HasOS-Webhook. Alle Angaben außer der Adresse sind optional.
 
+  Von Hand starten: Rechtsklick auf die Datei -> "Mit PowerShell ausführen" (fragt selbst nach
+  Administratorrechten, das Fenster bleibt danach 60 Sekunden offen oder bis zu einem Tastendruck).
+
   Einrichtung: siehe README der Server-Karte (Abschnitt "Backup-Status").
 #>
 
 # --- Hier eintragen: die Adresse aus dem Backup-Pop-up der Server-Karte (Einrichtung anzeigen) ---
+# Wichtig: die Adresse steht zwischen den beiden Hochkommas '...'
 $WebhookUrl = 'http://HOME-ASSISTANT-IP:8123/api/webhook/DEINE-KENNUNG'
 
 # --- Einstellungen ---
@@ -24,6 +28,27 @@ $ErrorActionPreference = 'Stop'
 $LogOrdner = Join-Path $env:ProgramData 'HasOS'
 New-Item -ItemType Directory -Force -Path $LogOrdner | Out-Null
 $LogDatei = Join-Path $LogOrdner 'veeam-status.log'
+
+# Von Hand gestartet (eigene Windows-Sitzung) oder von der geplanten Aufgabe (Sitzung 0)?
+$Fenster = (Get-Process -Id $PID).SessionId -ne 0
+
+# Von Hand ohne Administratorrechte gestartet: mit Rechten neu öffnen
+if ($Fenster -and $env:OS -eq 'Windows_NT' -and -not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')) {
+    try {
+        Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+        exit 0
+    } catch { Write-Host 'Ohne Administratorrechte kann Veeam evtl. nicht gelesen werden.' -ForegroundColor Yellow }
+}
+
+# Ergebnis anzeigen und beenden. timeout statt Read-Host: so kann nie etwas hängen bleiben.
+function Exit-Skript($code) {
+    if ($Fenster) {
+        if ($code -eq 0) { Write-Host "`nFERTIG: Home Assistant hat den Bericht bekommen." -ForegroundColor Green }
+        else { Write-Host "`nFEHLGESCHLAGEN. Details oben oder in $LogDatei" -ForegroundColor Red }
+        try { cmd /c timeout /t 60 } catch { }
+    }
+    exit $code
+}
 
 function Write-Log($text) {
     $zeile = '{0:yyyy-MM-dd HH:mm:ss}  {1}' -f (Get-Date), $text
@@ -73,6 +98,11 @@ function Get-Details($tasks, $max) {
 function Get-Zeit($zeit) {
     if ($zeit -and ([datetime]$zeit).Year -gt 2000) { return ([datetime]$zeit).ToUniversalTime().ToString('o') }
     return $null
+}
+
+if ($WebhookUrl -notmatch '^https?://' -or $WebhookUrl -match 'HOME-ASSISTANT-IP|DEINE-KENNUNG') {
+    Write-Log "FEHLER: Webhook-Adresse fehlt. Oben bei `$WebhookUrl zwischen den Hochkommas '...' eintragen."
+    Exit-Skript 1
 }
 
 try {
@@ -179,5 +209,6 @@ try {
     }
 } catch {
     Write-Log "FEHLER: $($_.Exception.Message)"
-    exit 1
+    Exit-Skript 1
 }
+Exit-Skript 0
