@@ -18,7 +18,7 @@
  *          Bestellung abgeschlossen. Pakete zuweisen/entfernen, abschließen, entfernen.
  */
 (() => {
-  const VERSION = '1.17.5';
+  const VERSION = '1.17.6';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -1145,6 +1145,7 @@ function hpAktivieren(Klasse, opt = {}) {
     delivery: { title: 'In Zustellung', icon: 'mdi:truck-delivery' },
     pickup: { title: 'Abholbereit', icon: 'mdi:store-marker-outline' },
     shipped: { title: 'Versendet', icon: 'mdi:truck-fast-outline' },
+    ordered: { title: 'Bestellt', icon: 'mdi:receipt-text-outline' },
     problem: { title: 'Problem', icon: 'mdi:alert-circle-outline' },
     delivered: { title: 'Zugestellt', icon: 'mdi:package-variant-closed-check' },
     outgoing: { title: 'Von dir verschickt', icon: 'mdi:package-up' },
@@ -1171,7 +1172,7 @@ function hpAktivieren(Klasse, opt = {}) {
     return [...r.filter((k, i) => liste.includes(k) && r.indexOf(k) === i), ...liste.filter((k) => !r.includes(k))];
   };
 
-  const GROUP_ORDER = ['delivery', 'pickup', 'shipped', 'problem', 'delivered', 'outgoing', 'cancelled'];
+  const GROUP_ORDER = ['delivery', 'pickup', 'shipped', 'ordered', 'problem', 'delivered', 'outgoing', 'cancelled'];
 
   /* Bestellungen (sensor.bestellungen der HasOS-Integration) */
   const ORDER_STATE = {
@@ -1319,13 +1320,16 @@ function hpAktivieren(Klasse, opt = {}) {
     const eta = parseDay(a.eta_date);
     const etaLast = parseDay(a.eta_latest);
     let group = s.group;
+    // Beim Shop nur bestellt: noch nicht versendet
+    const ordered = status === 'pre_transit' && ['amazon', 'ebay', 'aliexpress', 'eventim'].includes(a.carrier);
+    if (ordered) group = 'ordered';
     if (a.outgoing) group = 'outgoing';
     return {
       id,
       status,
       group,
-      label: s.label,
-      icon: s.icon,
+      label: ordered ? 'Bestellt' : s.label,
+      icon: ordered ? 'mdi:receipt-text-outline' : s.icon,
       carrier: a.carrier || 'other',
       carrierName: a.carrier_name || carrierInfo(a.carrier).name,
       viaCarrier: a.tracking_carrier && a.tracking_carrier !== a.carrier ? a.tracking_carrier : null,
@@ -1899,6 +1903,7 @@ function hpAktivieren(Klasse, opt = {}) {
       return {
         delivery: 'var(--pk-delivery)',
         shipped: 'var(--pk-shipped)',
+        ordered: 'var(--pk-accent)',
         pickup: 'var(--pk-pickup)',
         delivered: 'var(--pk-delivered)',
         problem: 'var(--pk-problem)',
@@ -2257,6 +2262,7 @@ function hpAktivieren(Klasse, opt = {}) {
         { f: 'all', label: 'Alle', n: vis.length },
         { f: 'delivery', label: 'In Zustellung', n: count('delivery') },
         { f: 'shipped', label: 'Versendet', n: count('shipped') },
+        { f: 'ordered', label: 'Bestellt', n: count('ordered'), hide: true },
         { f: 'pickup', label: 'Abholbereit', n: count('pickup'), hide: true },
         { f: 'problem', label: 'Problem', n: count('problem'), hide: true },
         { f: 'delivered', label: 'Zugestellt', n: count('delivered'), hide: true },
@@ -2656,7 +2662,7 @@ function hpAktivieren(Klasse, opt = {}) {
         }
       } else {
         heroD = p.status === 'pre_transit' ? 'Noch offen' : 'Unbekannt';
-        heroW = p.status === 'pre_transit' ? 'Der Versender hat das Paket angekündigt' : '';
+        heroW = p.group === 'ordered' ? 'Noch nicht versendet' : p.status === 'pre_transit' ? 'Der Versender hat das Paket angekündigt' : '';
       }
 
       // Zustellstopps (DHL-Live-Verfolgung, nur während „In Zustellung“)
@@ -2666,7 +2672,7 @@ function hpAktivieren(Klasse, opt = {}) {
           : p.stopsMin ? `Noch mehr als ${p.stopsAway} Zustellstopps` : `Noch ${p.stopsAway} Zustellstopps`;
       }
 
-      const stepNames = ['Angekündigt', 'Unterwegs', 'Depot', p.status === 'awaiting_pickup' ? 'Abholbereit' : 'Zustellung', 'Zugestellt'];
+      const stepNames = [p.group === 'ordered' ? 'Bestellt' : 'Angekündigt', 'Unterwegs', 'Depot', p.status === 'awaiting_pickup' ? 'Abholbereit' : 'Zustellung', 'Zugestellt'];
       const steps = p.progress > 0
         ? `<div class="steps">${stepNames.map((n, k) => `<div class="st ${k + 1 <= p.progress ? 'on' : ''} ${k + 1 === p.progress ? 'cur' : ''}"><i></i>${n}</div>`).join('')}</div>`
         : '';
