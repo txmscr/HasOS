@@ -235,6 +235,8 @@ def clean(text: str) -> str:
 
 _BLOCK_TAGS = frozenset({"br", "p", "div", "tr", "li", "h1", "h2", "h3", "h4", "table", "td", "th"})
 _SKIP_TAGS = frozenset({"style", "script", "head", "title"})
+# Cents set high ("14<sup>99€</sup>"), which would read as 1499 without a decimal comma.
+_CENTS = re.compile(r"^\s*\d{2}\s*(?:€|EUR)?\s*$")
 
 
 class HtmlText(HTMLParser):
@@ -247,21 +249,30 @@ class HtmlText(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.parts: list[str] = []
         self._skip = 0
+        self._sup = False
 
     def handle_starttag(self, tag: str, attrs) -> None:
         if tag in _SKIP_TAGS:
             self._skip += 1
         elif tag in _BLOCK_TAGS:
             self.parts.append("\n")
+        elif tag == "sup":
+            self._sup = True
 
     def handle_endtag(self, tag: str) -> None:
         if tag in _SKIP_TAGS:
             self._skip = max(self._skip - 1, 0)
         elif tag in _BLOCK_TAGS:
             self.parts.append("\n")
+        elif tag == "sup":
+            self._sup = False
 
     def handle_data(self, data: str) -> None:
         if not self._skip:
+            if self._sup and _CENTS.match(data):
+                before = next((p for p in reversed(self.parts) if p.strip(" ")), "")
+                if before.rstrip(" ")[-1:].isdigit():
+                    data = "," + data.lstrip()
             self.parts.append(data)
 
 

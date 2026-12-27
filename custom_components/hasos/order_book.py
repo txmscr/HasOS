@@ -283,7 +283,14 @@ def book_mail(
         )
     order.ordered_at = min(order.ordered_at, placed)
     if mail.lines and (
-        not order.lines or order.lines_from_parcel or all(_is_code(li.title) for li in order.lines)
+        not order.lines
+        or order.lines_from_parcel
+        or all(_is_code(li.title) for li in order.lines)
+        # the same items read again: the newer reading of the prices counts
+        or (
+            [li.title for li in order.lines] == [li.title for li in mail.lines]
+            and all(li.price is not None for li in mail.lines)
+        )
     ):
         # (lines from a parcel's name, or only article numbers an older version read)
         order.lines = list(mail.lines[:MAX_LINES])

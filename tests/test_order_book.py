@@ -487,3 +487,17 @@ async def test_rescan_reads_again_and_brings_a_removed_order_back(hass):
     await coordinator.async_rescan_mail(14)
     assert key in store.orders
     assert [li.title for li in store.orders[key].lines]
+
+
+def test_superscript_cents_and_reread_fixes_price():
+    html = (
+        "<p>Vielen Dank für deine Bestellung!</p><p>Bestellnr. 306-5353640-4529142</p>"
+        "<p>Schleifhülsen Satz</p><p>Menge: 1</p><p><span>14</span><sup>99€</sup></p>"
+        "<p>Summe 13.49€</p>"
+    )
+    mail = parse_order_mail(_mail("Amazon.de <bestellbestaetigung@amazon.de>", "Bestellt", html=html))
+    assert mail.lines[0].price == 14.99 and mail.total == 13.49
+    orders: dict[str, BookedOrder] = {}
+    order = book_mail(orders, mail, {})
+    order.lines = [type(mail.lines[0])("Schleifhülsen Satz", 1, 1499.0)]  # the old reading
+    assert book_mail(orders, mail, {}).lines[0].price == 14.99
