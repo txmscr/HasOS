@@ -18,7 +18,7 @@
  *                Ressource: /local/saugroboter-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.7.5";
+const SK_VERSION = "1.8.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
@@ -1102,26 +1102,42 @@ const SK_FELDER = {
   station_status: { label: "Station: Status", kurz: "Station", icon: "mdi:home-import-outline", dom: ["sensor"], such: [/dock_status|dock_state|station_status|base_status|self_wash_base|dock_error/] },
   trocknen: { label: "Trocknen: Restzeit / Status", kurz: "Trocknen", icon: "mdi:weather-windy", dom: ["sensor", "binary_sensor"], such: [/drying.*(remain|left|time|progress)|mop_drying|dry_remain/] },
 };
+/* Feste Schlüssel der Integration (translation_key) – gelten auch bei deutschen Entitäts-IDs */
+const SK_KEYS = {
+  status: ["status"], fehler: ["vacuum_error"], raum: ["current_room"], karte: ["map"], reinigungsmodus: ["cleaning_mode"],
+  wischmodus: ["mop_mode", "cleaning_route"], wasserstufe: ["mop_intensity", "water_flow"], flaeche: ["cleaning_area"], dauer: ["cleaning_time"],
+  letzte: ["last_clean_end"], gesamt_flaeche: ["total_cleaning_area"], gesamt_dauer: ["total_cleaning_time"], anzahl: ["total_cleaning_count"],
+  station_status: ["dock_error"], trocknen: ["mop_drying_remaining_time", "mop_drying_status"],
+};
+/* Entitäten für die Blöcke „Einstellungen“ und „Diagnose“, in dieser Reihenfolge */
+const SK_LISTEN = {
+  einstellungen: ["selected_map", "dnd_switch", "dnd_start_time", "dnd_end_time", "volume", "child_lock", "status_indicator", "button_light", "dust_collection_mode", "off_peak_switch", "off_peak_start", "off_peak_end"],
+  diagnose: ["mop_attached", "water_box_attached", "water_shortage", "clean_box_empty", "dirty_box_full", "clean_fluid_empty", "detergent_empty", "battery_charging", "in_cleaning", "clean_percent", "mop_drying_remaining_time", "dock_error", "vacuum_error"],
+};
+/* Schlüssel einer Entität; ohne translation_key zählt die Geräteklasse (z. B. battery_charging) */
+const skKey = (hass, e) => hass.entities?.[e]?.translation_key || hass.states[e]?.attributes?.device_class || "";
 /* Infos, die auf der Kachel als Chips stehen können */
 const SK_INFO_KEYS = ["saugstufe", "reinigungsmodus", "wischmodus", "wasserstufe", "raum", "flaeche", "dauer", "letzte", "akku", "status", "station_status", "trocknen", "gesamt_flaeche", "anzahl"];
 
 /* Verbrauchsteile (Wartung). std = Lebensdauer in Stunden, falls der Sensor keine % liefert */
 const SK_TEILE = {
-  hauptbuerste: { name: "Hauptbürste", icon: "mdi:brush", such: /main_brush|hauptbuerste|hauptbürste|roller_brush/, std: 300 },
-  seitenbuerste: { name: "Seitenbürste", icon: "mdi:pinwheel-outline", such: /side_brush|seitenbuerste|seitenbürste/, std: 200 },
-  filter: { name: "Filter", icon: "mdi:air-filter", such: /(^|_)filter(_|$)/, std: 150 },
-  sensoren: { name: "Sensoren", icon: "mdi:eye-outline", such: /sensor_dirty|dirty_(left|time)|sensors?_(left|time|life)|sensor_clean/, reset: /reset_sensor|sensor.*reset/, std: 30 },
-  mopp: { name: "Wischtuch", icon: "mdi:water-outline", such: /mop_pad|mop_(left|life|time)|mops?_lifespan|wischtuch|wischmopp/, std: 180 },
-  stationsbuerste: { name: "Stationsbürste", icon: "mdi:brush-variant", such: /cleaning_brush|station_brush|wash_brush|base_brush/, std: 300 },
+  hauptbuerste: { name: "Hauptbürste", icon: "mdi:brush", such: /main_brush|hauptbuerste|hauptbürste|roller_brush/, std: 300, key: "main_brush_time_left" },
+  seitenbuerste: { name: "Seitenbürste", icon: "mdi:pinwheel-outline", such: /side_brush|seitenbuerste|seitenbürste/, std: 200, key: "side_brush_time_left" },
+  filter: { name: "Filter", icon: "mdi:air-filter", such: /(^|_)filter(_|$)/, std: 150, key: "filter_time_left" },
+  sensoren: { name: "Sensoren", icon: "mdi:eye-outline", such: /sensor_dirty|dirty_(left|time)|sensors?_(left|time|life)|sensor_clean/, reset: /reset_sensor|sensor.*reset/, std: 30, key: "sensor_time_left" },
+  mopp: { name: "Wischtuch", icon: "mdi:water-outline", such: /mop_pad|mop_(left|life|time)|mops?_lifespan|wischtuch|wischmopp/, std: 180, key: "mop_life_time_left" },
+  stationsbuerste: { name: "Stationsbürste", icon: "mdi:brush-variant", such: /cleaning_brush|station_brush|wash_brush|base_brush/, std: 300, key: "cleaning_brush_time_left" },
+  schmutzfaenger: { name: "Schmutzfänger", icon: "mdi:filter-variant", such: /strainer|schmutzf/, std: 150, key: "strainer_time_left" },
   staubbeutel: { name: "Staubbeutel", icon: "mdi:sack", such: /dust_bag|staubbeutel/, std: 0 },
   reinigungsmittel: { name: "Reinigungsmittel", icon: "mdi:bottle-tonic-outline", such: /detergent|reinigungsmittel/, std: 0 },
 };
 
 /* Tasten und Schalter der Station */
 const SK_STATION = {
-  leeren: { name: "Absaugen", icon: "mdi:delete-empty", such: /(auto_)?empty|evacuat|dust_collect|absaug|entleer/ },
-  waschen: { name: "Mopp waschen", icon: "mdi:water-sync", such: /self_clean|mop_wash|wash_mop|start_wash|self_wash|washing/ },
-  trocknen: { name: "Trocknen", icon: "mdi:weather-windy", such: /dry/ },
+  leeren: { name: "Absaugen", icon: "mdi:delete-empty", such: /(auto_)?empty|evacuat|dust_collect|absaug|entleer/, keys: ["dust_collection", "dust_emptying", "empty_dustbin"] },
+  waschen: { name: "Mopp waschen", icon: "mdi:water-sync", such: /self_clean|mop_wash|wash_mop|start_wash|self_wash|washing/, keys: ["mop_washing"] },
+  trocknen: { name: "Trocknen", icon: "mdi:weather-windy", such: /dry/, keys: ["mop_drying"] },
+  beheben: { name: "Fehler beheben", icon: "mdi:wrench-check-outline", such: /resolve_dock_error/, keys: ["resolve_dock_error"] },
 };
 
 const SK_TYPEN = {
@@ -1139,14 +1155,16 @@ const SK_TYPEN = {
   schalter: "Schalter",
   tasten: "Tasten",
   liste: "Liste (Anzeigen)",
+  einstellungen: "Einstellungen (Nicht stören, Lautstärke …)",
+  diagnose: "Diagnose (Wasser, Mopp, Fehler …)",
   anzeige: "Halbkreis-Anzeige (frei)",
 };
-const SK_MIT_EINTRAEGEN = ["roboter", "wischen", "raeume", "wartung", "station", "statistik", "werte", "schalter", "tasten", "liste"];
+const SK_MIT_EINTRAEGEN = ["roboter", "wischen", "raeume", "wartung", "station", "statistik", "werte", "schalter", "tasten", "liste", "einstellungen", "diagnose"];
 
 const SK_DOM_ICON = {
   vacuum: "mdi:robot-vacuum", switch: "mdi:toggle-switch", input_boolean: "mdi:toggle-switch",
   button: "mdi:gesture-tap-button", input_button: "mdi:gesture-tap-button", script: "mdi:script-text",
-  binary_sensor: "mdi:checkbox-blank-circle-outline", number: "mdi:ray-vertex", select: "mdi:format-list-bulleted",
+  binary_sensor: "mdi:checkbox-blank-circle-outline", time: "mdi:clock-outline", number: "mdi:ray-vertex", select: "mdi:format-list-bulleted",
   sensor: "mdi:eye", image: "mdi:map", camera: "mdi:map", light: "mdi:lightbulb",
 };
 
@@ -1484,6 +1502,11 @@ function skGeraet(hass, vac) {
     const kinder = Object.values(hass.devices).filter((d) => d.via_device_id === dev).map((d) => d.id);
     if (kinder.length) liste = liste.concat(ids.filter((e) => kinder.includes(reg[e]?.device_id)));
   }
+  const dock = (hass.devices?.[dev]?.identifiers || []).map(([d, id]) => d + "|" + id + "_dock");
+  if (dock.length) {
+    const st = Object.values(hass.devices).filter((g) => (g.identifiers || []).some(([d, id]) => dock.includes(d + "|" + id))).map((g) => g.id);
+    liste = liste.concat(ids.filter((e) => st.includes(reg[e]?.device_id) && !liste.includes(e)));
+  }
   if (liste.length > 1) return liste;
   const praefix = String(vac || "").split(".")[1] || "";
   return praefix ? ids.filter((e) => e.split(".")[1].startsWith(praefix)) : [];
@@ -1499,7 +1522,12 @@ function skSuchen(hass, vorhanden = {}) {
   for (const [k, f] of Object.entries(SK_FELDER)) {
     if (k === "entity" || vorhanden[k]) continue;
     let treffer = "";
-    for (const r of f.such) {
+    for (const key of SK_KEYS[k] || []) {
+      treffer = geraet.find((e) => f.dom.includes(skDom(e)) && skKey(hass, e) === key) || "";
+      if (treffer) break;
+    }
+    if (!treffer && k === "akku") treffer = geraet.find((e) => skDom(e) === "sensor" && hass.states[e].attributes?.device_class === "battery") || "";
+    for (const r of treffer ? [] : f.such) {
       treffer = geraet.find((e) => f.dom.includes(skDom(e)) && r.test(e.split(".")[1]) && !(f.nicht && f.nicht.test(e))) || "";
       if (treffer) break;
     }
@@ -1512,9 +1540,12 @@ function skSuchen(hass, vorhanden = {}) {
 
   const teile = [];
   for (const [k, t] of Object.entries(SK_TEILE)) {
-    const ent = geraet.find((e) => skDom(e) === "sensor" && t.such.test(e.split(".")[1]) && !/reset|total/.test(e));
+    const ent = geraet.find((e) => skDom(e) === "sensor" && skKey(hass, e) === t.key)
+      || geraet.find((e) => skDom(e) === "sensor" && t.such.test(e.split(".")[1]) && !/reset|total/.test(e));
     if (!ent) continue;
-    const reset = geraet.find((e) => skDom(e) === "button" && /reset/.test(e) && (t.such.test(e.split(".")[1]) || (t.reset && t.reset.test(e)))) || "";
+    const resetKey = `reset_${{ main_brush_time_left: "main_brush", side_brush_time_left: "side_brush", filter_time_left: "air_filter", sensor_time_left: "sensor", cleaning_brush_time_left: "dock_cleaning_brush", strainer_time_left: "dock_strainer" }[t.key]}_consumable`;
+    const reset = geraet.find((e) => skDom(e) === "button" && skKey(hass, e) === resetKey)
+      || geraet.find((e) => skDom(e) === "button" && /reset/.test(e) && (t.such.test(e.split(".")[1]) || (t.reset && t.reset.test(e)))) || "";
     teilEintrag(teile, ent, t, reset);
   }
   function teilEintrag(l, ent, t, reset) {
@@ -1525,12 +1556,17 @@ function skSuchen(hass, vorhanden = {}) {
   }
   const station = [];
   for (const [k, t] of Object.entries(SK_STATION)) {
-    const ent = geraet.find((e) => ["button", "switch", "script"].includes(skDom(e)) && t.such.test(e.split(".")[1]) && !/reset|time|remain|auto_empty_freq/.test(e));
+    const schaltbar = (e) => ["button", "switch", "script"].includes(skDom(e));
+    const ent = geraet.find((e) => schaltbar(e) && (t.keys || []).includes(skKey(hass, e)))
+      || geraet.find((e) => schaltbar(e) && t.such.test(e.split(".")[1]) && !/reset|time|remain|auto_empty_freq/.test(e));
     if (ent) station.push({ entity: ent, name: t.name, icon: t.icon, ...(skDom(ent) !== "switch" ? { bestaetigen: false } : {}) });
   }
   out._teile = teile;
   out._station = station;
   out._raeume = skRaeumeAusRoboter(hass, vac);
+  for (const [k, keys] of Object.entries(SK_LISTEN)) {
+    out[`_${k}`] = keys.map((key) => geraet.find((e) => skKey(hass, e) === key)).filter(Boolean).map((entity) => ({ entity }));
+  }
   out._geraet = geraet;
   return out;
 }
@@ -1593,6 +1629,7 @@ function skStandard(hass) {
       { entity: "sensor.saugroboter_filter", name: "Filter", icon: "mdi:air-filter", max: 150 },
     ] },
     { typ: "statistik", titel: "Statistik", breite: 2, hoehe: 1 },
+    ...["einstellungen", "diagnose"].filter((t) => (f[`_${t}`] || []).length).map((t) => ({ typ: t, titel: t === "diagnose" ? "Diagnose" : "Einstellungen", breite: 2, hoehe: 2, eintraege: f[`_${t}`] })),
   ];
   return cfg;
 }
@@ -1600,6 +1637,9 @@ function skStandard(hass) {
 /* ---------------- Styles ---------------- */
 
 const SK_CSS = `
+.z-knopf { min-width: 56px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--divider-color, #444); background: none; color: inherit; font: inherit; cursor: pointer; }
+.zeile.an .z-knopf { background: var(--sk-akzent); border-color: var(--sk-akzent); color: #111; }
+.d-zeit { font: inherit; font-size: 32px; padding: 8px 16px; border-radius: 12px; border: 1px solid var(--divider-color, #444); background: none; color: inherit; color-scheme: dark light; }
 :host {
   --sk-bg: var(--ha-card-background, var(--card-background-color, #1c1c1e));
   --sk-block: rgba(255,255,255,.045);
@@ -2488,6 +2528,24 @@ class SaugroboterKarte extends HTMLElement {
     return `<div class="${kl}">${titel()}<div class="liste">${liste || `<div class="b-leer">Keine Einträge</div>`}</div></div>`;
   }
 
+  _b_einstellungen(b, i, kl, titel) {
+    const h = this._hass;
+    const html = (b.eintraege || []).filter((e) => e.entity).map((e) => {
+      const s = h.states[e.entity];
+      if (!s || !["switch", "input_boolean"].includes(skDom(e.entity))) return this._zeile(e);
+      return `<div class="zeile ${skAn(s) ? "an" : ""}" ${this._det(e.entity, e.name, e.icon)}>
+        <ha-icon icon="${skEsc(e.icon || s.attributes?.icon || SK_DOM_ICON.switch)}"></ha-icon>
+        <div class="z-name">${skEsc(skName(h, e.entity, e.name))}</div>
+        <button class="z-knopf" data-akt="toggle" data-ent="${skEsc(e.entity)}" aria-pressed="${skAn(s)}">${skAn(s) ? "Ein" : "Aus"}</button>
+      </div>`;
+    }).join("");
+    return `<div class="${kl}">${titel()}<div class="liste">${html || `<div class="b-leer">Keine Einträge</div>`}</div></div>`;
+  }
+
+  _b_diagnose(b, i, kl, titel) {
+    return this._b_liste(b, i, kl, titel);
+  }
+
   _b_werte(b, i, kl, titel) {
     const h = this._hass;
     const html = (b.eintraege || []).filter((e) => e.entity).map((e) => {
@@ -2719,6 +2777,8 @@ class SaugroboterKarte extends HTMLElement {
     } else if (["select", "input_select"].includes(dom)) {
       oben = `<div class="d-gross"><div class="d-wert">${skEsc(skOptText(h, s, s.state))}</div></div>
         <div class="d-chips">${(s.attributes?.options || []).map((o) => `<button class="${o === s.state ? "an" : ""}" data-akt="option" data-ent="${e}" data-v="${skEsc(o)}">${skEsc(skOptText(h, s, o))}</button>`).join("")}</div>`;
+    } else if (dom === "time") {
+      oben = `<div class="d-gross"><input class="d-zeit" type="time" value="${skEsc(String(s.state).slice(0, 5))}" data-akt="zeit" data-ent="${e}" aria-label="Uhrzeit"></div>`;
     } else if (["button", "input_button", "script", "scene"].includes(dom)) {
       oben = `<div class="d-gross">
         <button class="d-rund" data-akt="druecken" data-ent="${e}"><ha-icon icon="${skEsc(icon)}"></ha-icon></button>
@@ -2846,6 +2906,7 @@ class SaugroboterKarte extends HTMLElement {
 
   _aenderung(e) {
     const t = e.target;
+    if (t.dataset?.akt === "zeit" && t.value) return this._hass.callService("time", "set_value", { entity_id: t.dataset.ent, time: t.value });
     if (t.dataset?.akt === "zahl") this._hass.callService(skDom(t.dataset.ent), "set_value", { entity_id: t.dataset.ent, value: parseFloat(t.value) });
   }
 
@@ -3044,7 +3105,7 @@ class SaugroboterKarteEditor extends HTMLElement {
               ${eintragFelder(b, i, j)}</div>`;
           });
           inhalt += `<div class="neu"><button class="knopf zweit" data-akt="eNeu" data-i="${i}">+ ${b.typ === "raeume" ? "Raum" : "Eintrag"} hinzufügen</button>
-            ${["wartung", "station", "raeume"].includes(b.typ) ? `<button class="knopf zweit" data-akt="eSuchen" data-i="${i}">Automatisch füllen</button>` : ""}</div>`;
+            ${["wartung", "station", "raeume", "einstellungen", "diagnose"].includes(b.typ) ? `<button class="knopf zweit" data-akt="eSuchen" data-i="${i}">Automatisch füllen</button>` : ""}</div>`;
         }
         inhalt += `</div>`;
       }
@@ -3214,14 +3275,14 @@ class SaugroboterKarteEditor extends HTMLElement {
     const b = this._config.bloecke[i];
     if (!SK_MIT_EINTRAEGEN.includes(b.typ)) delete b.eintraege;
     else if (!Array.isArray(b.eintraege)) b.eintraege = [];
-    if (["wartung", "station", "raeume"].includes(b.typ)) this._fuellen(b);
+    if (["wartung", "station", "raeume", "einstellungen", "diagnose"].includes(b.typ)) this._fuellen(b);
   }
 
   /* Einträge eines Wartungs-, Stations- oder Räume-Blocks automatisch füllen; true bei Änderung */
   _fuellen(b, ergaenzen) {
     if (!this._hass || !this._config.entity) return false;
     const f = skSuchen(this._hass, this._config);
-    const neu = b.typ === "wartung" ? f._teile : b.typ === "station" ? f._station : f._raeume;
+    const neu = b.typ === "wartung" ? f._teile : b.typ === "station" ? f._station : b.typ === "raeume" ? f._raeume : f[`_${b.typ}`];
     if (!neu || !neu.length) return false;
     const alt = (b.eintraege || []).filter((e) => e.entity || e.name);
     if (!ergaenzen || !alt.length) { b.eintraege = neu; return true; }
@@ -3268,9 +3329,9 @@ class SaugroboterKarteEditor extends HTMLElement {
         break;
       case "bNeu": {
         const typ = this.shadowRoot.getElementById("neuTyp").value;
-        const neu = { typ, titel: typ === "roboter" ? "" : SK_TYPEN[typ].replace(/ \(.*\)$/, ""), breite: ["roboter", "raeume", "wartung", "station", "statistik", "wischen"].includes(typ) ? 2 : 1, hoehe: ["roboter", "karte", "wartung"].includes(typ) ? 2 : 1 };
+        const neu = { typ, titel: typ === "roboter" ? "" : SK_TYPEN[typ].replace(/ \(.*\)$/, ""), breite: ["roboter", "raeume", "wartung", "station", "statistik", "wischen", "einstellungen", "diagnose"].includes(typ) ? 2 : 1, hoehe: ["roboter", "karte", "wartung"].includes(typ) ? 2 : 1 };
         if (SK_MIT_EINTRAEGEN.includes(typ) && !["roboter", "wischen", "statistik"].includes(typ)) neu.eintraege = [typ === "raeume" ? { name: "" } : { entity: "" }];
-        if (["wartung", "station", "raeume"].includes(typ)) this._fuellen(neu);
+        if (["wartung", "station", "raeume", "einstellungen", "diagnose"].includes(typ)) this._fuellen(neu);
         bl.push(neu);
         this._auf.add(bl.length - 1);
         break;

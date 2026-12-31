@@ -208,6 +208,8 @@ Jeder Block hat `typ`, `titel`, `breite` (1–4) und `hoehe` (1–3).
 | `statistik` | Fläche, Dauer, letzte Reinigung, Gesamtwerte | `felder` (Liste der Schlüssel), `eintraege` |
 | `werte`, `schalter`, `tasten`, `liste` | Beliebige Entitäten | `eintraege` |
 | `anzeige` | Halbkreis für eine Zahl | `entity`, `min`, `max`, `farbe`, `icon` |
+| `einstellungen` | Schalter, Uhrzeiten, Lautstärke, Auswahlen | `eintraege` |
+| `diagnose` | Wasser, Mopp, Fehler, Fortschritt | `eintraege` |
 
 ### Farben
 
@@ -334,6 +336,12 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 
 <details>
 <summary><b>Alle Versionen</b></summary>
+
+### 1.8.0
+- Entitäten werden jetzt auch bei deutschen IDs gefunden (über den festen Schlüssel der Integration).
+- Bei Roborock zählt die Station als eigenes Gerät mit: Moppwäsche, Staubentleerung, Fehler beheben, Stationsbürste, Schmutzfänger.
+- Neue Pop-up-Blöcke „Einstellungen“ (Nicht stören mit Uhrzeiten, Lautstärke, Kindersicherung, Kontrollleuchte, Entleerungsmodus, Kartenwahl) und „Diagnose“ (Mopp, Wasserkasten, Tanks, Fehler …). Deaktivierte oder fehlende Entitäten tauchen nicht auf.
+- Bestehende Karten bleiben, wie sie sind. Im Editor „Block hinzufügen“ wählen, die Einträge füllen sich selbst.
 
 ### 1.7.5
 - Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
