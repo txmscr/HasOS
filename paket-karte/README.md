@@ -2,7 +2,7 @@
 
 Eine eigene Home-Assistant-Karte für Paketsendungen im Stil der anderen HasOS-Karten. Die Kachel zeigt nur zwei Zahlen: wie viele Pakete **versendet** und wie viele **in Zustellung** sind. Ein Klick öffnet ein Pop-up mit allen Paketen, und jedes Paket hat ein eigenes Detail-Pop-up mit Liefertag, Fortschritt und Sendungsverlauf. Im Tab **Bestellungen** stehen alle Bestellungen aus deinen Bestellbestätigungen mit ihren Paketen.
 
-**Aktuelle Version:** 1.17.6 (ab HasOS 2.23.0)
+**Aktuelle Version:** 1.17.7 (ab HasOS 2.23.0)
 
 > **Die Pakete liefert die HasOS-Integration selbst.** Sie liest Versand- und Zustellmails (Amazon, DHL, DPD, GLS, Hermes, UPS, eBay …) aus deinem Postfach und legt für jedes Paket einen Sensor `sensor.paket_…` an. Eine weitere Integration brauchst du nicht. Du musst nur einmal den E-Mail-Import einrichten, siehe [Gmail einrichten](#gmail-einrichten).
 
@@ -227,6 +227,9 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 
 <details>
 <summary><b>Alle Versionen</b></summary>
+
+### 1.17.7
+- Die Designs werden nicht mehr im Browser in die Theme-Liste von Home Assistant geschrieben; die Themes „HasOS …“ liefert die Integration als Datei.
 
 ### 1.17.6
 - Beim Shop nur bestellte Pakete stehen unter „Bestellt“ und zählen nicht mehr als „Versendet“.

@@ -25,7 +25,7 @@
  * Ansicht:    type: custom:frei-raster-ansicht
  */
 
-const FRA_VERSION = "3.5.0";
+const FRA_VERSION = "3.5.1";
 
 class FreiRasterAnsicht extends HTMLElement {
   constructor() {

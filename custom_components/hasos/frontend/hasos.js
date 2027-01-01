@@ -1,4 +1,4 @@
-/*! HasOS – Home Assistant Karten (Paket v2.27.8)
+/*! HasOS – Home Assistant Karten (Paket 2.27.8)
  *  https://github.com/txmscr/HasOS
  *  Automatisch erzeugt aus: anwesenheit-karte, auto-karte, claude-nutzung-karte, drucker-karte, energie-fluss-karte, energie-kosten-karte, frei-raster-ansicht, haus-status-karte, kalender-karte, kamera-karte, medien-karte, paket-karte, proxmox-karte, raeume-karte, raum-karte, saugroboter-karte, server-karte, spotify-karte, universal-karte, wetter-popup-karte
  *  Nicht direkt bearbeiten – Änderungen in den Projektordnern machen.
@@ -8,7 +8,7 @@ const __hasosDefine = (name, klasse) => {
 };
 const __hasosKarten = [];
 
-/* ===== anwesenheit-karte v1.7.5 ===== */
+/* ===== anwesenheit-karte v1.7.6 ===== */
 try {
 /*
  * anwesenheit-karte.js  –  custom:anwesenheit-karte  v1.1.0
@@ -30,14 +30,14 @@ try {
  *                Ressource: /local/anwesenheit-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AW_VERSION = "1.7.5";
+const AW_VERSION = "1.7.6";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -719,23 +719,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -789,13 +772,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -3877,12 +3853,12 @@ if (!window.customCards.some((c) => c.type === "anwesenheit-karte")) {
 
 console.info(`%c ANWESENHEIT-KARTE %c v${AW_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("anwesenheit-karte 1.7.5");
+  __hasosKarten.push("anwesenheit-karte 1.7.6");
 } catch (e) {
   console.error("HasOS: anwesenheit-karte konnte nicht geladen werden", e);
 }
 
-/* ===== auto-karte v1.7.5 ===== */
+/* ===== auto-karte v1.7.6 ===== */
 try {
 /*
  * auto-karte.js  –  custom:auto-karte  v1.1.0
@@ -3903,14 +3879,14 @@ try {
  *                Ressource: /local/auto-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const AK_VERSION = "1.7.5";
+const AK_VERSION = "1.7.6";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -4592,23 +4568,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -4662,13 +4621,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -6820,12 +6772,12 @@ if (!window.customCards.some((c) => c.type === "auto-karte")) {
 
 console.info(`%c AUTO-KARTE %c v${AK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("auto-karte 1.7.5");
+  __hasosKarten.push("auto-karte 1.7.6");
 } catch (e) {
   console.error("HasOS: auto-karte konnte nicht geladen werden", e);
 }
 
-/* ===== claude-nutzung-karte v1.14.5 ===== */
+/* ===== claude-nutzung-karte v1.14.6 ===== */
 try {
 /*
  * custom:claude-nutzung-karte
@@ -6835,14 +6787,14 @@ try {
  * Version 1.3.0
  */
 
-const CNK_VERSION = '1.14.5';
+const CNK_VERSION = '1.14.6';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -7524,23 +7476,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -7594,13 +7529,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -9336,12 +9264,12 @@ if (!window.customCards.some((c) => c.type === 'claude-nutzung-karte')) {
 
 console.info(`%c CLAUDE-NUTZUNG-KARTE %c v${CNK_VERSION} `, 'background:#d97757;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 3px 3px 0;padding:2px 4px');
 
-  __hasosKarten.push("claude-nutzung-karte 1.14.5");
+  __hasosKarten.push("claude-nutzung-karte 1.14.6");
 } catch (e) {
   console.error("HasOS: claude-nutzung-karte konnte nicht geladen werden", e);
 }
 
-/* ===== drucker-karte v1.14.5 ===== */
+/* ===== drucker-karte v1.14.6 ===== */
 try {
 /*
  * drucker-karte.js  –  custom:drucker-karte  v1.5.0
@@ -9357,14 +9285,14 @@ try {
  *                Ressource: /local/drucker-karte.js?v=1   (Typ: JavaScript-Modul)
  */
 
-const DK_VERSION = "1.14.5";
+const DK_VERSION = "1.14.6";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -10046,23 +9974,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -10116,13 +10027,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -12531,12 +12435,12 @@ if (!window.customCards.some((c) => c.type === "drucker-karte")) {
 
 console.info(`%c DRUCKER-KARTE %c v${DK_VERSION} `, "background:#ff8a3d;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("drucker-karte 1.14.5");
+  __hasosKarten.push("drucker-karte 1.14.6");
 } catch (e) {
   console.error("HasOS: drucker-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-fluss-karte v2.16.5 ===== */
+/* ===== energie-fluss-karte v2.16.6 ===== */
 try {
 /*
  * Energie-Fluss-Karte (custom:energie-fluss-karte)
@@ -12549,14 +12453,14 @@ try {
  *   3. Browser neu laden (Strg+F5), Karte "Energie-Fluss-Karte" hinzufügen
  */
 
-const EFK_VERSION = "2.16.5";
+const EFK_VERSION = "2.16.6";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -13238,23 +13142,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -13308,13 +13195,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -16706,12 +16586,12 @@ console.info(
   "color:#ff5722;background:#1c1c1c;border-radius:0 4px 4px 0"
 );
 
-  __hasosKarten.push("energie-fluss-karte 2.16.5");
+  __hasosKarten.push("energie-fluss-karte 2.16.6");
 } catch (e) {
   console.error("HasOS: energie-fluss-karte konnte nicht geladen werden", e);
 }
 
-/* ===== energie-kosten-karte v1.8.5 ===== */
+/* ===== energie-kosten-karte v1.8.6 ===== */
 try {
 /*
  * energie-kosten-karte.js  –  custom:energie-kosten-karte  v1.2.0
@@ -16733,14 +16613,14 @@ try {
  *                Ressource: /local/energie-kosten-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const EK_VERSION = "1.8.5";
+const EK_VERSION = "1.8.6";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -17422,23 +17302,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -17492,13 +17355,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -19896,12 +19752,12 @@ if (!window.customCards.some((c) => c.type === "energie-kosten-karte")) {
 
 console.info(`%c ENERGIE-KOSTEN-KARTE %c v${EK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("energie-kosten-karte 1.8.5");
+  __hasosKarten.push("energie-kosten-karte 1.8.6");
 } catch (e) {
   console.error("HasOS: energie-kosten-karte konnte nicht geladen werden", e);
 }
 
-/* ===== frei-raster-ansicht v3.5.0 ===== */
+/* ===== frei-raster-ansicht v3.5.1 ===== */
 try {
 /*
  * frei-raster-ansicht.js  –  eigener Ansichtstyp für Home Assistant
@@ -19930,7 +19786,7 @@ try {
  * Ansicht:    type: custom:frei-raster-ansicht
  */
 
-const FRA_VERSION = "3.5.0";
+const FRA_VERSION = "3.5.1";
 
 class FreiRasterAnsicht extends HTMLElement {
   constructor() {
@@ -20533,12 +20389,12 @@ console.info(
   "background:#03a9f4;color:#fff", "background:#333;color:#fff"
 );
 
-  __hasosKarten.push("frei-raster-ansicht 3.5.0");
+  __hasosKarten.push("frei-raster-ansicht 3.5.1");
 } catch (e) {
   console.error("HasOS: frei-raster-ansicht konnte nicht geladen werden", e);
 }
 
-/* ===== haus-status-karte v1.8.5 ===== */
+/* ===== haus-status-karte v1.8.6 ===== */
 try {
 /*
  * haus-status-karte.js  –  custom:haus-status-karte  v1.2.0
@@ -20557,14 +20413,14 @@ try {
  *                Ressource: /local/haus-status-karte.js?v=1.2.0   (Typ: JavaScript-Modul)
  */
 
-const HS_VERSION = "1.8.5";
+const HS_VERSION = "1.8.6";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -21246,23 +21102,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -21316,13 +21155,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -23498,12 +23330,12 @@ if (!window.customCards.some((c) => c.type === "haus-status-karte")) {
 
 console.info(`%c HAUS-STATUS-KARTE %c v${HS_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("haus-status-karte 1.8.5");
+  __hasosKarten.push("haus-status-karte 1.8.6");
 } catch (e) {
   console.error("HasOS: haus-status-karte konnte nicht geladen werden", e);
 }
 
-/* ===== kalender-karte v1.8.5 ===== */
+/* ===== kalender-karte v1.8.6 ===== */
 try {
 /*
  * kalender-karte.js  –  v1.0.0
@@ -23521,14 +23353,14 @@ try {
  *                Ressource: /local/kalender-karte.js?v=1.0.0   (Typ: JavaScript-Modul)
  */
 (() => {
-  const VERSION = '1.8.5';
+  const VERSION = '1.8.6';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -24210,23 +24042,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -24280,13 +24095,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -25565,12 +25373,12 @@ label.cb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin
   console.info(`%c KALENDER-KARTE %c v${VERSION} `, 'background:#4f9dff;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 })();
 
-  __hasosKarten.push("kalender-karte 1.8.5");
+  __hasosKarten.push("kalender-karte 1.8.6");
 } catch (e) {
   console.error("HasOS: kalender-karte konnte nicht geladen werden", e);
 }
 
-/* ===== kamera-karte v1.12.6 ===== */
+/* ===== kamera-karte v1.12.7 ===== */
 try {
 /*
  * kamera-karte.js – Home Assistant Custom Card
@@ -25578,14 +25386,14 @@ try {
  * Stil passend zu raum-karte / server-karte / energie-fluss-karte.
  * Version 1.3.0
  */
-const KK_VERSION = '1.12.6';
+const KK_VERSION = '1.12.7';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -26267,23 +26075,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -26337,13 +26128,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -28339,12 +28123,12 @@ if (!window.customCards.some((c) => c.type === 'kamera-karte')) {
 
 console.info(`%c KAMERA-KARTE %c v${KK_VERSION} `, 'background:#e6c463;color:#3b3220;font-weight:700', 'background:#333;color:#fff');
 
-  __hasosKarten.push("kamera-karte 1.12.6");
+  __hasosKarten.push("kamera-karte 1.12.7");
 } catch (e) {
   console.error("HasOS: kamera-karte konnte nicht geladen werden", e);
 }
 
-/* ===== medien-karte v1.7.5 ===== */
+/* ===== medien-karte v1.7.6 ===== */
 try {
 /*
  * medien-karte.js  –  custom:medien-karte  v1.1.0
@@ -28362,14 +28146,14 @@ try {
  *                Ressource: /local/medien-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const MK_VERSION = "1.7.5";
+const MK_VERSION = "1.7.6";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -29051,23 +28835,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -29121,13 +28888,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -31336,12 +31096,12 @@ if (!window.customCards.some((c) => c.type === "medien-karte")) {
 
 console.info(`%c MEDIEN-KARTE %c v${MK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("medien-karte 1.7.5");
+  __hasosKarten.push("medien-karte 1.7.6");
 } catch (e) {
   console.error("HasOS: medien-karte konnte nicht geladen werden", e);
 }
 
-/* ===== paket-karte v1.17.6 ===== */
+/* ===== paket-karte v1.17.7 ===== */
 try {
 /*
  * paket-karte.js  –  v1.4.0
@@ -31363,14 +31123,14 @@ try {
  *          Bestellung abgeschlossen. Pakete zuweisen/entfernen, abschließen, entfernen.
  */
 (() => {
-  const VERSION = '1.17.6';
+  const VERSION = '1.17.7';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -32052,23 +31812,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -32122,13 +31865,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -34384,12 +34120,12 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c PAKET-KARTE %c v${VERSION} `, 'background:#e8a33d;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("paket-karte 1.17.6");
+  __hasosKarten.push("paket-karte 1.17.7");
 } catch (e) {
   console.error("HasOS: paket-karte konnte nicht geladen werden", e);
 }
 
-/* ===== proxmox-karte v1.4.5 ===== */
+/* ===== proxmox-karte v1.4.6 ===== */
 try {
 /*
  * proxmox-karte.js  –  v1.0.1
@@ -34402,14 +34138,14 @@ try {
  * HasOS-Integration „Proxmox VE“ (API-Token bleibt in Home Assistant).
  */
 (() => {
-  const VERSION = '1.4.5';
+  const VERSION = '1.4.6';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -35091,23 +34827,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -35161,13 +34880,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -37476,22 +37188,22 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c PROXMOX-KARTE %c v${VERSION} `, 'background:#e8b04a;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("proxmox-karte 1.4.5");
+  __hasosKarten.push("proxmox-karte 1.4.6");
 } catch (e) {
   console.error("HasOS: proxmox-karte konnte nicht geladen werden", e);
 }
 
-/* ===== raeume-karte v1.1.5 ===== */
+/* ===== raeume-karte v1.1.6 ===== */
 try {
 /* Räume-Karte: eine Kachel für alle Räume. Antippen zeigt die Raumliste, ein Raum öffnet das Pop-up der Raum-Karte. */
-const RS_VERSION = "1.1.5";
+const RS_VERSION = "1.1.6";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -38173,23 +37885,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -38243,13 +37938,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -38824,12 +38512,12 @@ if (!window.customCards.some((c) => c.type === "raeume-karte"))
   window.customCards.push({ type: "raeume-karte", name: "Räume-Karte", description: "Eine Kachel für alle Räume, mit Anzeige was an ist", preview: false });
 console.info(`%c RÄUME-KARTE %c v${RS_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
 
-  __hasosKarten.push("raeume-karte 1.1.5");
+  __hasosKarten.push("raeume-karte 1.1.6");
 } catch (e) {
   console.error("HasOS: raeume-karte konnte nicht geladen werden", e);
 }
 
-/* ===== raum-karte v1.20.6 ===== */
+/* ===== raum-karte v1.20.7 ===== */
 try {
 /*
  * Raum-Karte für Home Assistant – v1.9.1
@@ -38837,14 +38525,14 @@ try {
  * Einbinden: /config/www/raum-karte.js  ->  Ressource: /local/raum-karte.js?v=16 (JavaScript-Modul)
  */
 
-const RK_VERSION = "1.20.6";
+const RK_VERSION = "1.20.7";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -39526,23 +39214,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -39596,13 +39267,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -41879,12 +41543,12 @@ if (!window.customCards.some((c) => c.type === "raum-karte"))
 
 console.info(`%c RAUM-KARTE %c v${RK_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
 
-  __hasosKarten.push("raum-karte 1.20.6");
+  __hasosKarten.push("raum-karte 1.20.7");
 } catch (e) {
   console.error("HasOS: raum-karte konnte nicht geladen werden", e);
 }
 
-/* ===== saugroboter-karte v1.8.0 ===== */
+/* ===== saugroboter-karte v1.8.1 ===== */
 try {
 /*
  * saugroboter-karte.js  –  custom:saugroboter-karte  v1.1.0
@@ -41906,14 +41570,14 @@ try {
  *                Ressource: /local/saugroboter-karte.js?v=1.1.0   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.8.0";
+const SK_VERSION = "1.8.1";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -42595,23 +42259,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -42665,13 +42312,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -45273,12 +44913,12 @@ if (!window.customCards.some((c) => c.type === "saugroboter-karte")) {
 
 console.info(`%c SAUGROBOTER-KARTE %c v${SK_VERSION} `, "background:#f1ede4;color:#1c1c1e;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("saugroboter-karte 1.8.0");
+  __hasosKarten.push("saugroboter-karte 1.8.1");
 } catch (e) {
   console.error("HasOS: saugroboter-karte konnte nicht geladen werden", e);
 }
 
-/* ===== server-karte v1.16.0 ===== */
+/* ===== server-karte v1.16.1 ===== */
 try {
 /*
  * server-karte.js  –  v1.3.0
@@ -45290,14 +44930,14 @@ try {
  *          darunter je ein Verbrauchsgraph der letzten X Stunden.
  */
 (() => {
-  const VERSION = '1.16.0';
+  const VERSION = '1.16.1';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -45979,23 +45619,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -46049,13 +45672,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -47937,12 +47553,12 @@ function hpAktivieren(Klasse, opt = {}) {
   console.info(`%c SERVER-KARTE %c v${VERSION} `, 'background:#6dbf94;color:#222;font-weight:700', 'background:#333;color:#fff');
 })();
 
-  __hasosKarten.push("server-karte 1.16.0");
+  __hasosKarten.push("server-karte 1.16.1");
 } catch (e) {
   console.error("HasOS: server-karte konnte nicht geladen werden", e);
 }
 
-/* ===== spotify-karte v1.6.5 ===== */
+/* ===== spotify-karte v1.7.0 ===== */
 try {
 /*
  * spotify-karte.js  –  custom:spotify-karte  v1.0.1
@@ -47963,14 +47579,14 @@ try {
  *                Ressource: /local/spotify-karte.js?v=1.0.1   (Typ: JavaScript-Modul)
  */
 
-const SK_VERSION = "1.6.5";
+const SK_VERSION = "1.7.0";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -48652,23 +48268,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -48722,13 +48321,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -50934,7 +50526,7 @@ class SpotifyKarte extends SkBasis {
   }
 
   async _timerStellen(min) {
-    if (!this._zusatz) return this._meldung("Der Timer braucht die HasOS-Integration ab 2.10", true);
+    if (!this._zusatz) return this._meldung("Der Timer braucht die Spotify-Anmeldung in HasOS", true);
     try {
       const r = await this._ws_("timer", { minuten: min });
       this._timerSetzen(r);
@@ -51242,7 +50834,7 @@ class SpotifyKarte extends SkBasis {
 
   _ohneZusatz(was) {
     if (this._zusatz === null) return `<div class="hinw">Lade …</div>`;
-    return `<div class="hinw">${was} braucht die HasOS-Integration ab Version 2.10 und die Spotify-Integration von Home Assistant.</div>`;
+    return `<div class="hinw">${was} braucht die Spotify-Anmeldung in HasOS: Einstellungen → Geräte & Dienste → HasOS → Eintrag hinzufügen → Spotify.</div>`;
   }
 
   _b_suche(b, n, kl, titel) {
@@ -51545,22 +51137,22 @@ if (!window.customCards.some((c) => c.type === "spotify-karte")) {
 
 console.info(`%c SPOTIFY-KARTE %c v${SK_VERSION} `, "background:#1db954;color:#0b0b0b;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px", "background:#333;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px");
 
-  __hasosKarten.push("spotify-karte 1.6.5");
+  __hasosKarten.push("spotify-karte 1.7.0");
 } catch (e) {
   console.error("HasOS: spotify-karte konnte nicht geladen werden", e);
 }
 
-/* ===== universal-karte v1.2.4 ===== */
+/* ===== universal-karte v1.2.5 ===== */
 try {
 /* Universal-Karte: eine Titelkachel, deren Pop-up beliebige Karten im Raster des Dashboards zeigt. */
-const UK_VERSION = "1.2.4";
+const UK_VERSION = "1.2.5";
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -52242,23 +51834,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -52312,13 +51887,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -53225,12 +52793,12 @@ if (!window.customCards.some((c) => c.type === "universal-karte"))
   window.customCards.push({ type: "universal-karte", name: "Universal-Karte", description: "Eine Titelkachel, deren Pop-up beliebige Karten zeigt", preview: false });
 console.info(`%c UNIVERSAL-KARTE %c v${UK_VERSION} `, "background:#e8541e;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
 
-  __hasosKarten.push("universal-karte 1.2.4");
+  __hasosKarten.push("universal-karte 1.2.5");
 } catch (e) {
   console.error("HasOS: universal-karte konnte nicht geladen werden", e);
 }
 
-/* ===== wetter-popup-karte v1.10.6 ===== */
+/* ===== wetter-popup-karte v1.10.7 ===== */
 try {
 /*
  * Wetter Pop-up Karte – custom:wetter-popup-karte
@@ -53240,14 +52808,14 @@ try {
  *         alles anklickbar: Verlaufsgraphen, Stunden-Details, Tages-Details
  * Alles über den visuellen Editor anpassbar.
  */
-const WPK_VERSION = '1.10.6';
+const WPK_VERSION = '1.10.7';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -53929,23 +53497,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -53999,13 +53550,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
@@ -56177,13 +55721,13 @@ if (!window.customCards.some((c) => c.type === WPK_TAG)) {
 
 console.info(`%c WETTER-POPUP-KARTE %c v${WPK_VERSION} `, 'background:#2c62a3;color:#fff;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px', 'background:#5089a6;color:#fff;border-radius:0 4px 4px 0;padding:2px 4px');
 
-  __hasosKarten.push("wetter-popup-karte 1.10.6");
+  __hasosKarten.push("wetter-popup-karte 1.10.7");
 } catch (e) {
   console.error("HasOS: wetter-popup-karte konnte nicht geladen werden", e);
 }
 
 console.info(
-  "%c HasOS %c v2.27.8 ",
+  "%c HasOS %c 2.27.8 ",
   "color:#fff;background:#3b82f6;font-weight:700;border-radius:4px 0 0 4px;padding:2px 4px",
   "color:#3b82f6;background:#e0ecff;border-radius:0 4px 4px 0;padding:2px 4px",
   __hasosKarten.join(" · ")

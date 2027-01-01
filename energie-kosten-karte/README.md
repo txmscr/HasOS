@@ -4,7 +4,7 @@ Eine Home-Assistant-Karte, die zeigt, **was dein Strom kostet** und **was deine 
 
 Die Karte rechnet mit der **Langzeit-Statistik** von Home Assistant (wie das Energie-Dashboard). Du brauchst also nur Energie-Zähler in kWh oder Wh (`state_class: total_increasing` oder `total`), keinen extra Kosten-Sensor. Den Strompreis trägst du fest ein oder wählst einen Preis-Sensor (z. B. Tibber, Awattar).
 
-**Aktuelle Version:** 1.8.5
+**Aktuelle Version:** 1.8.6
 
 | Kachel | Pop-up |
 |:---:|:---:|
@@ -81,7 +81,7 @@ Ohne HACS:
 
 1. [`energie-kosten-karte.js`](energie-kosten-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/energie-kosten-karte.js?v=1.8.5`
+   - URL: `/local/energie-kosten-karte.js?v=1.8.6`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Energie-Kosten Karte“**.
@@ -192,6 +192,9 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 
 <details>
 <summary><b>Alle Versionen</b></summary>
+
+### 1.8.6
+- Die Designs werden nicht mehr im Browser in die Theme-Liste von Home Assistant geschrieben; die Themes „HasOS …“ liefert die Integration als Datei.
 
 ### 1.8.5
 - Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.

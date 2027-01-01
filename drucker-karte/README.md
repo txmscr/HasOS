@@ -3,7 +3,7 @@
 Eine eigene Home-Assistant-Karte für 3D-Drucker, gebaut für den **Bambu Lab H2D** mit der Integration [ha-bambulab](https://github.com/greghesp/ha-bambulab). Sie funktioniert aber mit jedem Drucker, dessen Werte als Entitäten in Home Assistant vorliegen.
 Die Kachel zeigt den laufenden Druck. Ein Klick darauf öffnet ein breites Pop-up mit Kamera, AMS-Einheiten, Temperaturen, Lüftern und mehr. Jedes Element darin öffnet wiederum ein eigenes Detail-Pop-up mit Verlauf.
 
-**Aktuelle Version:** 1.14.5
+**Aktuelle Version:** 1.14.6
 
 | Kachel | Pop-up |
 |:---:|:---:|
@@ -66,7 +66,7 @@ bloecke:
 2. Kopiere die Datei nach **`/config/www/`** (z. B. mit dem File-Editor- oder Samba-Add-on). Im Dashboard ist sie dann unter `/local/drucker-karte.js` erreichbar.
 3. Binde die Ressource ein:
    **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/drucker-karte.js?v=1.14.5`
+   - URL: `/local/drucker-karte.js?v=1.14.6`
    - Ressourcentyp: **JavaScript-Modul**
 4. Leere den Browser-Cache:
    - am PC: **Strg + F5** (Mac: Cmd + Shift + R)
@@ -406,6 +406,9 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 
 <details>
 <summary><b>Alle Versionen</b></summary>
+
+### 1.14.6
+- Die Designs werden nicht mehr im Browser in die Theme-Liste von Home Assistant geschrieben; die Themes „HasOS …“ liefert die Integration als Datei.
 
 ### 1.14.5
 - Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.

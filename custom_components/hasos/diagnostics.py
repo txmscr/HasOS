@@ -45,6 +45,7 @@ from .const import (
     is_abfall,
     is_claude,
     is_proxmox,
+    is_spotify,
     known_country,
 )
 from .coordinator import ParcelCoordinator
@@ -241,6 +242,14 @@ async def async_get_config_entry_diagnostics(
             "vms": sum(1 for g in daten.get("guests") or [] if g["type"] == "qemu"),
             "container": sum(1 for g in daten.get("guests") or [] if g["type"] == "lxc"),
             "storages": len(daten.get("storages") or []),
+        }
+    if is_spotify(entry):
+        # Ohne Tokens, Name und Kennung.
+        return {
+            "integration_version": VERSION,
+            "home_assistant_version": HA_VERSION,
+            "typ": "spotify",
+            "geladen": getattr(entry, "runtime_data", None) is not None,
         }
     if is_claude(entry):
         # Ohne Tokens, Name und E-Mail: nur, ob und was Claude liefert.

@@ -51,7 +51,6 @@ CONF_ACCOUNT_NAME = "account_name"
 CONF_ACCOUNT_EMAIL = "account_email"
 CONF_SUBSCRIPTION_LEVEL = "subscription_level"
 
-OLD_DOMAIN = "hass_claude_usage"
 TIMEOUT = aiohttp.ClientTimeout(total=15)
 
 # (Schlüssel, Name, Einheit, Symbol, Geräteklasse). Namen und Schlüssel wie in der

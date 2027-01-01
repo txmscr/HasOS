@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
+import logging
 import re
 import secrets
-import time
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 import voluptuous as vol
+from aiohttp import ClientError
 from homeassistant.config_entries import (
     SOURCE_REAUTH,
     ConfigEntry,
-    ConfigFlow,
     ConfigFlowResult,
     OptionsFlow,
 )
@@ -21,6 +21,7 @@ from homeassistant.data_entry_flow import section
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.config_entry_oauth2_flow import AbstractOAuth2FlowHandler
 from homeassistant.helpers.selector import (
     BooleanSelector,
     EntitySelector,
@@ -58,14 +59,11 @@ from .carriers.dhl import DhlCarrier
 from .carriers.track17 import Track17Client
 from .carriers.ups import ApiBudget, UpsCarrier
 from .claude_usage import (
-    CONF_ACCESS_TOKEN,
     CONF_ACCOUNT_EMAIL,
     CONF_ACCOUNT_ID,
     CONF_ACCOUNT_NAME,
-    CONF_EXPIRES_AT,
     CONF_REFRESH_TOKEN,
     CONF_SUBSCRIPTION_LEVEL,
-    OLD_DOMAIN,
     account_title,
     authorize_url,
     exchange_code,
@@ -175,11 +173,13 @@ from .const import (
     TYP_ABFALL,
     TYP_CLAUDE,
     TYP_PROXMOX,
+    TYP_SPOTIFY,
     entry_country,
     is_abfall,
     is_claude,
     is_parcel,
     is_proxmox,
+    is_spotify,
     known_country,
 )
 from .mail.imap import (
@@ -203,6 +203,8 @@ from .proxmox import (
     ProxmoxError,
     clean_host,
 )
+from .spotify import API as SPOTIFY_API
+from .spotify import SCOPES as SPOTIFY_SCOPES
 
 _COUNTRY = SelectSelector(
     SelectSelectorConfig(
@@ -747,8 +749,10 @@ async def _check_track17(hass, key: str) -> str | None:
     return None
 
 
-class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
+class ParcelTrackerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
     """Handle setup."""
+
+    DOMAIN = DOMAIN
 
     VERSION = 1
     _abfall_anbieter: str = DEFAULT_ANBIETER
@@ -764,9 +768,9 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Paketverfolgung (einmal), Abfallkalender (je Adresse einer), Claude-Nutzung."""
         options = (
-            ["abfall", "claude", "proxmox"]
+            ["abfall", "claude", "proxmox", "spotify"]
             if self._parcel_entries()
-            else ["pakete", "abfall", "claude", "proxmox"]
+            else ["pakete", "abfall", "claude", "proxmox", "spotify"]
         )
         return self.async_show_menu(step_id="user", menu_options=options)
 
@@ -800,11 +804,24 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        if is_spotify(self._get_reauth_entry()):
+            return await self.async_step_spotify_reauth()
         if is_claude(self._get_reauth_entry()):
             return await self.async_step_claude_login()
         if is_proxmox(self._get_reauth_entry()):
             return await self.async_step_proxmox_reauth()
         return await self.async_step_reauth_confirm()
+
+    async def async_step_spotify_reauth(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is None:
+            return self.async_show_form(step_id="spotify_reauth")
+        return await self.async_step_pick_implementation(
+            user_input={
+                "implementation": self._get_reauth_entry().data["auth_implementation"]
+            }
+        )
 
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
@@ -831,23 +848,9 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
     _claude_challenge: str = ""
     _claude_state: str = ""
 
-    def _old_claude_entries(self) -> list[ConfigEntry]:
-        """Einträge der bisherigen Integration „Claude Usage“, die noch nicht übernommen sind."""
-        done = {e.unique_id for e in self._async_current_entries()}
-        return [
-            e for e in self.hass.config_entries.async_entries(OLD_DOMAIN)
-            if e.data.get(CONF_ACCESS_TOKEN)
-            and f"claude_{e.data.get(CONF_ACCOUNT_ID) or e.entry_id}" not in done
-        ]
-
     async def async_step_claude(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Neu anmelden oder die Anmeldung der bisherigen Integration übernehmen."""
-        if self._old_claude_entries():
-            return self.async_show_menu(
-                step_id="claude", menu_options=["claude_login", "claude_import"]
-            )
         return await self.async_step_claude_login()
 
     def _claude_data(
@@ -910,45 +913,42 @@ class ParcelTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def async_step_claude_import(
+    # ----- Spotify (eigene Anmeldung über Application Credentials) -----
+
+    @property
+    def logger(self) -> logging.Logger:
+        return logging.getLogger(__name__)
+
+    @property
+    def extra_authorize_data(self) -> dict[str, Any]:
+        return {"scope": " ".join(SPOTIFY_SCOPES), "show_dialog": "true"}
+
+    async def async_step_spotify(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Die Anmeldung der bisherigen Integration übernehmen (und diese entfernen)."""
-        olds = self._old_claude_entries()
-        if not olds:
-            return self.async_abort(reason="claude_nothing_to_import")
-        old = olds[0]
-        if user_input is not None:
-            data = old.data
-            account_id = data.get(CONF_ACCOUNT_ID) or old.entry_id
-            account = (
-                account_id,
-                data.get(CONF_ACCOUNT_NAME),
-                data.get(CONF_ACCOUNT_EMAIL),
-                data.get(CONF_SUBSCRIPTION_LEVEL),
+        return await self.async_step_pick_implementation()
+
+    async def async_oauth_create_entry(self, data: dict[str, Any]) -> ConfigFlowResult:
+        try:
+            antwort = await async_get_clientsession(self.hass).get(
+                f"{SPOTIFY_API}v1/me",
+                headers={"Authorization": f"Bearer {data['token']['access_token']}"},
             )
-            tokens = {
-                "access_token": data[CONF_ACCESS_TOKEN],
-                "refresh_token": data.get(CONF_REFRESH_TOKEN, ""),
-                "expires_in": max(0, int(data.get(CONF_EXPIRES_AT, 0) - time.time())),
-            }
-            await self.async_set_unique_id(f"claude_{account_id}")
-            self._abort_if_unique_id_configured()
-            # Erst die alte Integration entfernen: Sie hält die Entitäts-IDs. Danach bekommen
-            # die neuen Sensoren dieselben IDs, Dashboards und Verlauf laufen weiter.
-            if user_input.get("remove_old", True):
-                await self.hass.config_entries.async_remove(old.entry_id)
-            return self.async_create_entry(
-                title=account_title(account[1], account[3]),
-                data=self._claude_data(tokens, account),
-                options={CONF_CLAUDE_INTERVAL: DEFAULT_CLAUDE_INTERVAL},
-            )
-        return self.async_show_form(
-            step_id="claude_import",
-            data_schema=vol.Schema({vol.Required("remove_old", default=True): BooleanSelector()}),
-            description_placeholders={
-                "konto": str(old.data.get(CONF_ACCOUNT_NAME) or old.title)
-            },
+            if antwort.status == 403:
+                return self.async_abort(reason="spotify_forbidden")
+            antwort.raise_for_status()
+            konto = await antwort.json()
+            nutzer = konto["id"]
+        except (ClientError, TimeoutError, ValueError, KeyError):
+            return self.async_abort(reason="spotify_cannot_connect")
+        await self.async_set_unique_id(f"spotify_{nutzer}")
+        daten = {CONF_TYP: TYP_SPOTIFY, **data}
+        if self.source == SOURCE_REAUTH:
+            self._abort_if_unique_id_mismatch(reason="spotify_wrong_account")
+            return self.async_update_reload_and_abort(self._get_reauth_entry(), data=daten)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(
+            title=f"Spotify ({konto.get('display_name') or nutzer})", data=daten
         )
 
     # ----- Proxmox VE (Cluster oder einzelner Host, API-Token) -----

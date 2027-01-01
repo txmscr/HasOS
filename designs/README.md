@@ -22,7 +22,14 @@ Jedes Design hat feste Farben: Pop-ups, Blöcke, Graphen und Statusfarben werden
 - **Nur für eine Ansicht:** Dashboard → Stift → bei der Ansicht den Stift → Feld **Design** → „HasOS …“ wählen (so kann eine Ansicht z. B. Silence sein, die andere Tec).
 - **Für alle Nutzer als Standard:** Einstellungen → Dashboards bzw. Profil → Standard-Theme.
 
-Die Karten folgen dem gewählten Theme automatisch. Sie erscheinen nach dem Neustart von Home Assistant und einem Neuladen der Seite (Strg+F5).
+Die Karten folgen dem gewählten Theme automatisch.
+
+HasOS legt die Themes beim Start als eigene Datei `/config/themes/hasos.yaml` an und löscht sie, wenn du HasOS entfernst. Damit Home Assistant sie liest, muss in der `configuration.yaml` stehen (bei den meisten Installationen schon vorhanden):
+
+```yaml
+frontend:
+  themes: !include_dir_merge_named themes
+```
 
 **Als Entität:** Wer lieber eine Auswahlliste mit Automationen schalten möchte: Die Entität **„HasOS Design“** (`select.hasos_design`) steht unter Einstellungen → Geräte & Dienste → Entitäten (dort ggf. den Filter „Kategorie“ so stellen, dass Konfigurations-Entitäten sichtbar sind, oder nach „HasOS Design“ suchen). Ein gewähltes Theme „HasOS …“ hat Vorrang vor der Entität.
 

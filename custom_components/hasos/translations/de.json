@@ -8,7 +8,8 @@
           "pakete": "Paketverfolgung",
           "abfall": "Abfallkalender (Abfuhrtermine)",
           "claude": "Claude-Nutzung (Abo-Limits)",
-          "proxmox": "Proxmox VE (VMs, Container, Speicher)"
+          "proxmox": "Proxmox VE (VMs, Container, Speicher)",
+          "spotify": "Spotify (für die Spotify-Karte)"
         }
       },
       "pakete": {
@@ -69,25 +70,11 @@
           "dhl_api_key": "DHL-API-Key"
         }
       },
-      "claude": {
-        "title": "Claude-Nutzung",
-        "menu_options": {
-          "claude_login": "Bei Claude anmelden",
-          "claude_import": "Anmeldung der Integration „Claude Usage“ übernehmen"
-        }
-      },
       "claude_login": {
         "title": "Claude-Nutzung: Anmelden",
         "description": "1. Öffne [die Anmeldung bei Claude]({url}) und erlaube den Zugriff.\n2. Kopiere den danach angezeigten Code und füge ihn unten ein.\n\nHasOS liest nur deinen Verbrauch (Berechtigung „user:profile“). Die Anmeldung bleibt in Home Assistant.",
         "data": {
           "auth_code": "Code von Claude"
-        }
-      },
-      "claude_import": {
-        "title": "Claude-Nutzung: Übernehmen",
-        "description": "Die Anmeldung von „Claude Usage“ ({konto}) wird weiterverwendet, du musst dich nicht neu anmelden. Wird die alte Integration hier entfernt, bekommen die neuen Sensoren dieselben Entitäts-IDs, Dashboards und Verlauf laufen weiter. Danach kannst du „Claude Usage“ in HACS deinstallieren.",
-        "data": {
-          "remove_old": "Alte Integration entfernen (empfohlen)"
         }
       },
       "proxmox": {
@@ -112,6 +99,16 @@
           "pve_token_id": "Token-ID (Benutzer@Realm!Name)",
           "pve_secret": "Token-Secret"
         }
+      },
+      "pick_implementation": {
+        "title": "Anmeldeverfahren wählen",
+        "data": {
+          "implementation": "Anmeldeverfahren wählen"
+        }
+      },
+      "spotify_reauth": {
+        "title": "Spotify: neu anmelden",
+        "description": "Die Anmeldung ist abgelaufen. Mit „OK“ meldest du dich neu bei Spotify an."
       }
     },
     "error": {
@@ -131,11 +128,22 @@
     },
     "abort": {
       "single_instance_allowed": "HasOS ist bereits eingerichtet.",
-      "reauth_successful": "API-Key aktualisiert.",
+      "reauth_successful": "Wieder bei Spotify angemeldet.",
       "abfall_cannot_connect": "Der Entsorger ist gerade nicht erreichbar. Versuch es später noch einmal.",
       "already_configured": "Diese Adresse ist schon eingerichtet.",
-      "claude_nothing_to_import": "Keine Integration „Claude Usage“ mehr zum Übernehmen.",
-      "claude_reauth_done": "Wieder bei Claude angemeldet."
+      "claude_reauth_done": "Wieder bei Claude angemeldet.",
+      "spotify_forbidden": "Spotify hat das Konto abgelehnt. Der Besitzer der Spotify-App braucht Premium, weitere Konten müssen im Spotify-Entwicklerportal unter „User Management“ eingetragen sein.",
+      "spotify_cannot_connect": "Spotify ist nicht erreichbar. Versuche es noch einmal.",
+      "spotify_wrong_account": "Das ist ein anderes Spotify-Konto. Melde dich mit dem Konto dieses Eintrags an.",
+      "missing_configuration": "Trage zuerst die Spotify-App-Zugangsdaten ein (siehe HasOS-README).",
+      "missing_credentials": "Trage zuerst die Spotify-App-Zugangsdaten ein (siehe HasOS-README).",
+      "authorize_url_timeout": "Zeitüberschreitung beim Erstellen des Anmelde-Links.",
+      "no_url_available": "Keine Home-Assistant-Adresse verfügbar.",
+      "user_rejected_authorize": "Anmeldung abgebrochen: {error}",
+      "oauth_error": "Ungültige Antwort von Spotify.",
+      "oauth_failed": "Anmeldung fehlgeschlagen.",
+      "oauth_timeout": "Zeitüberschreitung bei der Anmeldung.",
+      "oauth_unauthorized": "Spotify hat die App-Zugangsdaten abgelehnt."
     },
     "create_entry": {
       "default": "Seite einmal neu laden, dann im Dashboard die Karte „HasOS“ hinzufügen.",
@@ -801,5 +809,8 @@
         }
       }
     }
+  },
+  "application_credentials": {
+    "description": "Lege unter developer.spotify.com/dashboard eine App an (API: Web API) mit der Redirect-URI https://my.home-assistant.io/redirect/oauth und trage Client-ID und Client-Secret ein. Dieselbe App wie für die Spotify-Integration geht auch."
   }
 }

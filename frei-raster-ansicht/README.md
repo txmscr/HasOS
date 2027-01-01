@@ -2,7 +2,7 @@
 
 Ein eigener **Ansichtstyp** für Home-Assistant-Dashboards. Du fügst Karten wie gewohnt über „+“ hinzu und schiebst sie im Bearbeitungsmodus **frei auf ein feines Raster**. Lücken sind erlaubt, nichts rutscht automatisch zusammen, und die Karten sind bei jeder Fenstergröße gleich groß.
 
-**Aktuelle Version:** 3.5.0
+**Aktuelle Version:** 3.5.1
 
 ## Schnellstart
 
@@ -50,7 +50,7 @@ views:
 
 1. Kopiere `frei-raster-ansicht.js` nach **`/config/www/frei-raster-ansicht.js`**. Der Ordner `www` erscheint in Home Assistant als `/local/`.
 2. Öffne in Home Assistant **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen → Ressource hinzufügen**.
-   - URL: `/local/frei-raster-ansicht.js?v=3.5.0`
+   - URL: `/local/frei-raster-ansicht.js?v=3.5.1`
    - Ressourcentyp: **JavaScript-Modul**
 3. Leere den Browser-Cache: am PC mit **Strg + F5**, in der Companion-App unter **Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen**, danach die App neu starten.
 4. Öffne das Dashboard → Stift → Stift an der gewünschten Ansicht → **⋮ → Im YAML-Editor bearbeiten** und setze `type: custom:frei-raster-ansicht` (siehe Beispiel unten).
@@ -158,6 +158,9 @@ Die Schlüssel sind bewusst deutsch. `x`/`y` würden nicht funktionieren, weil H
 Das Kamerabild ist in den Vorschaubildern unkenntlich gemacht.
 
 ## Changelog
+
+### 3.5.1
+- Die Designs werden nicht mehr im Browser in die Theme-Liste von Home Assistant geschrieben; die Themes „HasOS …“ liefert die Integration als Datei.
 
 ### 3.5.0
 - Karten füllen ihren Rasterkasten exakt aus, der Abstand ist dadurch oben, unten und seitlich überall gleich

@@ -1,60 +1,80 @@
-"""Offer the four HasOS designs as Home-Assistant themes.
+"""Die vier HasOS-Designs als Home-Assistant-Themes in /config/themes/hasos.yaml.
 
-The themes appear in the profile (Theme), in a view's "Design" and in every other theme
-picker. The cards read the variable ``--hasos-design`` of the active theme and follow it.
-The frontend keeps its themes in ``hass.data["frontend_themes"]``; a "Reload themes" replaces
-that dict, so the themes are put back when the frontend announces ``themes_updated``.
+HasOS schreibt eine eigene Datei. Sie erscheint in der Theme-Auswahl, wenn die
+configuration.yaml die Zeile ``frontend: themes: !include_dir_merge_named themes`` enthält
+(bei neueren Installationen Standard). Beim Entfernen von HasOS wird sie gelöscht.
 """
 
 from __future__ import annotations
 
-import json
 import logging
 from pathlib import Path
-from typing import Any
 
-from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 
 _LOGGER = logging.getLogger(__name__)
 
 THEMES_FILE = Path(__file__).parent / "themes.json"
-DATA_FRONTEND_THEMES = "frontend_themes"
-EVENT_THEMES_UPDATED = "themes_updated"
+MARKE = "# Von HasOS erzeugt und beim Entfernen gelöscht. Nicht von Hand ändern.\n"
 
 
-def load_themes() -> dict[str, dict[str, str]]:
-    """The themes (name -> variables) written by scripts/themes-export.mjs (blocking)."""
-    return json.loads(THEMES_FILE.read_text(encoding="utf-8"))
+def load_themes() -> str:
+    """Inhalt der Theme-Datei (JSON ist gültiges YAML; blockierend)."""
+    return MARKE + THEMES_FILE.read_text(encoding="utf-8")
 
 
-@callback
-def install_themes(hass: HomeAssistant, themes: dict[str, dict[str, str]]) -> bool:
-    """Add our themes to the frontend's. True when something was added (clients are told)."""
-    known: Any = hass.data.get(DATA_FRONTEND_THEMES)
-    if not isinstance(known, dict):
+def _ziel(hass: HomeAssistant) -> Path:
+    return Path(hass.config.path("themes", "hasos.yaml"))
+
+
+def _schreiben(ziel: Path) -> bool:
+    inhalt = load_themes()
+    if ziel.is_file() and ziel.read_text(encoding="utf-8") == inhalt:
         return False
-    added = False
-    for name, values in themes.items():
-        if name not in known:
-            known[name] = values
-            added = True
-    if added:
-        hass.bus.async_fire(EVENT_THEMES_UPDATED)
-    return added
+    ziel.parent.mkdir(exist_ok=True)
+    ziel.write_text(inhalt, encoding="utf-8")
+    return True
+
+
+def _loeschen(ziel: Path) -> bool:
+    # Nur die eigene Datei: eine gleichnamige von Hand angelegte bleibt.
+    if not ziel.is_file() or not ziel.read_text(encoding="utf-8").startswith(MARKE):
+        return False
+    ziel.unlink()
+    return True
+
+
+async def _neu_laden(hass: HomeAssistant) -> None:
+    if hass.services.has_service("frontend", "reload_themes"):
+        await hass.services.async_call("frontend", "reload_themes")
 
 
 async def async_setup_themes(hass: HomeAssistant) -> None:
-    """Install the themes now, and again after the frontend or a reload replaced its themes."""
+    """Theme-Datei anlegen oder aktualisieren."""
+    ziel = _ziel(hass)
     try:
-        themes = await hass.async_add_executor_job(load_themes)
+        # Eine fremde hasos.yaml nicht überschreiben.
+        if await hass.async_add_executor_job(_fremd, ziel):
+            _LOGGER.warning("%s gehört nicht HasOS und bleibt unverändert", ziel)
+            return
+        geschrieben = await hass.async_add_executor_job(_schreiben, ziel)
     except (OSError, ValueError) as err:
-        _LOGGER.warning("Could not read the HasOS themes (%s)", err)
+        _LOGGER.warning("Could not write the HasOS themes (%s)", err)
         return
+    if geschrieben:
+        await _neu_laden(hass)
 
-    @callback
-    def _again(_event: Event | None = None) -> None:
-        install_themes(hass, themes)
 
-    _again()
-    hass.bus.async_listen(EVENT_THEMES_UPDATED, _again)
-    hass.bus.async_listen_once("homeassistant_started", _again)
+def _fremd(ziel: Path) -> bool:
+    return ziel.is_file() and not ziel.read_text(encoding="utf-8").startswith(MARKE)
+
+
+async def async_remove_themes(hass: HomeAssistant) -> None:
+    """Theme-Datei löschen, wenn HasOS entfernt wird."""
+    try:
+        geloescht = await hass.async_add_executor_job(_loeschen, _ziel(hass))
+    except (OSError, ValueError) as err:
+        _LOGGER.warning("Could not remove the HasOS themes (%s)", err)
+        return
+    if geloescht:
+        await _neu_laden(hass)

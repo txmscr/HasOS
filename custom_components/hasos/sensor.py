@@ -32,7 +32,10 @@ def _iso(value) -> str | None:
 
 # Unique-id suffixes of the fixed sensors (everything else is a parcel number).
 _FIXED = frozenset(
-    {"today", "active", "possible", "delivered_today", "awaiting_pickup", "track17_quota"}
+    {
+        "today", "active", "possible", "delivered_today", "awaiting_pickup", "track17_quota",
+        "orders",
+    }
 )
 
 

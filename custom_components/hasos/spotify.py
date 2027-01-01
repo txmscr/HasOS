@@ -1,13 +1,13 @@
 """Spotify-Zusatz für die Spotify-Karte.
 
-Nutzt die Anmeldung der offiziellen Spotify-Integration von Home Assistant (kein eigenes
-Konto, kein eigener Schlüssel) und bietet der Karte über WebSocket, was der media_player
-von Spotify nicht kann: Suche, Warteschlange, alle Spotify-Connect-Geräte mit Lautstärke,
-Abspielen auf einem bestimmten Gerät (auch ab einem Titel in einer Playlist), Anhängen an
-die Warteschlange und einen Einschlaf-Timer.
+HasOS meldet sich selbst bei Spotify an (Home Assistant „Application Credentials“, eigener
+Eintrag je Konto) und bietet der Karte über WebSocket, was der media_player von Spotify
+nicht kann: Suche, Warteschlange, alle Spotify-Connect-Geräte mit Lautstärke, Abspielen auf
+einem bestimmten Gerät (auch ab einem Titel in einer Playlist), Anhängen an die
+Warteschlange, die Bibliothek und einen Einschlaf-Timer.
 
 Die Karte schickt die Entität des Spotify-Players mit (media_player.spotify_…); daraus
-wird der passende Eintrag der Spotify-Integration gesucht.
+wird das passende Konto gesucht. Die Spotify-Integration selbst wird nicht angefasst.
 """
 
 from __future__ import annotations
@@ -19,16 +19,39 @@ from datetime import timedelta
 from typing import Any
 
 import voluptuous as vol
+from aiohttp import ClientError
 from homeassistant.components import websocket_api
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.components.application_credentials import AuthorizationServer
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryNotReady,
+    HomeAssistantError,
+)
+from homeassistant.helpers import config_entry_oauth2_flow
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
+from .const import DOMAIN, is_spotify
+
 _LOGGER = logging.getLogger(__name__)
 
-SPOTIFY = "spotify"
+API = "https://api.spotify.com/"
+AUTHORIZE_URL = "https://accounts.spotify.com/authorize"
+TOKEN_URL = "https://accounts.spotify.com/api/token"
+SCOPES = (
+    "user-read-playback-state",
+    "user-modify-playback-state",
+    "user-read-playback-position",
+    "user-read-recently-played",
+    "user-library-read",
+    "user-top-read",
+    "user-follow-read",
+    "playlist-read-private",
+    "playlist-read-collaborative",
+)
 STD_TYPEN = ["track", "album", "artist", "playlist"]
 SUCH_TYPEN = ["track", "album", "artist", "playlist", "show", "episode"]
 # Spotify erlaubt für Apps im Entwicklungsmodus höchstens 10 Treffer je Art.
@@ -37,28 +60,69 @@ DATA_TIMER = "hasos_spotify_timer"
 
 
 class SpotifyFehlt(Exception):
-    """Keine geladene Spotify-Integration zur Entität."""
+    """Keine geladene Spotify-Anmeldung in HasOS."""
 
 
-def _eintrag(hass: HomeAssistant, entity_id: str | None):
-    """Der Eintrag der Spotify-Integration zur Entität (oder der erste geladene)."""
-    eintraege = [
-        e for e in hass.config_entries.async_entries(SPOTIFY)
-        if e.state is ConfigEntryState.LOADED and getattr(e, "runtime_data", None) is not None
-    ]
-    if entity_id:
-        reg = er.async_get(hass).async_get(entity_id)
-        if reg is not None and reg.config_entry_id:
-            for e in eintraege:
-                if e.entry_id == reg.config_entry_id:
-                    return e
-    if eintraege:
-        return eintraege[0]
-    raise SpotifyFehlt("Die Spotify-Integration ist nicht eingerichtet oder nicht geladen")
+class SpotifyKonto:
+    """Ein in HasOS angemeldetes Spotify-Konto."""
+
+    def __init__(self, session: config_entry_oauth2_flow.OAuth2Session) -> None:
+        self.session = session
+
+    async def anfrage(
+        self, methode: str, pfad: str, params: dict | None = None, daten: dict | None = None
+    ) -> dict:
+        antwort = await self.session.async_request(
+            methode, API + pfad, params=params, json=daten
+        )
+        text = await antwort.text()
+        if antwort.status >= 400:
+            try:
+                meldung = json.loads(text)["error"]["message"]
+            except (ValueError, KeyError, TypeError):
+                meldung = text[:200]
+            raise HomeAssistantError(f"Spotify {antwort.status}: {meldung}")
+        # Befehle antworten leer oder mit einer reinen Kennung, nur Abfragen liefern JSON.
+        if methode != "GET" or not text:
+            return {}
+        return json.loads(text)
 
 
-def _client(eintrag):
-    return eintrag.runtime_data.coordinator.client
+async def async_get_authorization_server(hass: HomeAssistant) -> AuthorizationServer:
+    return AuthorizationServer(authorize_url=AUTHORIZE_URL, token_url=TOKEN_URL)
+
+
+async def async_setup_spotify(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Anmeldung eines Kontos laden und den Zugriffsschlüssel prüfen."""
+    try:
+        implementation = (
+            await config_entry_oauth2_flow.async_get_config_entry_implementation(hass, entry)
+        )
+    except (ValueError, config_entry_oauth2_flow.ImplementationUnavailableError) as err:
+        raise ConfigEntryNotReady(f"Spotify-Zugangsdaten fehlen: {err}") from err
+    session = config_entry_oauth2_flow.OAuth2Session(hass, entry, implementation)
+    try:
+        await session.async_ensure_token_valid()
+    except ClientError as err:
+        status = getattr(err, "status", None)
+        if status is not None and 400 <= status < 500 and status != 429:
+            raise ConfigEntryAuthFailed("Spotify-Anmeldung abgelaufen") from err
+        raise ConfigEntryNotReady(f"Spotify nicht erreichbar: {err}") from err
+    entry.runtime_data = SpotifyKonto(session)
+
+
+def _eintrag(hass: HomeAssistant, entity_id: str | None) -> ConfigEntry:
+    """Das HasOS-Konto zum Spotify-Player (oder das erste geladene)."""
+    eintraege = [e for e in hass.config_entries.async_loaded_entries(DOMAIN) if is_spotify(e)]
+    if not eintraege:
+        raise SpotifyFehlt("In HasOS ist noch kein Spotify-Konto angemeldet")
+    reg = er.async_get(hass).async_get(entity_id) if entity_id else None
+    if reg is not None and reg.platform == "spotify":
+        # Der Player der Spotify-Integration trägt die Spotify-Nutzerkennung als unique_id.
+        for e in eintraege:
+            if e.unique_id == f"spotify_{reg.unique_id}":
+                return e
+    return eintraege[0]
 
 
 def _bild(bilder: list | None) -> str | None:
@@ -115,19 +179,23 @@ def geraet(d: dict) -> dict:
 
 
 async def _get(eintrag, pfad: str, params: dict | None = None) -> dict:
-    text = await _client(eintrag)._get(pfad, params=params)
-    return json.loads(text) if text else {}
+    return await eintrag.runtime_data.anfrage("GET", pfad, params)
 
 
-def _auffrischen(hass: HomeAssistant, eintrag) -> None:
+async def _senden(eintrag, methode: str, pfad: str, params=None, daten=None) -> None:
+    await eintrag.runtime_data.anfrage(methode, pfad, params, daten)
+
+
+def _auffrischen(hass: HomeAssistant, entity_id: str | None) -> None:
     """Den Spotify-Player in HA kurz danach neu laden, damit die Karte sofort stimmt."""
+    if not entity_id or hass.states.get(entity_id) is None:
+        return
 
     async def spaeter() -> None:
         await asyncio.sleep(1)
-        data = eintrag.runtime_data
-        await data.coordinator.async_request_refresh()
-        if getattr(data, "devices", None) is not None:
-            await data.devices.async_request_refresh()
+        await hass.services.async_call(
+            "homeassistant", "update_entity", {"entity_id": entity_id}
+        )
 
     hass.async_create_background_task(spaeter(), "hasos_spotify_auffrischen")
 
@@ -159,19 +227,88 @@ async def suchen(eintrag, text: str, typen: list[str], limit: int) -> dict:
     return erg
 
 
-async def bibliothek(hass: HomeAssistant, eintrag, inhalt_id: str, inhalt_typ: str | None) -> dict:
-    """Bibliothek wie media_player/browse_media, aber ohne die Feature-Prüfung des Players.
+# Bereich der Bibliothek: (Titel, Pfad, Parameter, Schlüssel der Liste, Schlüssel im Eintrag)
+_BEREICHE = {
+    "current_user_playlists": ("Playlists", "v1/me/playlists", {"limit": 50}, None, None),
+    "current_user_saved_tracks": ("Lieblingssongs", "v1/me/tracks", {"limit": 50}, None, "track"),
+    "current_user_saved_albums": ("Alben", "v1/me/albums", {"limit": 50}, None, "album"),
+    "current_user_followed_artists": (
+        "Künstler", "v1/me/following", {"type": "artist", "limit": 50}, "artists", None,
+    ),
+    "current_user_saved_shows": ("Podcasts", "v1/me/shows", {"limit": 50}, None, "show"),
+    "current_user_recently_played": (
+        "Zuletzt gehört", "v1/me/player/recently-played", {"limit": 50}, None, "track",
+    ),
+    "current_user_top_tracks": ("Top-Titel", "v1/me/top/tracks", {"limit": 50}, None, None),
+    "current_user_top_artists": ("Top-Künstler", "v1/me/top/artists", {"limit": 50}, None, None),
+}
+_SPIELBAR = ("track", "album", "artist", "playlist", "show", "episode")
 
-    Spielt Spotify auf einem Gerät mit Einschränkungen (z. B. dem Handy), meldet der
-    media_player kein BROWSE_MEDIA mehr und Home Assistant lehnt das Durchsuchen ab.
-    Die Spotify-Integration kann es trotzdem; daher ihre eigene Funktion direkt nutzen.
-    """
-    from homeassistant.components.spotify.browse_media import (  # noqa: PLC0415
-        async_browse_media_internal,
+
+def _zeile(e: dict) -> dict:
+    """Ein element() in der Form von media_player/browse_media (so liest es die Karte)."""
+    return {
+        "title": e["name"],
+        "media_content_id": e["uri"],
+        "media_content_type": f"spotify://{e['art']}",
+        "thumbnail": e["bild"],
+        "can_play": e["art"] in _SPIELBAR,
+        "can_expand": e["art"] not in ("track", "episode"),
+    }
+
+
+def _ordner(titel: str, cid: str, art: str, roh: list, bild: str | None = None) -> dict:
+    kinder = [_zeile(e) for e in (element(d) for d in roh) if e]
+    return {
+        "title": titel,
+        "media_content_id": cid,
+        "media_content_type": f"spotify://{art}",
+        "thumbnail": bild,
+        "can_play": art in _SPIELBAR or art == "current_user_saved_tracks",
+        "can_expand": True,
+        "children": kinder,
+    }
+
+
+async def bibliothek(eintrag, inhalt_id: str, inhalt_typ: str | None) -> dict:
+    """Bibliothek wie media_player/browse_media, auch wenn der Player das gerade nicht kann."""
+    art = (inhalt_typ or "").removeprefix("spotify://")
+    if inhalt_id in _BEREICHE:
+        titel, pfad, params, liste, feld = _BEREICHE[inhalt_id]
+        data = await _get(eintrag, pfad, params)
+        if liste:
+            data = data.get(liste) or {}
+        roh = [(x or {}).get(feld) if feld else x for x in data.get("items") or []]
+        return _ordner(titel, inhalt_id, inhalt_id, roh)
+
+    teile = inhalt_id.split(":")
+    if len(teile) == 3 and teile[0] == "spotify" and teile[2].isalnum():
+        art, kennung = teile[1], teile[2]
+    else:
+        raise HomeAssistantError(f"Unbekannter Inhalt: {inhalt_id}")
+
+    if art == "playlist":
+        kopf = await _get(eintrag, f"v1/playlists/{kennung}")
+        data = await _get(eintrag, f"v1/playlists/{kennung}/items", {"limit": 50})
+        roh = [(x or {}).get("item") or (x or {}).get("track") for x in data.get("items") or []]
+    elif art == "album":
+        kopf = await _get(eintrag, f"v1/albums/{kennung}")
+        # Titel eines Albums haben kein eigenes Bild und keinen Album-Verweis.
+        album = {k: kopf.get(k) for k in ("name", "uri", "images")}
+        roh = [{**t, "album": album} for t in (kopf.get("tracks") or {}).get("items") or [] if t]
+    elif art == "artist":
+        kopf = await _get(eintrag, f"v1/artists/{kennung}")
+        data = await _get(eintrag, f"v1/artists/{kennung}/albums", {"limit": 10})
+        roh = data.get("items") or []
+    elif art == "show":
+        kopf = await _get(eintrag, f"v1/shows/{kennung}")
+        data = await _get(eintrag, f"v1/shows/{kennung}/episodes", {"limit": 50})
+        roh = data.get("items") or []
+    else:
+        raise HomeAssistantError(f"Unbekannter Inhalt: {inhalt_id}")
+    return _ordner(
+        kopf.get("name") or "", inhalt_id, art, roh, _bild(kopf.get("images"))
     )
-
-    erg = await async_browse_media_internal(hass, _client(eintrag), inhalt_typ, inhalt_id)
-    return erg.as_dict()
 
 
 # ---------------------------------------------------------------- Befehle
@@ -193,11 +330,13 @@ async def abspielen(
     elif uris:
         payload["uris"] = uris
     params = {"device_id": device_id} if device_id else None
-    await _client(eintrag)._put("v1/me/player/play", payload or None, params=params)
+    await _senden(eintrag, "PUT", "v1/me/player/play", params, payload or None)
 
 
 async def uebertragen(eintrag, device_id: str, spielen: bool) -> None:
-    await _client(eintrag)._put("v1/me/player", {"device_ids": [device_id], "play": spielen})
+    await _senden(
+        eintrag, "PUT", "v1/me/player", daten={"device_ids": [device_id], "play": spielen}
+    )
 
 
 # ---------------------------------------------------------------- Einschlaf-Timer
@@ -215,7 +354,9 @@ def timer_info(hass: HomeAssistant, eintrag) -> dict:
     return {"ende": t["ende"].isoformat(), "rest": rest}
 
 
-def timer_setzen(hass: HomeAssistant, eintrag, minuten: float) -> dict:
+def timer_setzen(
+    hass: HomeAssistant, eintrag, minuten: float, entity_id: str | None = None
+) -> dict:
     timer = _timer(hass)
     alt = timer.pop(eintrag.entry_id, None)
     if alt:
@@ -229,10 +370,10 @@ def timer_setzen(hass: HomeAssistant, eintrag, minuten: float) -> dict:
 
         async def pause() -> None:
             try:
-                await _client(eintrag)._put("v1/me/player/pause")
+                await _senden(eintrag, "PUT", "v1/me/player/pause")
             except Exception as err:  # noqa: BLE001 – nur protokollieren
                 _LOGGER.warning("Einschlaf-Timer: Pause fehlgeschlagen: %s", err)
-            _auffrischen(hass, eintrag)
+            _auffrischen(hass, entity_id)
 
         hass.async_create_task(pause(), "hasos_spotify_timer")
 
@@ -274,7 +415,7 @@ ENT = {vol.Optional("entity_id"): str}
 @websocket_api.websocket_command({vol.Required("type"): "hasos/spotify/status", **ENT})
 @websocket_api.async_response
 async def ws_status(hass: HomeAssistant, connection, msg: dict) -> None:
-    """Ob die Zusatz-Funktionen gehen (Spotify geladen), und der Einschlaf-Timer."""
+    """Ob die Zusatz-Funktionen gehen (Konto angemeldet), und der Einschlaf-Timer."""
     try:
         eintrag = _eintrag(hass, msg.get("entity_id"))
     except SpotifyFehlt:
@@ -291,7 +432,7 @@ async def ws_status(hass: HomeAssistant, connection, msg: dict) -> None:
 async def ws_bibliothek(hass: HomeAssistant, connection, msg: dict) -> None:
     await _ausfuehren(
         hass, connection, msg,
-        lambda e: bibliothek(hass, e, msg["media_content_id"], msg.get("media_content_type")),
+        lambda e: bibliothek(e, msg["media_content_id"], msg.get("media_content_type")),
     )
 
 
@@ -343,7 +484,7 @@ async def ws_abspielen(hass: HomeAssistant, connection, msg: dict) -> None:
     async def fn(e):
         await abspielen(e, msg.get("device_id"), msg.get("context_uri"), msg.get("uris"),
                         msg.get("offset_uri"))
-        _auffrischen(hass, e)
+        _auffrischen(hass, msg.get("entity_id"))
 
     await _ausfuehren(hass, connection, msg, fn)
 
@@ -355,7 +496,10 @@ async def ws_abspielen(hass: HomeAssistant, connection, msg: dict) -> None:
 @websocket_api.async_response
 async def ws_anhaengen(hass: HomeAssistant, connection, msg: dict) -> None:
     async def fn(e):
-        await _client(e).add_to_queue(msg["uri"], msg.get("device_id"))
+        params = {"uri": msg["uri"]}
+        if msg.get("device_id"):
+            params["device_id"] = msg["device_id"]
+        await _senden(e, "POST", "v1/me/player/queue", params)
 
     await _ausfuehren(hass, connection, msg, fn)
 
@@ -368,7 +512,7 @@ async def ws_anhaengen(hass: HomeAssistant, connection, msg: dict) -> None:
 async def ws_uebertragen(hass: HomeAssistant, connection, msg: dict) -> None:
     async def fn(e):
         await uebertragen(e, msg["device_id"], msg["spielen"])
-        _auffrischen(hass, e)
+        _auffrischen(hass, msg.get("entity_id"))
 
     await _ausfuehren(hass, connection, msg, fn)
 
@@ -380,8 +524,10 @@ async def ws_uebertragen(hass: HomeAssistant, connection, msg: dict) -> None:
 @websocket_api.async_response
 async def ws_lautstaerke(hass: HomeAssistant, connection, msg: dict) -> None:
     async def fn(e):
-        await _client(e).set_volume(msg["lautstaerke"], msg["device_id"])
-        _auffrischen(hass, e)
+        await _senden(e, "PUT", "v1/me/player/volume", {
+            "volume_percent": msg["lautstaerke"], "device_id": msg["device_id"],
+        })
+        _auffrischen(hass, msg.get("entity_id"))
 
     await _ausfuehren(hass, connection, msg, fn)
 
@@ -393,6 +539,6 @@ async def ws_lautstaerke(hass: HomeAssistant, connection, msg: dict) -> None:
 @websocket_api.async_response
 async def ws_timer(hass: HomeAssistant, connection, msg: dict) -> None:
     async def fn(e):
-        return timer_setzen(hass, e, msg["minuten"])
+        return timer_setzen(hass, e, msg["minuten"], msg.get("entity_id"))
 
     await _ausfuehren(hass, connection, msg, fn)

@@ -2,7 +2,7 @@
 
 Eine Home-Assistant-Karte für **Spotify**: Die Kachel zeigt **Cover, Titel, Fortschritt, Steuerung, Lautstärke, das aktuelle Gerät** und deine **Playlists zum direkten Antippen**. Ein Tipp öffnet ein Pop-up mit frei anordnenbaren Blöcken: große Wiedergabe, **alle Spotify-Connect-Geräte** (antippen = dort weiterspielen), **Playlists**, **Bibliothek** (Lieblingssongs, Alben, Künstler, Podcasts, Zuletzt gehört, Top-Titel), **Suche**, **Warteschlange**, Favoriten und ein **Einschlaf-Timer**. Playlists, Alben und Künstler öffnen sich mit allen Titeln: einen Titel antippen spielt die Playlist ab dort, das Plus hängt ihn an die Warteschlange.
 
-**Aktuelle Version:** 1.6.5
+**Aktuelle Version:** 1.7.0
 
 | Kachel | Pop-up |
 |:---:|:---:|
@@ -42,7 +42,17 @@ bloecke:
 
 - Die **Spotify-Integration von Home Assistant** (Einstellungen → Geräte & Dienste → Integration hinzufügen → Spotify). Sie legt `media_player.spotify_…` an.
 - **Spotify Premium** (Spotify erlaubt das Steuern nur mit Premium).
-- Die **HasOS-Integration ab 2.10.0** für Suche, Warteschlange, die Geräte-Liste mit Typ und Lautstärke, das Abspielen auf einem bestimmten Gerät und den Einschlaf-Timer. Sie nutzt dafür die Anmeldung der Spotify-Integration, du musst nichts extra einrichten. Ohne sie gehen Wiedergabe, Geräte (aus der Quellen-Liste), Playlists, Bibliothek und Favoriten trotzdem.
+- Für Suche, Warteschlange, die Geräte-Liste mit Typ und Lautstärke, die Bibliothek, das Abspielen auf einem bestimmten Gerät und den Einschlaf-Timer: eine **Spotify-Anmeldung in HasOS** (siehe unten). Ohne sie gehen Wiedergabe, Geräte (aus der Quellen-Liste), Playlists, Bibliothek und Favoriten trotzdem über die Spotify-Integration.
+
+### Spotify in HasOS anmelden (einmalig)
+
+1. Auf [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) deine Spotify-App öffnen. Die App, die du für die Spotify-Integration angelegt hast, reicht. Sonst **Create app**, API **Web API**.
+2. Als Redirect-URI muss `https://my.home-assistant.io/redirect/oauth` eingetragen sein. Unter **Settings** findest du **Client ID** und **Client secret**.
+3. In Home Assistant: **Einstellungen → Geräte & Dienste → Integration hinzufügen → HasOS → Spotify**.
+4. Beim ersten Mal fragt Home Assistant nach Name, Client-ID und Client-Secret (Anwendungs-Anmeldedaten). Eintragen, dann bei Spotify **Zustimmen**.
+5. Dashboard neu laden (**Strg + F5**).
+
+Weitere Konten: Schritt 3 wiederholen. Spotify lässt neben dir höchstens fünf weitere Nutzer je App zu, die im Entwicklerportal unter **User Management** stehen müssen. Playlists von anderen Leuten kann Spotify für solche Apps sperren, dann steht in der Karte eine Fehlermeldung.
 
 ## Schnellstart
 
@@ -109,12 +119,12 @@ bloecke:
 
 ## Installation
 
-**Über HACS (empfohlen):** HasOS installieren bzw. auf 2.10.0 oder neuer aktualisieren, Home Assistant neu starten, Strg + F5. Die Karte ist dann unter **+ Karte hinzufügen** verfügbar.
+**Über HACS (empfohlen):** HasOS installieren bzw. aktualisieren, Home Assistant neu starten, Strg + F5. Die Karte ist dann unter **+ Karte hinzufügen** verfügbar.
 
 **Von Hand (nur die Karte, ohne Suche, Warteschlange und Timer):**
 
 1. `spotify-karte.js` nach `/config/www/spotify-karte.js` kopieren.
-2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: `/local/spotify-karte.js?v=1.6.5`, Typ **JavaScript-Modul**.
+2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: `/local/spotify-karte.js?v=1.7.0`, Typ **JavaScript-Modul**.
 3. Browser mit **Strg + F5** neu laden.
 
 ## Einstellungen
@@ -210,6 +220,9 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 
 <details>
 <summary><b>Alle Versionen</b></summary>
+
+### 1.7.0
+- Suche, Warteschlange, Geräte, Bibliothek und Timer laufen über eine eigene Spotify-Anmeldung in HasOS (einmal einrichten, siehe oben); die Spotify-Integration wird nicht mehr mitbenutzt. Die Designs werden nicht mehr im Browser in die Theme-Liste von Home Assistant geschrieben; die Themes „HasOS …“ liefert die Integration als Datei.
 
 ### 1.6.5
 - Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.

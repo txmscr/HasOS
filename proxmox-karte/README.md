@@ -2,7 +2,7 @@
 
 Eine Home-Assistant-Karte für **Proxmox VE**: Hosts, Cluster, VMs, Container und Storages mit Auslastung, Hardware, Snapshots, Backups, Aufgaben und Verlaufsgraphen. Läuft mit einem einzelnen Host, einem Cluster und optional mit Proxmox Backup Server als Backup-Speicher. Die Daten kommen aus der **eigenen Proxmox-Integration von HasOS** (kein HACS-Zusatz nötig).
 
-**Aktuelle Version:** 1.4.5 (benötigt HasOS 2.22.0)
+**Aktuelle Version:** 1.4.6 (benötigt HasOS 2.22.0)
 
 > **Teststand:** Die Karte und die Integration sind mit Mock-Daten im Browser und mit Python-Tests (4970 grün) geprüft, **noch nicht an einem echten Proxmox und in einem echten Home Assistant**. Bitte melde, was nicht passt.
 
@@ -59,7 +59,7 @@ Alles lässt sich ohne YAML einstellen. Die Einstellungen aller HasOS-Karten sin
 Über HACS (HasOS) ist die Karte automatisch dabei. Von Hand:
 
 1. Lade [`proxmox-karte.js`](proxmox-karte.js) herunter und kopiere sie nach **`/config/www/`**.
-2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: URL `/local/proxmox-karte.js?v=1.4.5`, Typ **JavaScript-Modul**.
+2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**: URL `/local/proxmox-karte.js?v=1.4.6`, Typ **JavaScript-Modul**.
 3. Cache leeren: am PC **Strg + F5**, in der Companion-App Frontend-Cache zurücksetzen.
 
 > Bei Updates die Zahl hinter `?v=` erhöhen und den Cache leeren.
@@ -118,6 +118,7 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 <details>
 <summary><b>Alle Versionen</b></summary>
 
+- **1.4.6**: Die Designs werden nicht mehr im Browser in die Theme-Liste von Home Assistant geschrieben; die Themes „HasOS …“ liefert die Integration als Datei.
 - **1.4.5**: Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 - **1.4.4**: Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
 - **1.4.3**: Design **Signal**: Hintergründe wie bei Modern, kein blauer Verlauf mehr auf den Kacheln.

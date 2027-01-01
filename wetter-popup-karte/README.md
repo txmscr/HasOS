@@ -228,6 +228,9 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 <details>
 <summary><b>Alle Versionen</b></summary>
 
+### 1.10.7
+- Die Designs werden nicht mehr im Browser in die Theme-Liste von Home Assistant geschrieben; die Themes „HasOS …“ liefert die Integration als Datei.
+
 ### 1.10.6
 - Design **Signal** und **Silence**: keine Stundenleiste mehr auf der Kachel, sie sieht jetzt aus wie in den anderen Designs.
 

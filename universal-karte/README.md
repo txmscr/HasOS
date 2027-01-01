@@ -2,7 +2,7 @@
 
 Eine Titelkachel für beliebige Karten. Antippen öffnet ein Pop-up, in dem deine Karten im selben 12er-Raster wie auf dem Dashboard liegen. Jede Karte verhält sich wie gewohnt und öffnet ihre eigenen Pop-ups darüber.
 
-**Aktuelle Version:** 1.2.4
+**Aktuelle Version:** 1.2.5
 
 | Kachel | Pop-up |
 |:---:|:---:|
@@ -36,7 +36,7 @@ cards:
 2. Karte hinzufügen → **Universal-Karte**.
 3. Im Editor unten eine Karte auswählen. Über **▸** stellst du Breite, Höhe und die Karte selbst ein.
 
-Ohne HasOS-Paket: `universal-karte.js` nach `/config/www/` kopieren und als Ressource (JavaScript-Modul) `/local/universal-karte.js?v=1.2.4` eintragen.
+Ohne HasOS-Paket: `universal-karte.js` nach `/config/www/` kopieren und als Ressource (JavaScript-Modul) `/local/universal-karte.js?v=1.2.5` eintragen.
 
 ## Einstellungen
 
@@ -132,6 +132,7 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 <details>
 <summary><b>Alle Versionen</b></summary>
 
+- **1.2.5**: Die Designs werden nicht mehr im Browser in die Theme-Liste von Home Assistant geschrieben; die Themes „HasOS …“ liefert die Integration als Datei.
 - **1.2.4**: Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.
 - **1.2.3**: Design **Signal**: Hintergrund von Karten und Pop-ups ist jetzt RGB 20 20 20.
 - **1.2.2**: Design **Signal**: Hintergründe wie bei Modern, kein blauer Verlauf mehr auf den Kacheln.

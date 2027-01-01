@@ -9,7 +9,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.hasos.claude_usage import OLD_DOMAIN, generate_pkce, parse_usage
+from custom_components.hasos.claude_usage import generate_pkce, parse_usage
 from custom_components.hasos.const import CONF_CLAUDE_INTERVAL, CONF_TYP, DOMAIN, TYP_CLAUDE
 
 EXCHANGE = "custom_components.hasos.config_flow.exchange_code"
@@ -117,36 +117,17 @@ async def test_entities_keep_the_old_ids(hass):
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_import_takes_over_and_removes_old(hass):
-    old = MockConfigEntry(
-        domain=OLD_DOMAIN,
-        data={
-            "access_token": "OLD", "refresh_token": "ORT", "expires_at": time.time() + 1000,
-            "account_id": "acc-1", "account_name": "Tim", "subscription_level": "Max",
-        },
-        unique_id="acc-1",
-    )
+async def test_other_integration_is_left_alone(hass):
+    """Eine installierte „Claude Usage“ wird weder gelesen noch angeboten."""
+    old = MockConfigEntry(domain="hass_claude_usage", data={"access_token": "fremd"})
     old.add_to_hass(hass)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
+    quelle = {"source": config_entries.SOURCE_USER}
+    result = await hass.config_entries.flow.async_init(DOMAIN, context=quelle)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "claude"}
     )
-    assert result["type"] is FlowResultType.MENU
-    assert result["menu_options"] == ["claude_login", "claude_import"]
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"next_step_id": "claude_import"}
-    )
-    assert result["step_id"] == "claude_import"
-    with patch("custom_components.hasos.async_setup_entry", return_value=True):
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"remove_old": True}
-        )
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"]["access_token"] == "OLD"
-    assert result["data"]["refresh_token"] == "ORT"
-    assert hass.config_entries.async_get_entry(old.entry_id) is None
+    assert result["step_id"] == "claude_login"
+    assert hass.config_entries.async_get_entry(old.entry_id) is old
 
 
 async def test_options_interval(hass):

@@ -9,7 +9,7 @@ Die Datei `kamera-karte.js` enthält **zwei Karten**:
 | `custom:kamera-karte` | Kachel mit Live-Kamera als Hintergrund. Ein Klick öffnet ein Pop-up mit allen Kameras. |
 | `custom:kamera-bewegung-karte` | Im Dashboard unsichtbar. Bei Bewegung öffnet sich ein Pop-up mit einer Kamera, das nach einer einstellbaren Zeit (Standard 20 s) von selbst schließt. |
 
-**Aktuelle Version:** 1.12.6
+**Aktuelle Version:** 1.12.7
 
 | Kachel | Pop-up |
 |:---:|:---:|
@@ -70,7 +70,7 @@ dauer: 20
 2. Kopiere die Datei nach `/config/www/kamera-karte.js` (z. B. mit dem File-Editor- oder Samba-Add-on).
 3. Öffne in Home Assistant **Einstellungen → Dashboards → ⋮ (oben rechts) → Ressourcen**.
 4. Klicke auf **Ressource hinzufügen** und trage ein:
-   - URL: `/local/kamera-karte.js?v=1.12.6`
+   - URL: `/local/kamera-karte.js?v=1.12.7`
    - Ressourcentyp: **JavaScript-Modul**
 5. Leere den Browser-Cache bzw. lade die Seite mit **Strg + F5** neu (in der Companion-App: Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen).
 6. Füge die Karte im Dashboard über **Karte hinzufügen** hinzu („Kamera-Karte“ bzw. „Kamera Bewegungs-Pop-up“) oder per YAML.
@@ -280,6 +280,9 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 
 <details>
 <summary><b>Alle Versionen</b></summary>
+
+### 1.12.7
+- Die Designs werden nicht mehr im Browser in die Theme-Liste von Home Assistant geschrieben; die Themes „HasOS …“ liefert die Integration als Datei.
 
 ### 1.12.6
 - Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.

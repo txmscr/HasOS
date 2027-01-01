@@ -337,6 +337,9 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 <details>
 <summary><b>Alle Versionen</b></summary>
 
+### 1.8.1
+- Die Designs werden nicht mehr im Browser in die Theme-Liste von Home Assistant geschrieben; die Themes „HasOS …“ liefert die Integration als Datei.
+
 ### 1.8.0
 - Entitäten werden jetzt auch bei deutschen IDs gefunden (über den festen Schlüssel der Integration).
 - Bei Roborock zählt die Station als eigenes Gerät mit: Moppwäsche, Staubentleerung, Fehler beheben, Stationsbürste, Schmutzfänger.

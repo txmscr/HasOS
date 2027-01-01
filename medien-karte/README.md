@@ -2,7 +2,7 @@
 
 Eine Home-Assistant-Karte für **Musik und Fernseher**: Spotify, Sonos, Denon/HEOS, Echo, Google Cast, Fernseher und alles andere, was in Home Assistant ein `media_player` ist. Die Kachel zeigt **Cover, Titel, Fortschritt, Steuerung und Lautstärke** des Players, der gerade spielt, und darunter alle Player als Chips zum Umschalten. Ein Tipp öffnet ein Pop-up mit frei anordnenbaren Blöcken: große Wiedergabe, **alle Lautsprecher** mit Lautstärke und Gruppen, Quellen und Favoriten, Fernseher (mit Licht wie Ambilight) und Schalter für deine Anlage. **Alles im Pop-up ist antippbar** und öffnet ein Detail mit Steuerung, Verlauf und Attributen.
 
-**Aktuelle Version:** 1.7.5
+**Aktuelle Version:** 1.7.6
 
 | Kachel | Pop-up |
 |:---:|:---:|
@@ -74,7 +74,7 @@ Ohne HACS:
 
 1. [`medien-karte.js`](medien-karte.js) herunterladen und nach **`/config/www/`** kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen**
-   - URL: `/local/medien-karte.js?v=1.7.5`
+   - URL: `/local/medien-karte.js?v=1.7.6`
    - Ressourcentyp: **JavaScript-Modul**
 3. Browser-Cache leeren: am PC **Strg + F5**, in der App „Frontend-Cache zurücksetzen“.
 4. Karte hinzufügen: **+ Karte hinzufügen → „Medien Karte“**.
@@ -158,6 +158,9 @@ Die Karte gibt es in fünf Designs: **HasOS Modern** (Standard), **HasOS IOS**, 
 
 <details>
 <summary><b>Alle Versionen</b></summary>
+
+### 1.7.6
+- Die Designs werden nicht mehr im Browser in die Theme-Liste von Home Assistant geschrieben; die Themes „HasOS …“ liefert die Integration als Datei.
 
 ### 1.7.5
 - Einstellungen neu geordnet: in jeder HasOS-Karte gleich in Abschnitten mit Überschrift. Anleitung und Bilder neu. Am Aussehen der Karte ändert sich nichts.

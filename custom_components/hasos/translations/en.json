@@ -8,7 +8,8 @@
           "pakete": "Parcel tracking",
           "abfall": "Waste calendar (collection dates)",
           "claude": "Claude usage (subscription limits)",
-          "proxmox": "Proxmox VE (VMs, containers, storage)"
+          "proxmox": "Proxmox VE (VMs, containers, storage)",
+          "spotify": "Spotify (for the Spotify card)"
         }
       },
       "pakete": {
@@ -69,25 +70,11 @@
           "dhl_api_key": "DHL API key"
         }
       },
-      "claude": {
-        "title": "Claude usage",
-        "menu_options": {
-          "claude_login": "Sign in to Claude",
-          "claude_import": "Take over the sign-in of the “Claude Usage” integration"
-        }
-      },
       "claude_login": {
         "title": "Claude usage: sign in",
         "description": "1. Open [the Claude sign-in]({url}) and allow access.\n2. Copy the code shown afterwards and paste it below.\n\nHasOS only reads your usage (scope “user:profile”). The sign-in stays in Home Assistant.",
         "data": {
           "auth_code": "Code from Claude"
-        }
-      },
-      "claude_import": {
-        "title": "Claude usage: take over",
-        "description": "The sign-in of “Claude Usage” ({konto}) is reused, so you don't need to sign in again. If the old integration is removed here, the new sensors get the same entity IDs and dashboards and history keep working. Afterwards you can uninstall “Claude Usage” in HACS.",
-        "data": {
-          "remove_old": "Remove the old integration (recommended)"
         }
       },
       "proxmox": {
@@ -112,6 +99,16 @@
           "pve_token_id": "Token ID (user@realm!name)",
           "pve_secret": "Token secret"
         }
+      },
+      "pick_implementation": {
+        "title": "Pick how to sign in",
+        "data": {
+          "implementation": "Pick how to sign in"
+        }
+      },
+      "spotify_reauth": {
+        "title": "Spotify: sign in again",
+        "description": "The sign-in expired. Continue to sign in to Spotify again."
       }
     },
     "error": {
@@ -131,11 +128,22 @@
     },
     "abort": {
       "single_instance_allowed": "HasOS is already set up.",
-      "reauth_successful": "API key updated.",
+      "reauth_successful": "Signed in to Spotify again.",
       "abfall_cannot_connect": "Couldn't reach the provider. Try again later.",
       "already_configured": "This address is already set up.",
-      "claude_nothing_to_import": "No “Claude Usage” integration left to take over.",
-      "claude_reauth_done": "Signed in to Claude again."
+      "claude_reauth_done": "Signed in to Claude again.",
+      "spotify_forbidden": "Spotify refused the account. The owner of the Spotify app needs Premium, and other accounts must be added under “User Management” in the Spotify developer dashboard.",
+      "spotify_cannot_connect": "Spotify could not be reached. Please try again.",
+      "spotify_wrong_account": "That is a different Spotify account. Sign in with the account of this entry.",
+      "missing_configuration": "Add the Spotify app credentials first (see the HasOS README).",
+      "missing_credentials": "Add the Spotify app credentials first (see the HasOS README).",
+      "authorize_url_timeout": "Timeout while creating the sign-in link.",
+      "no_url_available": "No Home Assistant URL available.",
+      "user_rejected_authorize": "Sign-in cancelled: {error}",
+      "oauth_error": "Invalid answer from Spotify.",
+      "oauth_failed": "Sign-in failed.",
+      "oauth_timeout": "Timeout during sign-in.",
+      "oauth_unauthorized": "Spotify rejected the app credentials."
     },
     "create_entry": {
       "default": "Reload the page once, then add the “HasOS” card to your dashboard.",
@@ -801,5 +809,8 @@
         }
       }
     }
+  },
+  "application_credentials": {
+    "description": "Create an app at developer.spotify.com/dashboard (API: Web API) with the redirect URI https://my.home-assistant.io/redirect/oauth and enter its Client ID and Client secret. The same app as for the Spotify integration works."
   }
 }

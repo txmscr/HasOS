@@ -495,7 +495,9 @@ def test_superscript_cents_and_reread_fixes_price():
         "<p>Schleifhülsen Satz</p><p>Menge: 1</p><p><span>14</span><sup>99€</sup></p>"
         "<p>Summe 13.49€</p>"
     )
-    mail = parse_order_mail(_mail("Amazon.de <bestellbestaetigung@amazon.de>", "Bestellt", html=html))
+    mail = parse_order_mail(
+        _mail("Amazon.de <bestellbestaetigung@amazon.de>", "Bestellt", html=html)
+    )
     assert mail.lines[0].price == 14.99 and mail.total == 13.49
     orders: dict[str, BookedOrder] = {}
     order = book_mail(orders, mail, {})

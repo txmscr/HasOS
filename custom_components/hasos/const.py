@@ -12,6 +12,7 @@ CONF_TYP = "typ"
 TYP_ABFALL = "abfall"
 TYP_CLAUDE = "claude"
 TYP_PROXMOX = "proxmox"
+TYP_SPOTIFY = "spotify"
 # Proxmox VE (eigene Integration, ab 2.20.0)
 DEFAULT_PVE_INTERVAL = 15  # Sekunden
 MIN_PVE_INTERVAL = 5
@@ -359,9 +360,14 @@ def is_proxmox(entry: _Entry) -> bool:
     return entry.data.get(CONF_TYP) == TYP_PROXMOX
 
 
+def is_spotify(entry: _Entry) -> bool:
+    """Ein Spotify-Konto (Anmeldung für die Spotify-Karte)."""
+    return entry.data.get(CONF_TYP) == TYP_SPOTIFY
+
+
 def is_parcel(entry: _Entry) -> bool:
-    """Ein Eintrag der Paketverfolgung (weder Abfallkalender noch Claude noch Proxmox)."""
-    return not is_abfall(entry) and not is_claude(entry) and not is_proxmox(entry)
+    """Ein Eintrag der Paketverfolgung (weder Abfall noch Claude, Proxmox, Spotify)."""
+    return not any(f(entry) for f in (is_abfall, is_claude, is_proxmox, is_spotify))
 
 
 def parcel_entries(hass: Any) -> list:

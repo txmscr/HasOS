@@ -58,6 +58,7 @@ from .const import (
     is_abfall,
     is_claude,
     is_proxmox,
+    is_spotify,
     parcel_entries,
 )
 from .coordinator import ParcelCoordinator
@@ -69,9 +70,9 @@ from .mail.imap import MailboxClient, clean_security, looks_local
 from .models import person_configs
 from .proxmox import ProxmoxCoordinator
 from .proxmox_ws import async_register_proxmox_websocket
-from .spotify import async_register_spotify_websocket
+from .spotify import async_register_spotify_websocket, async_setup_spotify
 from .store import DuplicateParcel, ParcelStore
-from .themes import async_setup_themes
+from .themes import async_remove_themes, async_setup_themes
 from .websocket import async_register_websocket
 
 _LOGGER = logging.getLogger(__name__)
@@ -460,6 +461,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ParcelConfigEntry) -> bool:
     """Set up from a config entry."""
+    if is_spotify(entry):
+        # Keine Entitäten: nur die Anmeldung für die Spotify-Karte.
+        await async_setup_spotify(hass, entry)
+        return True
     if is_claude(entry):
         claude = ClaudeUsageCoordinator(hass, entry)
         await claude.async_config_entry_first_refresh()
@@ -569,8 +574,16 @@ async def _reload(hass: HomeAssistant, entry: ParcelConfigEntry) -> None:
     await hass.config_entries.async_reload(entry.entry_id)
 
 
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Mit dem letzten HasOS-Eintrag auch die Theme-Datei löschen."""
+    if not [e for e in hass.config_entries.async_entries(DOMAIN) if e.entry_id != entry.entry_id]:
+        await async_remove_themes(hass)
+
+
 async def async_unload_entry(hass: HomeAssistant, entry: ParcelConfigEntry) -> bool:
     """Unload."""
+    if is_spotify(entry):
+        return True
     if is_claude(entry):
         platforms = CLAUDE_PLATFORMS
     elif is_proxmox(entry):

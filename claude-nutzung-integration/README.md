@@ -2,7 +2,7 @@
 
 Teil der **HasOS-Integration** – du brauchst kein anderes HACS-Plugin mehr (bisher: „Claude Usage“ von trickv). Sie liest den Verbrauch deines Claude-Abos (Session 5 h, Woche, Sonnet/andere Modelle, Zusatznutzung) und legt ihn als Sensoren an. Die [Claude-Nutzung-Karte](https://github.com/txmscr/HasOS/tree/main/claude-nutzung-karte) zeigt sie an.
 
-> **Stand:** gebaut und mit automatischen Tests geprüft (Anmeldung, Übernahme, Sensoren, IDs). **Noch nicht in einem echten Home Assistant mit echtem Claude-Konto getestet.** Bitte nach dem Einspielen kurz prüfen, ob die Werte stimmen.
+> **Stand:** gebaut und mit automatischen Tests geprüft (Anmeldung, Sensoren, IDs). **Noch nicht in einem echten Home Assistant mit echtem Claude-Konto getestet.** Bitte nach dem Einspielen kurz prüfen, ob die Werte stimmen.
 
 ## Einrichten (neu)
 
@@ -14,15 +14,13 @@ Die Anmeldung bleibt in Home Assistant (nur Lesezugriff auf deinen Verbrauch, Be
 
 ## Umstieg von „Claude Usage“ (HACS)
 
-So bleiben Dashboard, Karte und Verlauf unverändert:
+HasOS liest die Anmeldung der alten Integration nicht mehr aus, du meldest dich neu an. Wer früher schon übernommen hat, muss nichts tun.
 
-1. HasOS auf diese Version aktualisieren (HACS → HasOS → Aktualisieren), Home Assistant **neu starten**.
-2. **Einstellungen → Geräte & Dienste → Integration hinzufügen → HasOS → Claude-Nutzung → „Anmeldung der Integration ‚Claude Usage‘ übernehmen“**.
-3. Haken bei **„Alte Integration entfernen“** lassen (empfohlen) → **Absenden**. Die alte Integration wird entfernt, die neuen Sensoren bekommen **dieselben Entitäts-IDs** (gleicher Gerätename, gleiche Sensornamen), die Karte und der Verlauf laufen weiter.
-4. Danach in HACS **Claude Usage → ⋮ → Entfernen**.
-5. Karte im Browser neu laden (**Strg + F5**).
+1. **Einstellungen → Geräte & Dienste → Claude Usage → ⋮ → Löschen**.
+2. In HACS **Claude Usage → ⋮ → Entfernen**, dann Home Assistant neu starten.
+3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → HasOS → Claude-Nutzung** und anmelden (siehe oben).
 
-Ohne Haken bleibt die alte Integration bestehen; dann hängt Home Assistant an die neuen IDs ein `_2` an. Wenn die Übernahme nicht klappt: alte Integration von Hand löschen und über „Bei Claude anmelden“ neu anmelden.
+Erst löschen, dann anmelden: Dann sind die Entitäts-IDs frei, und die neuen Sensoren bekommen bei gleichem Konto normalerweise dieselben IDs. Karte und Verlauf laufen dann weiter. Andernfalls hängt Home Assistant ein `_2` an, und du wählst die Sensoren in der Karte neu aus.
 
 ## Entitäten
 
@@ -55,5 +53,6 @@ Die Abfrage nutzt die Schnittstelle, die auch Claude Code für die Nutzungsanzei
 
 ## Changelog
 
+- Die Übernahme der Anmeldung von „Claude Usage“ ist entfallen; Umstieg per neuer Anmeldung.
 ### 2.19.0
 - Neu: Claude-Nutzung als Teil der HasOS-Integration (Anmeldung per Code, Übernahme der Anmeldung von „Claude Usage“, gleiche Entitäts-IDs, Abfrage-Abstand einstellbar).

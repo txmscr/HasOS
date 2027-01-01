@@ -1,34 +1,51 @@
-"""The four HasOS designs as Home-Assistant themes."""
+"""The four HasOS designs as a theme file of its own in /config/themes."""
 
-from custom_components.hasos.themes import install_themes, load_themes
+import json
+
+from pytest_homeassistant_custom_component.common import async_mock_service
+
+from custom_components.hasos.themes import (
+    async_remove_themes,
+    async_setup_themes,
+    load_themes,
+)
 
 NAMES = {"HasOS Modern", "HasOS IOS", "HasOS Tec", "HasOS Silence", "HasOS Signal"}
 
 
-def test_themes_file_has_the_four_designs():
-    themes = load_themes()
+def _themes():
+    return json.loads(load_themes().split("\n", 1)[1])
+
+
+def test_themes_file_has_the_designs():
+    themes = _themes()
     assert set(themes) == NAMES
     assert themes["HasOS Tec"]["hasos-design"] == "tec"
     assert all(isinstance(v, str) for values in themes.values() for v in values.values())
 
 
-async def test_install_adds_missing_themes_once(hass):
-    hass.data["frontend_themes"] = {"mein_theme": {"primary-color": "red"}}
-    events = []
-    hass.bus.async_listen("themes_updated", events.append)
-    themes = load_themes()
+async def test_written_once_and_removed(hass, tmp_path):
+    hass.config.config_dir = str(tmp_path)
+    reloads = async_mock_service(hass, "frontend", "reload_themes")
+    ziel = tmp_path / "themes" / "hasos.yaml"
 
-    assert install_themes(hass, themes) is True
+    await async_setup_themes(hass)
+    assert ziel.read_text(encoding="utf-8") == load_themes()
+    await async_setup_themes(hass)  # unchanged: no second reload
     await hass.async_block_till_done()
-    known = hass.data["frontend_themes"]
-    assert NAMES <= set(known)
-    assert "mein_theme" in known
-    assert len(events) == 1
+    assert len(reloads) == 1
 
-    assert install_themes(hass, themes) is False  # nothing new: no event, no loop
+    await async_remove_themes(hass)
     await hass.async_block_till_done()
-    assert len(events) == 1
+    assert not ziel.exists() and len(reloads) == 2
 
 
-async def test_install_without_frontend_does_nothing(hass):
-    assert install_themes(hass, load_themes()) is False
+async def test_foreign_file_is_left_alone(hass, tmp_path):
+    hass.config.config_dir = str(tmp_path)
+    ziel = tmp_path / "themes" / "hasos.yaml"
+    ziel.parent.mkdir()
+    ziel.write_text("mein: {}\n", encoding="utf-8")
+
+    await async_setup_themes(hass)
+    await async_remove_themes(hass)
+    assert ziel.read_text(encoding="utf-8") == "mein: {}\n"

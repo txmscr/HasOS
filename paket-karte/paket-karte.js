@@ -18,14 +18,14 @@
  *          Bestellung abgeschlossen. Pakete zuweisen/entfernen, abschließen, entfernen.
  */
 (() => {
-  const VERSION = '1.17.6';
+  const VERSION = '1.17.7';
 
 /* === HASOS-FARBEN START ===
  * Gemeinsame Farboptionen aller HasOS-Karten (Kachel, Farbverlauf, Pop-up, Blöcke, Akzent).
  * Quelle: scripts/hasos-farben.js – wird mit `node scripts/farben-sync.mjs` in jede Karte kopiert.
  * Nicht in den Karten selbst bearbeiten.
  */
-const HF_VERSION = '1.6.3';
+const HF_VERSION = '1.6.4';
 const HF_BASIS = 'var(--ha-card-background, var(--card-background-color, #1c1c1e))';
 const HF_POS = { oben_rechts: '100% 0%', oben_links: '0% 0%', unten_rechts: '100% 100%', unten_links: '0% 100%', oben: '50% 0%', unten: '50% 100%', mitte: '50% 50%' };
 const hfZahl = (v, std, min, max) => {
@@ -707,23 +707,6 @@ const hdSeiteAus = () => {
   const html = document.documentElement;
   if (HD.vars) { for (const [k, v] of Object.entries(HD.vars)) { if (v === null) html.style.removeProperty(k); else html.style.setProperty(k, v); } HD.vars = null; }
 };
-/* Die Designs als echte Home-Assistant-Themes anbieten (Profil, Ansicht „Design“, Dashboard) */
-const hdThemaWerte = (key) => {
-  const d = HD_DESIGNS[key];
-  const out = { 'hasos-design': key };
-  for (const [k, v] of Object.entries(d ? HD_VARS(d) : { '--ha-card-border-radius': '24px' })) if (v !== undefined) out[k.replace(/^--/, '')] = v;
-  return out;
-};
-const hdThemenEintragen = (h) => {
-  const t = h && h.themes && h.themes.themes;
-  if (!t || typeof t !== 'object') return false;
-  let neu = false;
-  for (const key of Object.keys(HD_DESIGNS)) {
-    const name = HD_NAMEN[key];
-    if (!t[name]) { t[name] = hdThemaWerte(key); neu = true; }
-  }
-  return neu;
-};
 const hdThemaPruefen = (karte) => {
   const t = hdThemeVon(document.documentElement);
   const ct = hdThemeVon(karte);
@@ -777,13 +760,6 @@ function hfDesign(K) {
     configurable: true, enumerable: hs.enumerable, get: hs.get,
     set(h) {
       HD.entitaet = hdGlobalAus(h) || null;
-      const neu = hdThemenEintragen(h);
-      if (neu && !HD.themenGemeldet) {
-        /* Gespeichertes Theme „HasOS …“ war beim Start noch unbekannt: Home Assistant bitten, es neu anzuwenden */
-        HD.themenGemeldet = true;
-        const name = (h.selectedTheme && h.selectedTheme.theme) || (h.themes && h.themes.theme);
-        if (name && /^HasOS /.test(name)) setTimeout(() => { try { document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme', { detail: { theme: name } })); } catch (e) { /* ignorieren */ } }, 300);
-      }
       const t = hdThemeVon(document.documentElement);
       HD.themeHtml = t;
       hdSetzeGlobal(t || HD.entitaet || 'modern', !t);
